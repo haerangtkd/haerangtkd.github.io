@@ -28,7 +28,7 @@
   .bar button{flex:1;background:none;border:none;font:inherit;color:var(--ink);font-size:12.5px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;border-radius:14px;}
   .bar button i{font-style:normal;font-size:24px;line-height:1;}
   .bar button:active{background:#f3e6d3;}
-  .float{position:fixed;transform:translate(-50%,-50%);font-size:20px;color:var(--ink);text-shadow:0 2px 0 #fff,0 0 6px #fff;pointer-events:none;white-space:nowrap;}
+  .float{position:fixed;transform:translate(-50%,-50%);animation:fpop .38s cubic-bezier(.2,1.8,.4,1);font-size:20px;color:var(--ink);text-shadow:0 2px 0 #fff,0 0 6px #fff;pointer-events:none;white-space:nowrap;}
   .sheet{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-radius:24px 24px 0 0;padding:16px 18px calc(24px + env(safe-area-inset-bottom));
     box-shadow:0 -6px 24px rgba(90,70,50,.18);transform:translateY(110%);transition:transform .3s ease;z-index:5;}
   .sheet.open{transform:none;}
@@ -282,6 +282,13 @@
   .lvPick button.on{border-color:var(--accent);background:#fff;}
   .lvPick button.soon{opacity:.5;}
   .loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:18px;color:var(--soft);}
+@keyframes fpop{0%{transform:translate(-50%,-50%) scale(.2)}60%{transform:translate(-50%,-50%) scale(1.35)}100%{transform:translate(-50%,-50%) scale(1)}}
+.float.fbig{font-size:30px;font-weight:900;color:#d92d20;text-shadow:0 2px 0 #fff,0 0 8px #fff}
+@keyframes jshake{0%,100%{transform:translate(0,0)}20%{transform:translate(-5px,2px)}40%{transform:translate(5px,-3px)}60%{transform:translate(-4px,-2px)}80%{transform:translate(3px,2px)}}
+.jshake{animation:jshake .22s}
+.nbump{animation:nbump .14s}@keyframes nbump{0%{transform:scale(1)}40%{transform:scale(1.25)}100%{transform:scale(1)}}
+.hole.hit{animation:hpop .18s}@keyframes hpop{0%{transform:scale(1)}40%{transform:scale(.86)}100%{transform:scale(1)}}
+.jspark{position:fixed;pointer-events:none;z-index:99;font-size:18px;transform:translate(-50%,-50%);animation:jsp .5s ease-out forwards}@keyframes jsp{to{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(.3);opacity:0}}
 </style>
 </head>
 <body>
@@ -442,7 +449,7 @@ try { S = Object.assign({}, DEF, JSON.parse(localStorage.getItem(KEY) || '{}'));
 function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} }
 /* 2026-11-19 탈의실 상점: 산 것(own)은 계속 내 것, 입은 것(eq) */
 if(!Array.isArray(S.own)) S.own = [];
-S.eq = Object.assign({band:'', dobok:'', kihap:'', tag:'', hstyle:'', pose:''}, (S.eq && typeof S.eq === 'object') ? S.eq : {});
+S.eq = Object.assign({band:'', dobok:'', kihap:'', tag:'', hstyle:'', pose:'', face:'', gender:''}, (S.eq && typeof S.eq === 'object') ? S.eq : {});
 if(!(S.bestRun >= 0)) S.bestRun = 0;
 /* 2026-11-20 사용자: 왕복달리기 기록만 초기화 (기기마다 한 번) — 서버 순위도 같은 날 지움 */
 if(S.rulerReset !== '2026-11-20c'){ S.bestRuler = 0; if(S.mb){ if(S.mb.v) delete S.mb.v.ruler; if(S.mb.q) delete S.mb.q.ruler; } S.rulerReset = '2026-11-20c'; try{ localStorage.setItem('haerang-dojang-v1', JSON.stringify(S)); }catch(e){} } /* 2026-11-20 사용자: 자를 잡아라 규칙 바뀜 → 기록 리셋 */
@@ -465,6 +472,9 @@ try { MYBELT = new URLSearchParams(location.search).get('b') || ''; } catch(e){}
 if(MYBELT) { try { localStorage.setItem('haerang-dojang-belt', MYBELT); } catch(e){} }
 else { try { MYBELT = localStorage.getItem('haerang-dojang-belt') || ''; } catch(e){} }
 if(!MYBELT) MYBELT = '흰띠';
+/* 내 성별 (제자 앱이 ?g=남/여 로 알려 줌, 없으면 이 기기에 저장된 것) */
+let MYG = '';
+try { MYG = new URLSearchParams(location.search).get('g') || ''; if(MYG) localStorage.setItem('haerang-dojang-g', MYG); else MYG = localStorage.getItem('haerang-dojang-g') || ''; } catch(e){}
 const LOOK = beltLook(MYBELT);
 const HAIRS = [ /* 예전 저장값(S.hair 번호) 옮기기용 */
   {name:'밤색', c:'#4a3426'}, {name:'검정', c:'#262222'}, {name:'갈색', c:'#7a5134'}, {name:'노랑', c:'#d9a94e'}
@@ -474,19 +484,31 @@ const HAIRS = [ /* 예전 저장값(S.hair 번호) 옮기기용 */
    눌러서 먼저 입어 보기 → 별이 있으면 사기. 산 것은 계속 내 것(다시 고를 때 별 안 듦).
    품도복은 살 수 없고, 그 품이 되면 입을 수 있음(입어 보기는 누구나). 새 놀이(왕복달리기·품새)도 별로 엶.
    선범단·수련으로 얻는 꾸미기는 여기서 팔지 않음(제자 앱 프로필). */
-const SHOP_CATS = [['hstyle','머리 모양'], ['hair','머리 색'], ['dobok','도복'], ['band','머리띠'], ['kihap','기합 소리'], ['tag','이름표 테두리']];
+const SHOP_CATS = [['gender','성별'], ['hstyle','머리 모양'], ['hair','머리 색'], ['face','표정'], ['dobok','도복'], ['band','머리띠'], ['kihap','기합 소리'], ['tag','이름표 테두리']];
 const SHOP = [
   /* 머리 모양 (2026-11-20 사용자: 머리 스타일도 별로 사게) */
-  {cat:'hstyle', id:'', n:'동글 머리', p:0, ic:'🙂'},
-  {cat:'hstyle', id:'sBuzz', n:'짧은 머리', p:0, ic:'👦'},
+  /* 성별 (2026-11-29 사용자: 기본은 내 성별, 바꿀 수도 있게 · 머리 모양은 성별마다 다르게 보임) */
+  {cat:'gender', id:'gM', n:'남자', p:0, ic:'👦'},
+  {cat:'gender', id:'gF', n:'여자', p:0, ic:'👧'},
+  /* 표정 (2026-11-29 사용자: 표정도 별로 사게) */
+  {cat:'face', id:'', n:'기본 미소', p:0, ic:'🙂'},
+  {cat:'face', id:'fSmile', n:'활짝 웃음', p:10, ic:'😆'},
+  {cat:'face', id:'fWink', n:'윙크', p:15, ic:'😉'},
+  {cat:'face', id:'fFire', n:'씩씩', p:15, ic:'😤'},
+  {cat:'face', id:'fTongue', n:'메롱', p:20, ic:'😝'},
+  {cat:'face', id:'fWow', n:'깜짝', p:20, ic:'😮'},
+  {cat:'face', id:'fStar', n:'반짝 눈', p:30, ic:'🤩'},
+  {cat:'face', id:'fHeart', n:'하트 눈', p:40, ic:'😍'},
+  {cat:'hstyle', id:'', n:'동글 머리', p:0, ic:'🙂', fn:'단발 머리', fic:'👧'},
+  {cat:'hstyle', id:'sBuzz', n:'짧은 머리', p:0, ic:'👦', g:'m'},
   {cat:'hstyle', id:'sBangs', n:'앞머리', p:15, ic:'💇'},
-  {cat:'hstyle', id:'sBun', n:'똥머리', p:20, ic:'🍡'},
-  {cat:'hstyle', id:'sPony', n:'포니테일', p:20, ic:'🎀'},
-  {cat:'hstyle', id:'sPig', n:'양갈래', p:25, ic:'👧'},
-  {cat:'hstyle', id:'sLong', n:'긴 머리', p:25, ic:'👩'},
-  {cat:'hstyle', id:'sSpike', n:'뾰족 머리', p:30, ic:'⚡'},
+  {cat:'hstyle', id:'sBun', n:'똥머리', p:20, ic:'🍡', g:'f'},
+  {cat:'hstyle', id:'sPony', n:'포니테일', p:20, ic:'🎀', g:'f'},
+  {cat:'hstyle', id:'sPig', n:'양갈래', p:25, ic:'👧', g:'f'},
+  {cat:'hstyle', id:'sLong', n:'긴 머리', p:25, ic:'👩', g:'f'},
+  {cat:'hstyle', id:'sSpike', n:'뾰족 머리', p:30, ic:'⚡', g:'m'},
   {cat:'hstyle', id:'sCurly', n:'뽀글 머리', p:30, ic:'🌀'},
-  {cat:'hstyle', id:'sMohawk', n:'닭벼슬 머리', p:40, ic:'🐓'},
+  {cat:'hstyle', id:'sMohawk', n:'닭벼슬 머리', p:40, ic:'🐓', g:'m'},
   {cat:'hstyle', id:'sAfro', n:'아프로 머리', p:50, ic:'☁️'},
   {cat:'hair', id:'', n:'밤색', p:0, c:'#4a3426'},
   {cat:'hair', id:'hBlack', n:'검정', p:0, c:'#262222'},
@@ -589,7 +611,9 @@ const EQ = () => PREV ? Object.assign({}, S.eq, PREV) : S.eq;
 /* 도복: 비워 두면 '지금 내 품 도복'(승품하면 저절로 바뀜), 품이 없으면 흰 도복 */
 const dobokId = e => (e && e.dobok) || (MYPOOM ? 'p' + MYPOOM : 'w');
 const dobokOf = e => shopItem('dobok', dobokId(e)) || shopItem('dobok', 'w');
-const curId = cat => cat === 'dobok' ? dobokId(S.eq) : (S.eq[cat] || '');
+const myGid = () => /여/.test(MYG) ? 'gF' : 'gM';
+const curId = cat => cat === 'dobok' ? dobokId(S.eq) : cat === 'gender' ? (S.eq.gender || myGid()) : (S.eq[cat] || '');
+const isFem = () => (EQ().gender || myGid()) === 'gF';
 const kihapWord = () => (shopItem('kihap', EQ().kihap) || {n:'얍!'}).n;
 const RUN_PRICE = 50;
 /* 예전 상점의 도복 색(하늘·분홍·남색·검정)은 별을 돌려줌 · 해랑! 기합은 차앗!으로 바꿈 · 머리 색 번호 → 상점 */
@@ -994,63 +1018,107 @@ const knotMat = new THREE.MeshLambertMaterial({color:LOOK.k});
 const hairMat = new THREE.MeshLambertMaterial({color:HAIRS[0].c});
 
 const hips = new THREE.Group(); hips.position.y = .66; P.root.add(hips);
+/* 2026-11-29 사용자: 캐릭터 새로 — 네모 상자 대신 둥근 도복·띠 매듭·얼굴 + 만화처럼 테두리 선 (움직임·꾸미기는 그대로) */
+const OUT = new THREE.MeshBasicMaterial({color:'#2a1f1a', side:THREE.BackSide});
+function outl(m, k){ const o = new THREE.Mesh(m.geometry, OUT); o.scale.setScalar(k || 1.06); m.add(o); return m; }
+function lathe(pts, mat, parent, y, sz, seg){ const m = new THREE.Mesh(new THREE.LatheGeometry(pts.map(([r, h]) => new THREE.Vector2(r, h)), seg || 24), mat); m.position.y = y || 0; if(sz) m.scale.z = sz; m.castShadow = true; m.receiveShadow = true; parent.add(m); return m; }
+function ball(r, mat, parent, x, y, z, sx, sy, sz){ const m = new THREE.Mesh(new THREE.SphereGeometry(r, 18, 14), mat); m.position.set(x, y, z); if(sx) m.scale.set(sx, sy, sz); m.castShadow = true; parent.add(m); return m; }
 function leg(s){
   const p = new THREE.Group(); p.position.x = s*.17; hips.add(p);
-  box(.27,.6,.3,pantsMat,0,-.3,0,p);
-  box(.22,.08,.32,skin,0,-.62,.04,p);
+  outl(lathe([[0,-.6],[.158,-.6],[.164,-.52],[.145,-.3],[.15,-.08],[.16,0],[0,.02]], pantsMat, p, 0, .95), 1.05); /* 도복 바지 (아래가 살짝 넓게) */
+  outl(ball(.105, skin, p, 0, -.64, .05, 1, .62, 1.55), 1.12); /* 맨발 */
   return p;
 }
 const legL = leg(-1), legR = leg(1);
 const upper = new THREE.Group(); hips.add(upper);
-box(.8,.75,.48,dobok,0,.38,0,upper);
-[-1,1].forEach(s=>{ const v = box(.07,.5,.02,trim,s*.11,.5,.245,upper,false); v.rotation.z = s*.45; });
-box(.84,.12,.52,beltMat,0,.08,0,upper);
-[-1,1].forEach(s=>{ const k = box(.08,.24,.04,knotMat,s*.07,-.08,.27,upper,false); k.rotation.z = s*.25; });
+outl(lathe([[0,-.1],[.39,-.1],[.385,.1],[.4,.4],[.405,.58],[.36,.7],[.22,.78],[0,.8]], dobok, upper, 0, .63), 1.04); /* 도복 윗옷 */
+[-1,1].forEach(s=>{ const v = box(.075,.5,.03,trim,s*.115,.52,.245,upper,false); v.rotation.z = -s*.42; v.rotation.x = -.12; }); /* 깃 — 목에서 가슴 가운데로 모이는 V자 (2026-11-29 사용자) */
+box(.16,.16,.02,skin,0,.68,.236,upper,false).rotation.z = Math.PI/4; /* V 안쪽 맨살 */
+ball(.11, skin, upper, 0, .79, .02, 1, .7, .8); /* 목 */
+outl(lathe([[.412,.03],[.418,.06],[.418,.12],[.412,.15]], beltMat, upper, 0, .655, 28), 1.03); /* 띠 */
+{ const kn = box(.13,.09,.06,knotMat,0,.09,.27,upper,false); kn.rotation.z = .2; /* 매듭 */
+  [-1,1].forEach(s=>{ const k = box(.075,.28,.035,knotMat,s*.06,-.07,.285,upper,false); k.rotation.z = s*.32; k.rotation.x = -.15; }); } /* 매듭 끝 두 가닥 */
 function arm(s){
-  const p = new THREE.Group(); p.position.set(s*.5,.68,0); upper.add(p);
-  box(.22,.55,.26,dobok,0,-.25,0,p);
-  const h = new THREE.Mesh(new THREE.SphereGeometry(.12,12,10), skin); h.position.y = -.58; h.castShadow = true; p.add(h);
+  const p = new THREE.Group(); p.position.set(s*.47,.66,0); upper.add(p);
+  outl(ball(.13, dobok, p, 0, -.05, 0), 1.06); /* 어깨 */
+  outl(lathe([[0,-.52],[.135,-.52],[.13,-.42],[.12,-.2],[.14,-.02],[0,0]], dobok, p, 0, .95), 1.06); /* 소매 */
+  const h = outl(ball(.105, skin, p, 0, -.6, .01, 1, 1.05, 1.12), 1.1); h.position.y = -.6; /* 주먹 */
   return p;
 }
 const armL = arm(-1), armR = arm(1);
 const head = new THREE.Group(); head.position.y = 1.2; upper.add(head);
-const headM = new THREE.Mesh(new THREE.SphereGeometry(.45,28,20), skin); headM.castShadow = true; head.add(headM);
-const hairM = new THREE.Mesh(new THREE.SphereGeometry(.47,28,20), hairMat); hairM.position.set(0,.06,-.08); hairM.castShadow = true; head.add(hairM);
+const headM = new THREE.Mesh(new THREE.SphereGeometry(.45,32,24), skin); headM.castShadow = true; head.add(headM); outl(headM, 1.035);
+[-1,1].forEach(s => outl(ball(.085, skin, head, s*.44, -.03, -.02, .55, 1, .8), 1.12)); /* 귀 */
+const hairM = new THREE.Mesh(new THREE.SphereGeometry(.47,28,20), hairMat); hairM.position.set(0,.06,-.08); hairM.castShadow = true; head.add(hairM); outl(hairM, 1.03);
 /* 머리 모양 (탈의실에서 삼, 색은 머리 색 그대로) */
 const styleG = new THREE.Group(); head.add(styleG); let curStyle = null;
 const HC = new THREE.Vector3(0,.06,-.08), UPV = new THREE.Vector3(0,1,0);
 function hs(geo, x, y, z, sx, sy, sz){ const m = new THREE.Mesh(geo, hairMat); m.position.set(x,y,z); if(sx) m.scale.set(sx,sy,sz); m.castShadow = true; styleG.add(m); return m; }
 function hsBall(r, x, y, z, sx, sy, sz){ return hs(new THREE.SphereGeometry(r,16,12), x, y, z, sx, sy, sz); }
 function hsCone(dir, r, h, out){ const d = dir.clone().normalize(); const p = HC.clone().add(d.clone().multiplyScalar(out || .44)); const m = hs(new THREE.ConeGeometry(r, h, 8), p.x, p.y, p.z); m.quaternion.setFromUnitVectors(UPV, d); m.position.add(d.clone().multiplyScalar(h/2 - .05)); return m; }
+function femTouch(id){ /* 여자 머리 표시 (2026-11-29 사용자: 남녀 머리 구분) — 얼굴 옆 잔머리 + 빨간 머리핀 */
+  if(!isFem() || ['sBuzz','sMohawk','sSpike','sAfro'].includes(id)) return;
+  if(id !== 'sLong' && id) [-1,1].forEach(s => hsBall(.1, s*.43,-.18,.07, .6,1.9,.7));
+  const pin = new THREE.Mesh(new THREE.BoxGeometry(.16,.05,.05), M('#e5484d')); pin.position.set(.3,.3,.3); pin.rotation.set(0,.55,.5); styleG.add(pin);
+  const dot = new THREE.Mesh(new THREE.SphereGeometry(.045,10,8), M('#ffd84d')); dot.position.set(.25,.27,.35); styleG.add(dot);
+}
 function setStyle(id){
-  id = id || ''; if(id === curStyle) return; curStyle = id;
+  id = id || ''; const key = id + (isFem() ? '|f' : ''); if(key === curStyle) return; curStyle = key;
   while(styleG.children.length){ const c = styleG.children.pop(); c.geometry.dispose(); }
   hairM.visible = true; hairM.scale.set(1,1,1); hairM.position.copy(HC);
   const V = (x,y,z) => new THREE.Vector3(x,y,z);
   if(id === 'sBuzz'){ hairM.scale.set(.975,.86,.975); hairM.position.set(0,.13,-.1); }
   else if(id === 'sBangs'){ hsBall(.3, 0,.27,.24, 1.4,.42,.62); [-1,1].forEach(s => hsBall(.14, s*.36,.08,.12, .55,1.4,.8)); }
   else if(id === 'sBun'){ hsBall(.17, 0,.56,-.12); hsBall(.07, 0,.42,-.06, 2.2,.6,2.2); }
-  else if(id === 'sPony'){ hsBall(.13, 0,.4,-.44); const t = hsBall(.15, 0,.42,-.74, 1,2.6,1); t.rotation.x = 1.05; hsBall(.12, 0,.12,-.86, 1,1.6,1).rotation.x = .3; } /* 높이 묶어 뒤로 뻗게 — 앞에서도 보임 */
+  else if(id === 'sPony'){ hsBall(.13, 0,.4,-.44); const t = hsBall(.15, 0,.36,-.78, 1,3.4,1); t.rotation.x = 1.0; hsBall(.12, 0,.12,-.86, 1,1.6,1).rotation.x = .3; } /* 높이 묶어 뒤로 뻗게 — 앞에서도 보임 */
   else if(id === 'sPig'){ [-1,1].forEach(s => { hsBall(.13, s*.44,.08,-.16); hsBall(.1, s*.55,-.12,-.16, .9,2,.9); }); }
-  else if(id === 'sLong'){ hsBall(.4, 0,-.2,-.24, 1.12,1.2,.62); [-1,1].forEach(s => hsBall(.13, s*.4,-.16,-.02, .6,1.8,.7)); }
+  else if(id === 'sLong'){ hsBall(.43, 0,-.5,-.22, 1.08,2.0,.55); [-1,1].forEach(s => { hsBall(.14, s*.39,-.52,.02, .7,3.1,.8); hsBall(.11, s*.3,-1.0,.06, .9,1,.8); }); hsBall(.3, 0,.3,.2, 1.3,.38,.6); } /* 2026-11-29 사용자: 긴 머리가 짧아 보임 → 등·어깨 아래까지 + 앞머리 */
   else if(id === 'sSpike'){ [V(0,1,-.2), V(.5,.8,-.1), V(-.5,.8,-.1), V(.25,.9,.35), V(-.25,.9,.35), V(.35,.6,-.7), V(-.35,.6,-.7), V(0,.5,-1), V(0,.95,.25)].forEach(d => hsCone(d, .1, .3)); }
   else if(id === 'sMohawk'){ hairM.scale.set(.97,.86,.97); hairM.position.set(0,.12,-.1); [.55,.2,-.15,-.5,-.85].forEach((a, i) => hsCone(V(0, Math.cos(a), -Math.sin(a)), .1, i === 1 || i === 2 ? .42 : .32, .4)); }
   else if(id === 'sCurly'){ for(let a = 0; a < 12; a++) for(let b = 0; b < 4; b++){ const ph = .25 + b*.42, th = a/12*Math.PI*2, d = V(Math.sin(ph)*Math.cos(th), Math.cos(ph), Math.sin(ph)*Math.sin(th)); if(d.z > .3 && d.y < .55) continue; const p = HC.clone().add(d.multiplyScalar(.46)); hsBall(.1, p.x, p.y, p.z); } }
   else if(id === 'sAfro'){ hairM.scale.set(1.36,1.3,1.36); hairM.position.set(0,.22,-.22); }
+  else if(isFem()){ hsBall(.44, 0,-.2,-.15, 1.12,1.28,.9); [-1,1].forEach(s => hsBall(.17, s*.41,-.27,.03, .62,1.85,.78)); hsBall(.3, 0,.3,.2, 1.3,.38,.6); } /* 여자 기본 = 턱 아래까지 오는 단발 (옆머리 + 앞머리) */
+  else { hairM.scale.set(.99,.88,.99); hairM.position.set(0,.11,-.09); } /* 남자 기본 = 귀가 보이게 짧은 동글 머리 */
+  femTouch(id);
 }
 /* 머리띠 (탈의실에서 삼) */
 const bandMat = new THREE.MeshLambertMaterial({color:'#d92d20'});
 const bandG = new THREE.Group(); head.add(bandG); bandG.visible = false;
 { const t = new THREE.Mesh(new THREE.TorusGeometry(.462,.055,8,32), bandMat); t.rotation.x = Math.PI/2 - .18; t.position.set(0,.13,-.02); bandG.add(t);
   [-1,1].forEach(s => { const k = box(.07,.3,.03,bandMat,s*.08,0,-.47,bandG,false); k.rotation.z = s*.35; k.rotation.x = .3; }); }
-const eyeM = M('#2b2420');
-[-1,1].forEach(s=>{
-  const e = new THREE.Mesh(new THREE.SphereGeometry(.055,10,8), eyeM); e.position.set(s*.15,-.03,.425); e.scale.z=.5; head.add(e);
-  const ch = new THREE.Mesh(new THREE.CircleGeometry(.065,16), new THREE.MeshBasicMaterial({color:'#f6a9a0', transparent:true, opacity:.75}));
-  ch.position.set(s*.25,-.13,.375); ch.rotation.y = s*.55; head.add(ch);
-});
-const mouth = new THREE.Mesh(new THREE.TorusGeometry(.045,.012,6,12,Math.PI), M('#b5534a'));
-mouth.position.set(0,-.13,.44); mouth.rotation.z = Math.PI; head.add(mouth);
+/* 얼굴 = 머리 앞쪽에 붙인 그림 한 장 (2026-11-29 사용자: 표정을 별로 사게 · 남녀 구분) — 눈·눈썹·입·볼을 그림으로 그려 표정마다 바꿈 */
+const faceT = textTex(512, 440, ()=>{});
+const faceM = new THREE.Mesh(new THREE.SphereGeometry(.455, 36, 24, Math.PI/2 - .7, 1.4, Math.PI/2 - .6, 1.2), new THREE.MeshLambertMaterial({map:faceT.tex, transparent:true, depthWrite:false}));
+faceM.renderOrder = 2; head.add(faceM);
+function drawFace(ex, fem){
+  const g = faceT.g, W = 512, H = 440, E = [[130, 215], [382, 215]];
+  g.clearRect(0, 0, W, H); g.lineCap = 'round'; g.lineJoin = 'round';
+  const dark = '#2b2420', lip = fem ? '#d0485a' : '#9c4038';
+  /* 볼 */
+  [[70, 300], [442, 300]].forEach(([x, y]) => { const r = g.createRadialGradient(x, y, 4, x, y, 44); r.addColorStop(0, 'rgba(246,140,130,.55)'); r.addColorStop(1, 'rgba(246,140,130,0)'); g.fillStyle = r; g.fillRect(x - 46, y - 46, 92, 92); });
+  /* 눈썹 */
+  const brow = (dy, tilt) => { g.strokeStyle = '#4a3628'; g.lineWidth = fem ? 9 : 13; E.forEach(([x, y], i) => { const s = i ? 1 : -1; g.beginPath(); g.moveTo(x - s*38, y - 88 + dy - tilt*s*0); g.quadraticCurveTo(x, y - 100 + dy - tilt*.3, x + s*38, y - 92 + dy + tilt); g.stroke(); }); };
+  const eyeO = (x, y, rx, ry) => { g.fillStyle = dark; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(x + rx*.35, y - ry*.35, rx*.36, 0, 7); g.fill(); g.beginPath(); g.arc(x - rx*.3, y + ry*.35, rx*.16, 0, 7); g.fill(); };
+  const eyeArc = (x, y) => { g.strokeStyle = dark; g.lineWidth = 11; g.beginPath(); g.arc(x, y + 14, 26, Math.PI*1.15, Math.PI*1.85); g.stroke(); };
+  const lash = (x, y, ry, i) => { if(!fem) return; const s = i ? 1 : -1; g.strokeStyle = dark; g.lineWidth = 6; for(let k = 0; k < 3; k++){ g.beginPath(); g.moveTo(x + s*(14 + k*6), y - ry + 6 + k*7); g.lineTo(x + s*(30 + k*8), y - ry - 6 + k*9); g.stroke(); } };
+  const star = (x, y, r, c) => { g.fillStyle = c; g.strokeStyle = dark; g.lineWidth = 5; g.beginPath(); for(let k = 0; k < 10; k++){ const a = -Math.PI/2 + k*Math.PI/5, rr = k % 2 ? r*.45 : r; g.lineTo(x + Math.cos(a)*rr, y + Math.sin(a)*rr); } g.closePath(); g.fill(); g.stroke(); };
+  const heart = (x, y, r, c) => { g.fillStyle = c; g.beginPath(); g.moveTo(x, y + r*.9); g.bezierCurveTo(x - r*1.5, y - r*.2, x - r*.6, y - r*1.3, x, y - r*.45); g.bezierCurveTo(x + r*.6, y - r*1.3, x + r*1.5, y - r*.2, x, y + r*.9); g.fill(); g.fillStyle = 'rgba(255,255,255,.8)'; g.beginPath(); g.arc(x - r*.45, y - r*.35, r*.18, 0, 7); g.fill(); };
+  const smile = (w, th) => { g.strokeStyle = lip; g.lineWidth = th || 9; g.beginPath(); g.arc(256, 300, w || 36, Math.PI*.18, Math.PI*.82); g.stroke(); };
+  const open = (w, tongue) => { g.fillStyle = '#7a2424'; g.beginPath(); g.moveTo(256 - w, 318); g.lineTo(256 + w, 318); g.quadraticCurveTo(256 + w, 318 + w*1.3, 256, 318 + w*1.3); g.quadraticCurveTo(256 - w, 318 + w*1.3, 256 - w, 318); g.fill();
+    if(tongue){ g.save(); g.clip(); g.fillStyle = '#ef7d7d'; g.beginPath(); g.ellipse(256, 318 + w*1.2, w*.7, w*.55, 0, 0, 7); g.fill(); g.restore(); } };
+  g.save(); g.translate(256, 250); g.scale(1.28, 1.28); g.translate(-256, -250); /* 눈·입을 조금 크게 (휴대폰에서 잘 보이게) */
+  g.fillStyle = 'rgba(214,140,110,.55)'; g.beginPath(); g.ellipse(256, 262, 7, 5, 0, 0, 7); g.fill(); /* 코 */
+  if(ex === 'fSmile'){ brow(-4, 0); E.forEach(([x, y], i) => { eyeArc(x, y); lash(x, y + 10, 26, i); }); open(46, true); }
+  else if(ex === 'fWink'){ brow(0, 0); eyeO(E[0][0], E[0][1], 26, 34); lash(E[0][0], E[0][1], 34, 0); eyeArc(E[1][0], E[1][1]); smile(34); g.fillStyle = '#ef7d7d'; g.beginPath(); g.ellipse(276, 334, 13, 11, .3, 0, 7); g.fill(); }
+  else if(ex === 'fFire'){ g.strokeStyle = '#4a3628'; g.lineWidth = fem ? 11 : 15; E.forEach(([x, y], i) => { const s = i ? 1 : -1; g.beginPath(); g.moveTo(x + s*40, y - 92); g.lineTo(x - s*30, y - 64); g.stroke(); }); E.forEach(([x, y], i) => { eyeO(x, y + 4, 25, 28); lash(x, y + 4, 28, i); });
+    g.fillStyle = '#fff'; g.strokeStyle = lip; g.lineWidth = 7; g.beginPath(); g.roundRect ? g.roundRect(218, 312, 76, 30, 12) : g.rect(218, 312, 76, 30); g.fill(); g.stroke(); g.beginPath(); g.moveTo(218, 327); g.lineTo(294, 327); g.lineWidth = 3; g.stroke(); }
+  else if(ex === 'fWow'){ brow(-22, 0); E.forEach(([x, y], i) => { eyeO(x, y, 32, 36); lash(x, y, 36, i); }); g.fillStyle = '#7a2424'; g.beginPath(); g.ellipse(256, 336, 18, 24, 0, 0, 7); g.fill(); }
+  else if(ex === 'fTongue'){ brow(0, 0); E.forEach(([x, y], i) => { eyeArc(x, y); lash(x, y + 10, 26, i); }); smile(34); g.fillStyle = '#ef7d7d'; g.strokeStyle = '#c95a5a'; g.lineWidth = 4; g.beginPath(); g.ellipse(262, 350, 20, 26, .1, 0, 7); g.fill(); g.stroke(); g.beginPath(); g.moveTo(262, 334); g.lineTo(262, 362); g.stroke(); }
+  else if(ex === 'fStar'){ brow(-8, 0); E.forEach(([x, y]) => star(x, y, 40, '#f6c21c')); open(40, true); }
+  else if(ex === 'fHeart'){ brow(-8, 0); E.forEach(([x, y]) => heart(x, y + 4, 34, '#e5484d')); smile(40, 10); }
+  else { brow(0, 0); E.forEach(([x, y], i) => { eyeO(x, y, 26, 34); lash(x, y, 34, i); }); smile(); }
+  g.restore(); faceT.tex.needsUpdate = true;
+}
 
 /* 이름표 */
 const tag = textTex(320, 96, ()=>{});
@@ -1073,7 +1141,7 @@ function drawTag(){
 }
 function applyLook(){
   const e = EQ();
-  beltMat.color.set(LOOK.c); knotMat.color.set(LOOK.k); hairMat.color.set((shopItem('hair', e.hair) || shopItem('hair', '')).c); setStyle(e.hstyle);
+  beltMat.color.set(LOOK.c); knotMat.color.set(LOOK.k); hairMat.color.set((shopItem('hair', e.hair) || shopItem('hair', '')).c); setStyle(e.hstyle); drawFace(e.face || '', isFem());
   const bd = shopItem('band', e.band); bandG.visible = !!(bd && bd.c); if(bandG.visible) bandMat.color.set(bd.c);
   const dk = dobokOf(e); dobok.color.set(dk.top); trim.color.set(dk.trim); pantsMat.color.set(dk.pants);
   drawTag();
@@ -1087,11 +1155,48 @@ let ringT = 9;
 
 /* ---------- 떠오르는 글자 ---------- */
 const floats = [];
-function floatText(txt, y){
-  const el = document.createElement('div'); el.className = 'float'; el.textContent = txt; document.body.appendChild(el);
+function floatText(txt, y, big){
+  const el = document.createElement('div'); el.className = 'float' + (big ? ' fbig' : ''); el.textContent = txt; document.body.appendChild(el);
   floats.push({el, t:0, p:P.root.position.clone().add(new THREE.Vector3((Math.random()-.5)*.4, y||2.3, 0))});
 }
 const tmpV = new THREE.Vector3();
+
+/* ---------- 손맛 (2026-11-29 사용자) — 화면 흔들림 · 짧은 멈춤 · 파편 · 번쩍 고리 · 진동 · 묵직한 소리 ---------- */
+const FX = {hold:0, shk:0, parts:[], rings:[]};
+const partGeo = new THREE.BoxGeometry(1,1,1), ringGeo = new THREE.RingGeometry(.5,.85,32);
+function hitStop(sec){ FX.hold = Math.max(FX.hold, sec); }
+function shake(a){ FX.shk = Math.max(FX.shk, a); }
+function buzz(p){ try{ if(S.sound !== false && navigator.vibrate) navigator.vibrate(p); }catch(e){} }
+function burst(at, color, n, o){
+  o = o || {};
+  for(let i = 0; i < n; i++){
+    const m = new THREE.Mesh(partGeo, new THREE.MeshLambertMaterial({color: Array.isArray(color) ? color[i % color.length] : color, transparent:true}));
+    const sz = (o.size || .07) * (.6 + Math.random()*.8); m.scale.set(sz, sz*(o.flat ? .35 : 1), sz);
+    m.position.copy(at); scene.add(m);
+    const a = Math.random()*Math.PI*2, up = (o.up || 2.2) * (.5 + Math.random()), sp = (o.spd || 2.4) * (.4 + Math.random());
+    FX.parts.push({m, v:new THREE.Vector3(Math.cos(a)*sp + (o.dir ? o.dir.x : 0), up, Math.sin(a)*sp + (o.dir ? o.dir.z : 0)), r:new THREE.Vector3(Math.random()*12, Math.random()*12, Math.random()*12), t:0, life:o.life || .9});
+  }
+}
+function flashRing(at, color, face){
+  const m = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({color: color || '#fff6c2', transparent:true, opacity:.95, side:THREE.DoubleSide, depthWrite:false}));
+  m.position.copy(at); if(face) m.lookAt(camera.position); else m.rotation.x = -Math.PI/2; m.scale.setScalar(.2); scene.add(m); FX.rings.push({m, t:0});
+}
+const sfxThud = (pitch) => { /* 묵직한 '퍽' — 낮은 음이 툭 떨어지는 소리 */
+  if(!AC || !S.sound) return; const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain();
+  o.type = 'sine'; o.frequency.setValueAtTime(pitch || 160, t); o.frequency.exponentialRampToValueAtTime(45, t + .16);
+  g.gain.setValueAtTime(.55, t); g.gain.exponentialRampToValueAtTime(.001, t + .2); o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + .22);
+};
+function fxTick(dt){
+  for(let i = FX.parts.length-1; i >= 0; i--){ const q = FX.parts[i]; q.t += dt;
+    q.v.y -= 9*dt; q.m.position.addScaledVector(q.v, dt); if(q.m.position.y < .05){ q.m.position.y = .05; q.v.y *= -.35; q.v.x *= .6; q.v.z *= .6; }
+    q.m.rotation.x += q.r.x*dt; q.m.rotation.y += q.r.y*dt; q.m.material.opacity = Math.max(0, 1 - Math.max(0, q.t - q.life*.6)/(q.life*.4));
+    if(q.t > q.life){ scene.remove(q.m); q.m.material.dispose(); FX.parts.splice(i,1); } }
+  for(let i = FX.rings.length-1; i >= 0; i--){ const q = FX.rings[i]; q.t += dt; const k = .2 + q.t*5; q.m.scale.setScalar(k); q.m.material.opacity = Math.max(0, .95 - q.t*3.2);
+    if(q.t > .3){ scene.remove(q.m); q.m.material.dispose(); FX.rings.splice(i,1); } }
+}
+/* 화면(버튼) 놀이용 손맛: 누른 자리에서 튀는 조각 · 살짝 흔들기 */
+function jSpark(el, chars, n){ const r = el.getBoundingClientRect(), x = r.left + r.width/2, y = r.top + r.height/2; for(let i = 0; i < (n || 6); i++){ const sp = document.createElement('span'); sp.className = 'jspark'; sp.textContent = chars[i % chars.length]; const a = Math.random()*Math.PI*2, d = 30 + Math.random()*40; sp.style.left = x + 'px'; sp.style.top = y + 'px'; sp.style.setProperty('--dx', Math.cos(a)*d + 'px'); sp.style.setProperty('--dy', Math.sin(a)*d + 'px'); document.body.appendChild(sp); setTimeout(() => sp.remove(), 520); } }
+function jShake(el){ el.classList.remove('jshake'); void el.offsetWidth; el.classList.add('jshake'); }
 
 /* ---------- 움직임 ---------- */
 function walkTo(x, z, cb){
@@ -1175,8 +1280,9 @@ function bagPunches(n){
   faceTo(BAG.x, BAG.z);
   punchSide = -punchSide;
   doAct('punch', .34, () => {
-    bagState.v -= 1.6; sfx.hit(); S.hits++;
-    floatText(['퍽!','팡!','얍!'][S.hits%3]);
+    bagState.v -= 1.6; sfx.hit(); sfxThud(150); S.hits++;
+    { const at = new THREE.Vector3(BAG.x, 1.35, BAG.z + .35); hitStop(.06); shake(.07); buzz(12); burst(at, ['#f3e6d3','#d9c4a3','#ffffff'], 7, {size:.05, up:1.4, spd:1.6, life:.5}); flashRing(at, '#fff1c2', true); }
+    floatText(['퍽!','팡!','얍!'][S.hits%3] + (S.hits % 5 === 0 ? ' ' + S.hits + '연타!' : ''), 2.3, S.hits % 5 === 0);
     if(S.hits % 10 === 0){ S.stars++; updateStars(); sfx.star(); setTimeout(()=>floatText('⭐ +1', 2.8), 150); toast('샌드백 '+S.hits+'번! 별을 받았어요'); }
     save();
   }, punchSide);
@@ -1651,13 +1757,13 @@ function fillChar(){
   box2.appendChild(tabs);
   SHOP_CATS.filter(([c]) => c === shopTab).forEach(([cat, name]) => {
     const ch = document.createElement('div'); ch.className = 'chips'; box2.appendChild(ch);
-    SHOP.filter(x => x.cat === cat).forEach(it => {
+    SHOP.filter(x => x.cat === cat && (!x.g || x.g === (isFem() ? 'f' : 'm') || curId(cat) === x.id)).forEach(it => { /* 머리 모양은 지금 성별 것만 (입고 있는 건 그대로 보임) */
       const mine = ownsItem(it), on = curId(cat) === it.id, tr = TRY && TRY.cat === cat && TRY.id === it.id;
       const b = document.createElement('button');
       b.className = 'chip' + (on ? ' on' : '') + (tr ? ' try' : '') + (!mine && it.poom ? ' lockp' : '') + (!mine && !it.poom && S.stars < it.p ? ' poor' : '');
       const dot = it.ic ? '<span style="margin-right:4px">' + it.ic + '</span>' : it.c ? '<span class="dot" style="background:' + (it.c === 'rainbow' || it.c === 'grad' ? 'linear-gradient(90deg,' + tagGrad(it).join(',') + ')' : it.c) + '"></span>' : '';
       const tail = on ? '<small>입는 중</small>' : mine ? ((it.p || it.poom) ? '<small>내 것</small>' : '') : it.poom ? '<small>🔒 ' + it.poom + '품</small>' : '<small>⭐' + it.p + '</small>';
-      b.innerHTML = dot + it.n + ' ' + tail;
+      b.innerHTML = (it.fn && isFem() ? '<span style="margin-right:4px">' + it.fic + '</span>' + it.fn : dot + it.n) + ' ' + tail;
       b.onclick = () => tryOn(it);
       ch.appendChild(b);
     });
@@ -2061,7 +2167,9 @@ $('gBtn').addEventListener('click', () => {
     floatText('으앗!');
   }
 });
-function breakBoard(){ brk.t = 0; sfx.brk(); sfx.star(); floatText('격파!', 2.5); }
+function breakBoard(){ brk.t = 0; sfx.brk(); sfxThud(120); sfx.star(); floatText('격파!', 2.5, true);
+  const at = new THREE.Vector3(); halves[0].getWorldPosition(at); at.x = (at.x + halves[1].getWorldPosition(tmpV).x)/2;
+  hitStop(.11); shake(.16); buzz([25, 30, 45]); burst(at, ['#e8c891','#d8b475','#c9a46a'], 16, {size:.09, flat:true, up:2.6, spd:2.6, life:1.1}); flashRing(at, '#fff6c2', true); }
 
 /* ---------- 줄넘기 ---------- */
 const ropeG = new THREE.Group(); ropeG.visible = false; scene.add(ropeG);
@@ -2102,7 +2210,7 @@ function ropeJump(){
 $('ropeBtn').addEventListener('pointerdown', e => { e.preventDefault(); audio(); ropeJump(); });
 function ropeFail(){
   if(R.count > 0 && LVL === 1) monthRec('rope', R.count);
-  R.on = false; R.over = true; sfx.fail(); floatText('앗, 걸렸다!');
+  R.on = false; R.over = true; sfx.fail(); sfxThud(90); floatText('앗, 걸렸다!', 2.3, true); shake(.12); hitStop(.12); buzz([40, 30, 60]); burst(new THREE.Vector3(P.root.position.x, .15, P.root.position.z), ['#e07a5f','#f3e6d3'], 8, {size:.05, up:1.2, spd:1.6, life:.5}); /* 손맛: 걸렸을 때 */
   let msg = R.count > 0 ? R.count + '번 넘었어요! 다시 해 볼까요?' : '앗, 걸렸어요! 다시 해 봐요';
   if(LVL === 1 && R.count > S.bestRope){ S.bestRope = R.count; save(); msg = '새 기록! ' + R.count + '번 넘었어요 🎉'; }
   $('ropeMsg').textContent = msg + lvEnd('rope', R.count); $('ropeBtn').textContent = '다시 하기';
@@ -2518,9 +2626,17 @@ $('bgBtn').addEventListener('pointerdown', e => {
   }
   BG.n++; $('bgN').textContent = BG.n; sfx.hit();
   bagState.v -= 1.2;
+  { /* 손맛 (2026-11-29): 칠 때마다 흔들림·먼지·번쩍·진동·숫자 튀기, 10번마다 더 크게 */
+    const sd = Math.random() < .5 ? -1 : 1, at = new THREE.Vector3(BAG.x + sd*(.38 + Math.random()*.12), 1.25 + Math.random()*.35, BAG.z + .3), ten = BG.n % 10 === 0; /* 캐릭터에 가리지 않게 샌드백 옆쪽에서 튐 */
+    shake(ten ? .14 : .07); buzz(ten ? [20, 20, 30] : 8); sfxThud(ten ? 120 : 170);
+    burst(at, ['#f3e6d3','#d9c4a3','#ffffff'], ten ? 14 : 6, {size:.06, up:1.5, spd:1.8, life:.5}); flashRing(at, ten ? '#ffd84d' : '#fff1c2', true);
+    if(ten) hitStop(.07);
+    jSpark($('bgBtn'), ten ? ['💥','✦','⭐'] : ['✦','✧'], ten ? 9 : 4); /* 누른 버튼에서도 반짝 */
+    const nEl = $('bgN'); nEl.classList.remove('nbump'); void nEl.offsetWidth; nEl.classList.add('nbump');
+  }
   punchSide = -punchSide; faceTo(BAG.x, BAG.z);
   if(!P.act) doAct('punch', .16, null, punchSide);
-  if(BG.n % 10 === 0) floatText(BG.n + '!');
+  if(BG.n % 10 === 0) floatText(BG.n + '연타!', 2.4, true);
 });
 /* 치는 중에 앱을 나가면 그 판은 무효 */
 document.addEventListener('visibilitychange', () => { if(document.hidden && P.mode === 'bag' && BG.t0 && !BG.done){ BG.done = true; bagStop(false); $('bgMsg').textContent = '중간에 나갔어요. 기록은 남지 않아요. 다시 해 봐요!'; $('bgBtn').textContent = '다시 하기'; } });
@@ -2606,8 +2722,8 @@ function gameWhack(body){
     const h = el('button','hole'); h.dataset.k = '';
     h.onclick = () => {
       if(!on || !h.dataset.k) return;
-      if(h.dataset.k === 't'){ score++; h.classList.add('hit'); sfx.hit(); }
-      else { score = Math.max(0, score - (LVL === 3 ? 2 : 1)); h.classList.add('bad'); sfx.fail(); }
+      if(h.dataset.k === 't'){ score++; h.classList.add('hit'); sfx.hit(); sfxThud(220); buzz(10); jSpark(h, ['✦','✧','💥'], 6); }
+      else { score = Math.max(0, score - (LVL === 3 ? 2 : 1)); h.classList.add('bad'); sfx.fail(); buzz([30, 20, 30]); jShake(holes); }
       h.dataset.k = ''; h.textContent = '';
       setTimeout(() => h.classList.remove('hit','bad'), 150);
       $('wScore').textContent = '점수 ' + score;
@@ -2731,13 +2847,14 @@ function gameKyo(body){
           if(d.blk){ sfx.hit(); d.x += a.f * 10; F.fx.push({x:(a.x + d.x)/2, y:F.floor - 70, t:0, txt:'막기!', c:'#ffd84d'}); }
           else if(a === me){
             F.score += A.pt; d.hitT = .25; d.atk = null; d.x += a.f * A.push;
-            sfx.kick(); sfx.hit(); F.fx.push({x:d.x, y:F.floor - (a.atk.type === 'round' ? 110 : 75), t:0, txt:'+' + A.pt, c:'#7fd0ff'});
+            sfx.kick(); sfx.hit(); sfxThud(a.atk.type === 'round' ? 110 : 150); F.fx.push({x:d.x, y:F.floor - (a.atk.type === 'round' ? 110 : 75), t:0, txt:'+' + A.pt, c:'#7fd0ff'});
+            F.shk = a.atk.type === 'round' ? 10 : 6; F.freeze = a.atk.type === 'round' ? .1 : .06; buzz(a.atk.type === 'round' ? [20, 20, 35] : 15); F.spark = {x:d.x, y:F.floor - (a.atk.type === 'round' ? 105 : 70), t:0}; /* 손맛 */
             const b = BONUS[F.bonus];
             if(b && F.score >= b[0]){ F.bonus++; F.time += b[1]; sfx.star(); F.banner = {t:0, txt:'⏱ +' + b[1] + '초!'}; }
           } else {
             d.hitT = .7; d.atk = null; d.x += a.f * A.push; /* 맞으면 휘청 */
             F.hit += A.pt; /* 2026-11-28 사용자: 내 점수는 안 깎이고, 맞은 점수가 정해진 만큼 쌓이면 경기 끝 */
-            sfx.fail(); F.fx.push({x:d.x, y:F.floor - 90, t:0, txt:'휘청! -' + A.pt, c:'#ff8a7a'});
+            sfx.fail(); sfxThud(90); F.shk = 8; buzz([40, 30, 40]); F.fx.push({x:d.x, y:F.floor - 90, t:0, txt:'휘청! -' + A.pt, c:'#ff8a7a'});
             if(F.hit >= HIT_MAX){ F.ko = true; setTimeout(end, 400); }
           }
         }
@@ -2780,7 +2897,8 @@ function gameKyo(body){
 
   function draw(){
     const g = F.g, W = F.W, H = F.H;
-    g.fillStyle = '#1d2540'; g.fillRect(0, 0, W, H);
+    g.save(); if(F.shk > .3){ g.translate((Math.random()-.5)*F.shk, (Math.random()-.5)*F.shk); F.shk *= .82; } /* 손맛: 화면 흔들림 */
+    g.fillStyle = '#1d2540'; g.fillRect(-20, -20, W + 40, H + 40);
     g.fillStyle = '#263055'; g.fillRect(0, F.floor - 14, W, 14);
     g.fillStyle = '#d8c49a'; g.fillRect(0, F.floor, W, H - F.floor);
     drawFighter(F.me, '#3d7cf0', '#2756b0'); drawFighter(F.op, '#e0342a', '#a8231b');
@@ -2790,11 +2908,14 @@ function gameKyo(body){
     const b = BONUS[F.bonus]; g.font = '13px ' + FONT; g.fillStyle = '#9aa6c2'; g.textAlign = 'left';
     g.fillText(b ? b[0] + '점 넘기면 +' + b[1] + '초' : '보너스 시간 모두 받았어요!', 10, 20);
     if(F.banner){ const k = F.banner.t; g.globalAlpha = k < 1 ? 1 : 1 - (k - 1) / .4; g.font = (34 + Math.max(0, .3 - k) * 40) + 'px ' + FONT; g.textAlign = 'center'; g.fillStyle = '#ffd84d'; g.fillText(F.banner.txt, W / 2, H * .38); g.globalAlpha = 1; }
+    if(F.spark){ const sp = F.spark; sp.t += 1/60; const k = sp.t / .25; if(k < 1){ g.globalAlpha = 1 - k; g.strokeStyle = '#fff6c2'; g.lineWidth = 4; for(let i = 0; i < 8; i++){ const an = i/8*Math.PI*2; g.beginPath(); g.moveTo(sp.x + Math.cos(an)*(8 + k*14), sp.y + Math.sin(an)*(8 + k*14)); g.lineTo(sp.x + Math.cos(an)*(18 + k*30), sp.y + Math.sin(an)*(18 + k*30)); g.stroke(); } g.globalAlpha = 1; } else F.spark = null; } /* 손맛: 맞은 자리 번쩍 */
+    g.restore();
   }
 
   function loop(now){
     if(!alive || !F || F.over) return;
-    const dt = Math.min(.05, (now - F.last) / 1000); F.last = now;
+    let dt = Math.min(.05, (now - F.last) / 1000); F.last = now;
+    if(F.freeze > 0){ F.freeze -= dt; dt *= .05; } /* 손맛: 맞는 순간 잠깐 멈춤 */
     step(dt); if(F.over) return; draw();
     raf = requestAnimationFrame(loop);
   }
@@ -3117,7 +3238,8 @@ const CAM_X = 4.6; /* 2026-11-19 사용자: 벽 쪽 좌우로 잘 안 움직여�
 /* ---------- 매 장면 ---------- */
 let last = performance.now();
 function loop(now){
-  const dt = Math.min(.05, (now - last)/1000); last = now;
+  const rdt = Math.min(.05, (now - last)/1000); last = now; let dt = rdt;
+  if(FX.hold > 0){ FX.hold -= rdt; dt = rdt*.04; } /* 손맛: 맞는 순간 아주 잠깐 멈춤 */
   P.t += dt;
   const pos = P.root.position;
 
@@ -3219,6 +3341,12 @@ function loop(now){
       if(Math.floor(R.ang/TAU) > Math.floor(prev/TAU)){
         if(pos.y - .08 > .14){
           R.count++; $('ropeCount').textContent = R.count; sfx.tick();
+          { /* 손맛 (2026-11-29): 넘을 때마다 발밑 먼지·숫자 톡·짧은 진동, 10번마다 크게 */
+            const ten = R.count % 10 === 0, ft = new THREE.Vector3(pos.x, .1, pos.z + .1);
+            burst(ft, ['#f3e6d3','#e8d6b8'], ten ? 10 : 4, {size:.045, up:.9, spd:1.2, life:.4}); buzz(ten ? [15, 20, 25] : 6);
+            const rc = $('ropeCount'); rc.classList.remove('nbump'); void rc.offsetWidth; rc.classList.add('nbump');
+            if(ten){ shake(.08); flashRing(new THREE.Vector3(pos.x, .12, pos.z), '#ffd84d', false); floatText(R.count + '번!', 2.6, true); jSpark($('ropeBtn'), ['✦','⭐','✧'], 8); }
+          }
           if(R.count % 10 === 0 && LVL === 1){ S.stars++; updateStars(); sfx.star(); floatText('⭐ +1', 2.8); save(); }
         } else { R.ang = Math.floor(R.ang/TAU)*TAU; ropeFail(); }
       }
@@ -3272,6 +3400,8 @@ function loop(now){
   camT.x += (tx - camT.x) * Math.min(1, dt*ck); camT.z += (tz - camT.z) * Math.min(1, dt*ck);
   camera.position.set(camT.x + camOff.x*camK*zoomK, camOff.y*camK*zoomK + (1 - zoomK)*1.2, camT.z + camOff.z*camK*zoomK);
   camera.lookAt(camT.x, .9 - (1 - zoomK)*.9, camT.z - .5*zoomK);
+  if(FX.shk > .002){ camera.position.x += (Math.random()-.5)*FX.shk; camera.position.y += (Math.random()-.5)*FX.shk; FX.shk *= Math.pow(.0008, rdt); } /* 손맛: 화면 흔들림 */
+  fxTick(rdt);
 
   /* 떠오르는 글자 */
   for(let i = floats.length-1; i >= 0; i--){
