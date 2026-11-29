@@ -286,6 +286,7 @@
 .float.fbig{font-size:30px;font-weight:900;color:#d92d20;text-shadow:0 2px 0 #fff,0 0 8px #fff}
 @keyframes jshake{0%,100%{transform:translate(0,0)}20%{transform:translate(-5px,2px)}40%{transform:translate(5px,-3px)}60%{transform:translate(-4px,-2px)}80%{transform:translate(3px,2px)}}
 .jshake{animation:jshake .22s}
+.nbump{animation:nbump .14s}@keyframes nbump{0%{transform:scale(1)}40%{transform:scale(1.25)}100%{transform:scale(1)}}
 .hole.hit{animation:hpop .18s}@keyframes hpop{0%{transform:scale(1)}40%{transform:scale(.86)}100%{transform:scale(1)}}
 .jspark{position:fixed;pointer-events:none;z-index:99;font-size:18px;transform:translate(-50%,-50%);animation:jsp .5s ease-out forwards}@keyframes jsp{to{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(.3);opacity:0}}
 </style>
@@ -1113,7 +1114,7 @@ const tmpV = new THREE.Vector3();
 
 /* ---------- 손맛 (2026-11-29 사용자) — 화면 흔들림 · 짧은 멈춤 · 파편 · 번쩍 고리 · 진동 · 묵직한 소리 ---------- */
 const FX = {hold:0, shk:0, parts:[], rings:[]};
-const partGeo = new THREE.BoxGeometry(1,1,1), ringGeo = new THREE.RingGeometry(.6,.8,32);
+const partGeo = new THREE.BoxGeometry(1,1,1), ringGeo = new THREE.RingGeometry(.5,.85,32);
 function hitStop(sec){ FX.hold = Math.max(FX.hold, sec); }
 function shake(a){ FX.shk = Math.max(FX.shk, a); }
 function buzz(p){ try{ if(S.sound !== false && navigator.vibrate) navigator.vibrate(p); }catch(e){} }
@@ -2576,9 +2577,17 @@ $('bgBtn').addEventListener('pointerdown', e => {
   }
   BG.n++; $('bgN').textContent = BG.n; sfx.hit();
   bagState.v -= 1.2;
+  { /* 손맛 (2026-11-29): 칠 때마다 흔들림·먼지·번쩍·진동·숫자 튀기, 10번마다 더 크게 */
+    const sd = Math.random() < .5 ? -1 : 1, at = new THREE.Vector3(BAG.x + sd*(.38 + Math.random()*.12), 1.25 + Math.random()*.35, BAG.z + .3), ten = BG.n % 10 === 0; /* 캐릭터에 가리지 않게 샌드백 옆쪽에서 튐 */
+    shake(ten ? .14 : .07); buzz(ten ? [20, 20, 30] : 8); sfxThud(ten ? 120 : 170);
+    burst(at, ['#f3e6d3','#d9c4a3','#ffffff'], ten ? 14 : 6, {size:.06, up:1.5, spd:1.8, life:.5}); flashRing(at, ten ? '#ffd84d' : '#fff1c2', true);
+    if(ten) hitStop(.07);
+    jSpark($('bgBtn'), ten ? ['💥','✦','⭐'] : ['✦','✧'], ten ? 9 : 4); /* 누른 버튼에서도 반짝 */
+    const nEl = $('bgN'); nEl.classList.remove('nbump'); void nEl.offsetWidth; nEl.classList.add('nbump');
+  }
   punchSide = -punchSide; faceTo(BAG.x, BAG.z);
   if(!P.act) doAct('punch', .16, null, punchSide);
-  if(BG.n % 10 === 0) floatText(BG.n + '!');
+  if(BG.n % 10 === 0) floatText(BG.n + '연타!', 2.4, true);
 });
 /* 치는 중에 앱을 나가면 그 판은 무효 */
 document.addEventListener('visibilitychange', () => { if(document.hidden && P.mode === 'bag' && BG.t0 && !BG.done){ BG.done = true; bagStop(false); $('bgMsg').textContent = '중간에 나갔어요. 기록은 남지 않아요. 다시 해 봐요!'; $('bgBtn').textContent = '다시 하기'; } });
