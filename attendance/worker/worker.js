@@ -412,6 +412,9 @@ async function route(path, req, env) {
     return json({ ok: true, rows: await all(env, 'SELECT day, sid, r, p, w, mk, who, at, tin FROM att WHERE day = ?', b.day), cneed: await cneedGet(env, b.day) });
   }
 
+  // 🎒 점퍼·가방 정리 · 🥋 도복 접어 넣기 — 사범님이 출석부에서 체크하면 제자 앱 수련 로그에 들어감 (2026-11-29 사용자, 기록은 알림 서버)
+  if (path === '/api/kday') return json(isDay(b.day) ? await noticeCall(env, '/sync/kday-get', { day: b.day, names: (Array.isArray(b.names) ? b.names : []).slice(0, 300) }) : { ok: false, error: '날짜를 확인해 주세요' });
+  if (path === '/api/kday-set') return json(isDay(b.day) ? await noticeCall(env, '/sync/kday-set', { day: b.day, name: str(b.name, 40), k: b.k, on: !!b.on, who }) : { ok: false, error: '날짜를 확인해 주세요' });
   if (path === '/api/student-save') return json(await saveStudentRow(env, b, who));
   // 중요사항 저장 (그 제자의 notes만 바꿈, 2026-11-13)
   if (path === '/api/student-notes') {
