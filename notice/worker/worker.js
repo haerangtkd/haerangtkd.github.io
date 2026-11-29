@@ -257,7 +257,8 @@ async function route(path, req, env) {
         pins: (Array.isArray(b.pins) ? b.pins : old.pins || []).map(x => T(x, 20)).slice(0, 3), seen: Array.isArray(b.seen) ? b.seen.map(x => T(x, 20)).slice(0, 150) : old.seen }; // seen 이 없으면 '처음' (뱃지 축하 없이 기억만)
       await run(env, 'INSERT INTO kv (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v', 'kprof:' + name, JSON.stringify(v)); return json({ ok: true, prof: v });
     }
-    if (path === '/k/day') { // 매일 수련 체크 — 제자가 직접 (오늘·어제만 고칠 수 있음, 400일 보관)
+    if (path === '/k/day') return json({ ok: false, error: '사범님이 출석부에서 체크해요' }); // 2026-11-29 사용자: 점퍼·가방 정리 · 도복 접어 넣기는 사범님이 체크 (제자는 보기만)
+    if (path === '/k/day-old') { // 예전: 제자가 직접 체크 (오늘·어제만, 400일 보관)
       const today = kstDay(new Date()), day = String(b.day || ''), k = String(b.k || '');
       if (![today, kstAdd(today, -1)].includes(day) || !['p', 'm'].includes(k)) return json({ ok: false, error: '오늘과 어제만 체크할 수 있어요' });
       const d = (await kvj(env, 'kday:' + name)) || {}, x = Object.assign({}, d[day] || {}); if (b.on) x[k] = 1; else delete x[k];
@@ -621,6 +622,19 @@ async function route(path, req, env) {
     if (!env.SYNC_KEY || !(await sameText(req.headers.get('X-Sync-Key') || '', env.SYNC_KEY))) return json({ ok: false, error: 'sync key' }, 401);
     await run(env, "INSERT INTO kv (k, v) VALUES ('kioskMulti', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v", b.on ? '1' : '0');
     return json({ ok: true });
+  }
+  // 출석부: 그날 제자들의 점퍼·가방 정리(p) · 도복 접어 넣기(m) 체크 보기 / 사범님이 체크 (2026-11-29 사용자 — 제자 앱은 보기만)
+  if (path === '/sync/kday-get' || path === '/sync/kday-set') {
+    if (!env.SYNC_KEY || !(await sameText(req.headers.get('X-Sync-Key') || '', env.SYNC_KEY))) return json({ ok: false, error: 'sync key' }, 401);
+    const today = kstDay(new Date()), day = String(b.day || '');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return json({ ok: false, error: '날짜를 확인해 주세요' });
+    if (path === '/sync/kday-get') { const map = {}; for (const n of cleanNames(Array.isArray(b.names) ? b.names.slice(0, 300) : [])) { const d = (await kvj(env, 'kday:' + n)) || {}; if (d[day]) map[n] = d[day]; } return json({ ok: true, map }); }
+    const k = String(b.k || ''), name = cleanNames([b.name])[0];
+    if (day > today || !['p', 'm'].includes(k) || !name) return json({ ok: false, error: '체크할 수 없는 날이에요' });
+    const d = (await kvj(env, 'kday:' + name)) || {}, x = Object.assign({}, d[day] || {}); if (b.on) x[k] = 1; else delete x[k];
+    if (Object.keys(x).length) d[day] = x; else delete d[day];
+    const keep = kstAdd(today, -400); Object.keys(d).forEach(z => { if (z < keep) delete d[z]; });
+    await run(env, 'INSERT INTO kv (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v', 'kday:' + name, JSON.stringify(d)); return json({ ok: true, name, v: x });
   }
   // 출석부: 태블릿을 안 누른 제자를 사범님이 출석 처리하면서 '등원 알림 보내기'를 고른 경우 (태블릿 등원과 같게 기록 → 나중에 태블릿을 또 눌러도 겹치지 않음)
   if (path === '/sync/teacher-checkin') {
