@@ -804,7 +804,7 @@
   function songLyrics() { const a = songA, i = a ? songIdx(a.currentTime + SONG_LEAD) : -1; sheet('<h3>🎵 해랑경희 노래</h3><div class="sgly">' + SONG.map((x, k) => (k === 8 ? '<br>' : '') + '<div' + (k === i && a && !a.paused ? ' class="on"' : '') + '>' + esc(x[1]) + '</div>').join('') + '</div><button class="big" data-x style="width:100%;max-width:none">닫기</button>'); }
   // 수련 로그 — 매일 하는 것 3개 (2026-11-15 사용자: 매달 말고 매일): 도장 출석(태블릿·출석부 저절로) · 집에서 연습 · 바른 생활(제자가 직접 체크)
   const DLG = [['a', '도장 출석', '#E5484D', '🥋'], ['p', '점퍼·가방 정리', '#4C8DF6', '🎒'], ['m', '도복 접어 넣기', '#E3B341', '🥋']]; // 2026-11-29 사용자: 수련 로그 두 칸을 인성교육 활동지 1·2번으로 (점퍼와 가방을 가지런히 · 옷 갈아입고 도복 접어 태권도 가방에) — 기록 칸(p·m)은 그대로
-  const DHOW = { p: '점퍼와 가방을 정리해 가지런히 놔뒀으면 체크해요', m: '옷 갈아입고 도복을 접어 태권도 가방에 넣었으면 체크해요' }; // 2026-11-29 인성교육 활동지 1·2번
+  const DHOW = { p: '점퍼와 가방을 정리해 가지런히 놔두면 사범님이 체크해요', m: '옷 갈아입고 도복을 접어 태권도 가방에 넣으면 사범님이 체크해요' }; // 2026-11-29 사용자: 제자가 아니라 사범님이 출석부에서 체크 (제자 앱은 보기만) // 2026-11-29 인성교육 활동지 1·2번
   const ymdOf = (ym, d) => ym + '-' + String(d).padStart(2, '0');
   function dayDone(k) { const dl = new Set((D.att || {}).dl || []), dc = D.dc || {}; return { a: dl.has(k), p: !!(dc[k] || {}).p, m: !!(dc[k] || {}).m }; }
   function logOf(ym) {
@@ -821,7 +821,7 @@
     const sub = { a: L.n.a + '일' + (L.exp ? ' / ' + L.exp + '일' : ''), p: L.n.p + '일 정리했어요', m: L.n.m + '일 정리했어요' };
     return '<section class="card log"><h2>나의 ' + L.mon + '월 수련 로그<button class="dr" id="logCal">' + ymd + '.01 ~ ' + ymd + '.' + L.last + ' ›</button></h2><div class="lg2"><button class="rg" id="logCal2" aria-label="달력"><svg viewBox="0 0 120 120">' + ring(52, L.pct.a, DLG[0][2]) + ring(40, L.pct.p, DLG[1][2]) + ring(28, L.pct.m, DLG[2][2]) + '</svg><img src="../img/lion-white.png" alt=""></button>' +
       '<div class="ri">' + DLG.map(([k, n, c]) => '<button data-logc><b><i style="border-color:' + c + '">' + (td[k] ? '✓' : '') + '</i>' + n + ' ›</b><span class="ss' + (L.pct[k] >= 100 ? ' on' : '') + '">★ SUCCESS ★</span><em>' + L.pct[k] + '%</em><small>' + sub[k] + '</small></button>').join('') + '</div></div>' +
-      '<div class="dck"><small>오늘 ' + md(D.today) + ' · 내가 체크해요</small>' + DLG.slice(1).map(([k, n, c, ic]) => '<button data-dc="' + k + '" class="' + (td[k] ? 'on' : '') + '" style="--c:' + c + '"><i>' + (td[k] ? '✓' : ic) + '</i><b>' + n + '</b><small>' + (td[k] ? '오늘 했어요! 🔥 ' + streakOf(k) + '일 연속' : DHOW[k]) + '</small></button>').join('') +
+      '<div class="dck"><small>오늘 ' + md(D.today) + ' · 사범님이 체크해요</small>' + DLG.slice(1).map(([k, n, c, ic]) => '<button data-dcv="' + k + '" class="' + (td[k] ? 'on' : '') + '" style="--c:' + c + '"><i>' + (td[k] ? '✓' : ic) + '</i><b>' + n + '</b><small>' + (td[k] ? '사범님이 확인했어요! 🔥 ' + streakOf(k) + '일 연속' : DHOW[k]) + '</small></button>').join('') +
       '<div class="dca' + (td.a ? ' on' : '') + '"><i>' + (td.a ? '✓' : '🥋') + '</i>' + (td.a ? '오늘 도장에 왔어요!' : '도장 출석은 사범님이 출석부에 체크하면 저절로 돼요') + '</div></div></section>';
   }
   function logCal(ym) { // 달력 — 날마다 동그라미 3개 (출석 · 점퍼·가방 정리 · 도복 접어 넣기), 어제까지는 지난날도 체크 가능
