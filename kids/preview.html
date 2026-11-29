@@ -403,7 +403,7 @@
   .ksh .kmr{display:flex;gap:8px}.ksh .kbt{flex:1;width:100%;height:50px;border:0;border-radius:10px;background:#A40F16;color:#fff;font-size:16px;font-weight:800;margin-top:6px}.ksh .kbt.g{background:#f0f0f0;color:#333}
   /* 2026-11-29 시험용: 네이버 앱 배치 (색은 그대로) */
   .qcards{display:flex;gap:10px;overflow-x:auto;margin:12px -14px 0;padding:0 14px 2px;scroll-snap-type:x mandatory;scroll-padding:0 14px;scrollbar-width:none}.qcards::-webkit-scrollbar{display:none}
-  .qc{flex:0 0 126px;scroll-snap-align:start;text-align:left;border:1.5px solid rgba(229,72,77,.45);background:#151517;border-radius:16px;padding:12px 13px;color:var(--ink);font:inherit;display:flex;flex-direction:column;gap:3px}
+  .qc{flex:1 0 108px;scroll-snap-align:start;text-align:left;border:1.5px solid rgba(229,72,77,.45);background:#151517;border-radius:16px;padding:12px 13px;color:var(--ink);font:inherit;display:flex;flex-direction:column;gap:3px}
   .qc small{font-size:12.5px;color:var(--muted);font-weight:700}.qc b{font-size:24px;font-weight:900;line-height:1.15}.qc b em{font-style:normal;font-size:14px;margin-left:2px;color:#D6D2CD}.qc span{font-size:12px;color:var(--muted);font-weight:700}
   .qc.qp{background:var(--acc);border-color:transparent;color:#fff}.qc.qp small,.qc.qp span,.qc.qp b em{color:rgba(255,255,255,.85)}
   .qic{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-top:12px;background:#151517;border:1.5px solid rgba(229,72,77,.45);border-radius:18px;padding:12px 6px}
@@ -412,9 +412,10 @@
   .nav button:not(.mid).on{background:none;color:#fff}.nav button:not(.mid) span{transition:.15s}.nav button:not(.mid):not(.on) span{filter:grayscale(1);opacity:.45}.nav button:not(.mid):not(.on){color:#6E6E73}
   /* 2026-11-29 시험용 2차: 네이버처럼 머리줄·밑줄 탭·이어진 칸·납작한 아래 탭 */
   .nh{position:sticky;top:0;z-index:6;display:flex;align-items:center;gap:6px;margin:-14px -14px 0;padding:10px 12px 8px 14px;background:#0B0B0C}
+  .nh img{width:26px;height:26px;object-fit:contain}.nh b{font-size:18px;font-weight:900;letter-spacing:-.3px}
   .nhp{display:flex;align-items:center;gap:8px;border:0;background:none;color:var(--ink);font:inherit;padding:0;margin-right:auto}.nhp .av{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:15px;font-weight:900;color:#fff;overflow:hidden}.nhp .av .pimg{width:26px;height:26px}.nhp b{font-size:17px;font-weight:900}.nhp em{font-style:normal;color:var(--muted);font-size:18px}
   .nhb{border:0;background:none;font-size:21px;width:40px;height:40px;position:relative;padding:0}.nhb i{position:absolute;top:8px;right:8px;width:7px;height:7px;border-radius:50%;background:#E5484D}
-  .ntab{position:sticky;top:58px;z-index:5;display:flex;gap:18px;margin:0 -14px;padding:0 16px;background:#0B0B0C;border-bottom:1px solid #232326;overflow-x:auto;scrollbar-width:none}.ntab::-webkit-scrollbar{display:none}
+  .ntab{position:sticky;top:46px;z-index:5;display:flex;gap:22px;margin:0 -14px;padding:0 16px;background:#0B0B0C;border-bottom:1px solid #232326;overflow-x:auto;scrollbar-width:none}.ntab::-webkit-scrollbar{display:none}
   .ntab button{flex:none;border:0;background:none;color:#8E8B90;font:inherit;font-size:15.5px;font-weight:800;padding:10px 0 9px;border-bottom:2.5px solid transparent;margin-bottom:-1px}.ntab button.on{color:#fff;border-bottom-color:#E5484D}
   .vhome .news{margin:0 -14px;border-radius:0;background:#0B0B0C;border-bottom:1px solid #1D1D20;font-size:13.5px}
   .vhome .newsL{margin:0 -14px}
@@ -454,7 +455,7 @@
   const firstName = n => { n = String(n || '').trim(); return n.length >= 3 ? n.slice(1) : n; };
   const mask = n => { n = String(n || ''); return n.length >= 3 ? n[0] + '○'.repeat(n.length - 2) + n[n.length - 1] : n.length === 2 ? n[0] + '○' : n; }; // 소식 줄: 김○랑
   const md = d => (+d.slice(5, 7)) + '/' + (+d.slice(8));
-  let D = null, SITE = null, planM = '', view = 'home', schedSub = 'event', fameSub = 'best', plan = null, newsI = 0, newsT = null, newsOpen = false;
+  let D = null, SITE = null, planM = '', view = 'home', schedSub = 'event', fameSub = 'best', plan = null, newsI = 0, newsT = null, newsOpen = false, homeTab = 'home';
   // ── 띠 (해랑경희 띠 순서, 사이 띠(줄띠·검은띠)는 유치부만) ──
   const BELTS = ['흰띠', '노란줄띠', '노란띠', '초록줄띠', '초록띠', '초록검은띠', '보라띠', '보라검은띠', '파란띠', '파란검은띠', '주황띠', '주황검은띠', '분홍띠', '밤띠', '빨간띠', '1품', '2품', '3품', '4품', '5품', '6품'];
   const STRIPE = ['노란줄띠', '초록줄띠', '초록검은띠', '보라검은띠', '파란검은띠', '주황검은띠'];
@@ -630,9 +631,17 @@
     let h = '';
     // 📣 맨 위 소식 줄 (누르면 펼침) — 2026-11-15 사용자가 보여 준 운동 앱 화면처럼
     const N = newsList(); newsI = Math.min(newsI, Math.max(0, N.length - 1));
-    // 2026-11-29 시험용(네이버 앱 배치): 위 머리줄(내 이름 › · 알림 · 더보기) + 밑줄 탭
-    h += '<header class="nh"><button class="nhp" id="pEdit"><span class="av" style="background:' + esc(av.bg) + '">' + avHtml(av.e) + '</span><b>' + esc(D.name) + '</b><em>›</em></button><button class="nhb" id="newsB2" aria-label="소식">🔔' + (N.length > 1 ? '<i></i>' : '') + '</button><button class="nhb" data-go="more" aria-label="더보기">⚙️</button></header>' +
-      '<nav class="ntab">' + [['', '홈'], ['.log', '수련 로그'], ['#hwCard', '미션'], ['.nbdg', '뱃지'], ['#repB', '리포트']].map(([k, t], i) => '<button data-jump="' + k + '" class="' + (i ? '' : 'on') + '">' + t + '</button>').join('') + '</nav>';
+    // 2026-11-29 시험용(네이버 앱 배치): 위 머리줄(도장 이름) + 밑줄 탭 — 탭을 누르면 그 내용만 보임 (같은 것이 두 번 나오지 않게)
+    const HT = [['home', '홈'], ['hw', '미션'], ['badge', '뱃지'], ['rep', '리포트']];
+    h += '<header class="nh"><img src="../img/lion-white.png" alt=""><b>해랑경희</b></header>' +
+      '<nav class="ntab">' + HT.map(([k, t]) => '<button data-ht="' + k + '" class="' + (k === homeTab ? 'on' : '') + '">' + t + '</button>').join('') + '</nav>';
+    const hw = (D.hw || []).filter(x => (x.kids || []).includes(D.name)), hwDone = hw.filter(x => (x.chk || []).some(c => c.kid === D.name && (x.mode !== 'daily' || c.day === today))).length;
+    if (homeTab === 'hw') return h + '<section class="card" id="hwCard"><h2>✅ 미션<small>' + hwDone + ' / ' + hw.length + ' 했어요</small></h2>' + (hw.length ? hw.map(hwRow).join('') : '<p class="sub">지금 미션이 없어요</p>') + '</section>';
+    if (homeTab === 'rep') return h + reportCard();
+    if (homeTab === 'badge') {
+      const GOT = D.prof.got || {}, B = myBadges().map((b, i) => ({ b, i, d: GOT[b.k] || '' })).sort((x, y) => (y.d > x.d) - (y.d < x.d) || y.i - x.i).map(x => x.b), show = B.slice(0, 8);
+      return h + '<section class="card nbdg"><h2 class="lnk" id="badgeB">나의 뱃지<small>' + B.length + ' / ' + badges().length + ' · 전체 보기 ›</small></h2><div class="b4">' + Array.from({ length: Math.max(4, Math.ceil(show.length / 4) * 4) }, (_, i) => show[i] ? '<button data-bd="' + show[i].k + '"><span class="ic">' + bIc(show[i]) + '</span>' + esc(show[i].t) + '</button>' : '<button id="badgeB2"><span class="ic lk">🔒</span>도전해요</button>').join('') + '</div></section>';
+    }
     h += '<div class="news" id="newsB"><i>🔔</i><span>' + esc(N[newsI] || ('안녕, ' + nm + '! 오늘도 기합 크게!')) + '</span><b>' + (N.length > 1 ? '⌄' : '') + '</b></div>' +
       (newsOpen && N.length > 1 ? '<div class="newsL">' + N.map(x => '<div>' + esc(x) + '</div>').join('') + '</div>' : '');
     // 📩 봉투 (2026-11-15): 부모님께는 봉투, 제자에게는 '준비가 되었어요! 가족과 상담해 보세요!' — 답장 안 했거나 답장 3일 안
@@ -649,15 +658,10 @@
       (window.qrSvg && D.qr ? '<button class="qrm" id="qrB" aria-label="포인트 QR 크게 보기">' + qrSvg(D.qr, 84) + '</button>' : '') + '</div></section>';
     // 💰 나의 포인트
     // 2026-11-29 시험용(네이버 앱 배치): 옆으로 넘기는 작은 카드 줄
-    const qL = logOf(today.slice(0, 7)), qSt = streakOf('a');
+    const qSt = streakOf('a'), pr = D.prep, dd = pr && pr.date && !pr.closed ? Math.round((new Date(pr.date + 'T00:00:00Z') - new Date(today + 'T00:00:00Z')) / 864e5) : null;
     h += '<div class="qcards"><button class="qc qp" id="mileB"><small>나의 포인트</small><b>' + (+(D.mile || 0)).toLocaleString() + '<em>P</em></b><span>쓰러 가기 ›</span></button>' +
-      '<div class="qc"><small>' + mon + '월 출석</small><b>' + qL.n.a + '<em>일</em></b><span>' + (qL.exp ? qL.exp + '일 중' : '이번 달') + '</span></div>' +
       '<div class="qc"><small>연속 출석</small><b>' + qSt + '<em>일</em></b><span>' + (qSt >= 3 ? '🔥 이어 가요' : '오늘도 와요') + '</span></div>' +
-      '<button class="qc" id="badgeB2"><small>나의 뱃지</small><b>' + myBadges().length + '<em>개</em></b><span>모두 보기 ›</span></button></div>';
-    // 미션 · 심사 준비 / 나의 목표
-    const hw = (D.hw || []).filter(x => (x.kids || []).includes(D.name)), hwDone = hw.filter(x => (x.chk || []).some(c => c.kid === D.name && (x.mode !== 'daily' || c.day === today))).length;
-    // 2026-11-29 시험용(네이버 앱 배치): 아이콘 바로가기 한 줄
-    h += '<section class="qic"><button id="hwB"><i>⭐</i>미션<small>' + hwDone + '/' + hw.length + '</small></button><button id="prepB"><i>📝</i>심사 준비</button><button id="repB"><i>📊</i>리포트</button><button id="badgeB"><i>🏅</i>뱃지</button><button id="pEdit"><i>✨</i>꾸미기</button></section>';
+      '<button class="qc" id="prepB"><small>심사 준비</small><b>' + (dd != null && dd >= 0 ? (dd ? 'D-' + dd : 'D-DAY') : '📝') + '</b><span>' + (dd != null && dd >= 0 ? md(pr.date) + ' 심사 ›' : '영어·준비 보기 ›') + '</span></button></div>';
     h += '<button class="goalr" id="goalB"><span>나의 목표</span><b' + (D.prof.mygoal ? '' : ' class="no"') + '>' + esc(D.prof.mygoal || '나의 목표 미입력') + '</b><i>✎</i></button>';
     // 🔄 이번 달 수련 로그 (출석 · 미션 · 기네스)
     h += monthLog();
@@ -665,16 +669,6 @@
     (D.envs || []).filter(x => !envRead().includes(x.id)).forEach(x => {
       h += '<button class="kenvC" data-env="' + x.id + '"><span>📩</span><b>도장에서 봉투가 왔어요!</b><small>눌러서 열어 봐요 ›</small></button>';
     });
-    // 🎵 해랑경희 노래 (2026-11-16 사용자)
-    // 🏅 나의 뱃지 (4칸, 누르면 뱃지 화면)
-    // 2026-11-16 사용자: 최근에 받은 것 순서로 (받은 날 → 같으면 뒤쪽(더 높은 단계) 먼저). 대표 뱃지를 앞에 두던 것(같은 뱃지가 두 번 보이던 것)도 없앰
-    const GOT = D.prof.got || {}, B = myBadges().map((b, i) => ({ b, i, d: GOT[b.k] || '' })).sort((x, y) => (y.d > x.d) - (y.d < x.d) || y.i - x.i).map(x => x.b), show = B.slice(0, 4);
-    h += '<section class="card nbdg"><h2 class="lnk" id="badgeB">나의 뱃지<small>' + B.length + ' / ' + badges().length + ' ›</small></h2><div class="b4">' + [0, 1, 2, 3].map(i => show[i] ? '<button data-bd="' + show[i].k + '"><span class="ic">' + bIc(show[i]) + '</span>' + esc(show[i].t) + '</button>' : '<button id="badgeB2"><span class="ic lk">🔒</span>도전해요</button>').join('') + '</div></section>';
-    // 📊 나의 리포트 — 2026-11-16 사용자: 심사 칸을 없애고 리포트로. 심사 결과 + 기네스 측정 기록(달마다 세부는 빼고 가장 좋은 기록만)
-    h += reportCard();
-    // 미션 (학부모와 같이 해요 / 제자 혼자 해요 / 선범단)
-    const td = today;
-    h += '<section class="card" id="hwCard"><h2 class="lnk" id="hwAll">✅ 미션<small>' + (hw.length > 2 ? '모두 ' + hw.length + '개 ›' : '보기 ›') + '</small></h2>' + (hw.length ? hw.slice(0, 2).map(hwRow).join('') : '<p class="sub">지금 미션이 없어요</p>') + '</section>'; // 2026-11-16: 홈엔 두 개만, 누르면 새 창
     return h;
   }
   // 🎵 해랑경희 노래 (2026-11-16 사용자 영상): 누르면 노래 + 가사가 소리에 맞춰 한 줄씩. 화면을 다시 그려도 노래는 이어짐(audio는 화면 밖)
@@ -1221,9 +1215,8 @@ const prevYm = () => { const d = new Date(Date.UTC(+D.today.slice(0, 4), +D.toda
     const sub = e.target.closest('[data-sub]'); if (sub) { if (view === 'sched') schedSub = sub.dataset.sub; else fameSub = sub.dataset.sub; return draw(); }
     if (e.target.closest('#pEdit')) return profSheet();
     if (e.target.closest('#qrB')) return qrSheet();
-    if (e.target.closest('[data-go]')) { view = e.target.closest('[data-go]').dataset.go; scrollTo(0, 0); return draw(); }
-    if (e.target.closest('[data-jump]')) { const j = e.target.closest('[data-jump]'), t = j.dataset.jump && document.querySelector(j.dataset.jump); j.parentNode.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === j)); scrollTo({ top: t ? t.getBoundingClientRect().top + scrollY - 104 : 0, behavior: 'smooth' }); return; }
-    if (e.target.closest('#newsB,#newsB2')) { newsOpen = !newsOpen; return draw(); }
+    if (e.target.closest('[data-ht]')) { homeTab = e.target.closest('[data-ht]').dataset.ht; scrollTo(0, 0); return draw(); }
+    if (e.target.closest('#newsB')) { newsOpen = !newsOpen; return draw(); }
     if (e.target.closest('#logCal,#logCal2,[data-logc]')) return logCal();
     const dcb = e.target.closest('[data-dc]'); if (dcb) { const k = dcb.dataset.dc, day = D.today, on = !dayDone(day)[k]; D.dc = D.dc || {}; const x = Object.assign({}, D.dc[day] || {}); if (on) x[k] = 1; else delete x[k]; D.dc[day] = x; draw(); if (on) { fx(1200); newBadgeCheck(); }
       const j = await post('/k/day', { day, k, on }); if (j.ok) D.dc = j.dc; else { alert(j.error || '잠시 뒤에 다시 해 주세요'); start(); } return; }
