@@ -410,6 +410,22 @@
   .qic button{border:0;background:none;color:var(--ink);font:inherit;font-size:12.5px;font-weight:800;display:flex;flex-direction:column;align-items:center;gap:5px;padding:2px 0;position:relative}
   .qic i{font-style:normal;font-size:22px;width:44px;height:44px;border-radius:14px;background:#232326;display:grid;place-items:center}.qic small{position:absolute;top:-4px;right:2px;background:var(--brand);color:#fff;border-radius:999px;font-size:10.5px;padding:1px 6px}
   .nav button:not(.mid).on{background:none;color:#fff}.nav button:not(.mid) span{transition:.15s}.nav button:not(.mid):not(.on) span{filter:grayscale(1);opacity:.45}.nav button:not(.mid):not(.on){color:#6E6E73}
+  /* 2026-11-29 시험용 2차: 네이버처럼 머리줄·밑줄 탭·이어진 칸·납작한 아래 탭 */
+  .nh{position:sticky;top:0;z-index:6;display:flex;align-items:center;gap:6px;margin:-14px -14px 0;padding:10px 12px 8px 14px;background:#0B0B0C}
+  .nhp{display:flex;align-items:center;gap:8px;border:0;background:none;color:var(--ink);font:inherit;padding:0;margin-right:auto}.nhp .av{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:15px;font-weight:900;color:#fff;overflow:hidden}.nhp .av .pimg{width:26px;height:26px}.nhp b{font-size:17px;font-weight:900}.nhp em{font-style:normal;color:var(--muted);font-size:18px}
+  .nhb{border:0;background:none;font-size:21px;width:40px;height:40px;position:relative;padding:0}.nhb i{position:absolute;top:8px;right:8px;width:7px;height:7px;border-radius:50%;background:#E5484D}
+  .ntab{position:sticky;top:58px;z-index:5;display:flex;gap:18px;margin:0 -14px;padding:0 16px;background:#0B0B0C;border-bottom:1px solid #232326;overflow-x:auto;scrollbar-width:none}.ntab::-webkit-scrollbar{display:none}
+  .ntab button{flex:none;border:0;background:none;color:#8E8B90;font:inherit;font-size:15.5px;font-weight:800;padding:10px 0 9px;border-bottom:2.5px solid transparent;margin-bottom:-1px}.ntab button.on{color:#fff;border-bottom-color:#E5484D}
+  .vhome .news{margin:0 -14px;border-radius:0;background:#0B0B0C;border-bottom:1px solid #1D1D20;font-size:13.5px}
+  .vhome .newsL{margin:0 -14px}
+  .vhome .mcard{margin-top:12px}
+  .vhome #body>.card,.vhome #body>.qic,.vhome #body>.goalr{margin:10px -14px 0;border:0;border-radius:0;background:#151517;padding-left:18px;padding-right:18px}
+  .vhome #body>.goalr{padding-top:15px;padding-bottom:15px;width:calc(100% + 28px)}
+  .vhome #body>.card h2{font-size:17px}.vhome #body>.card h2 small{font-size:12.5px}
+  .vhome .qic{padding:14px 10px!important}
+  html.vhome body{background:#060607}
+  .nav{border-top:1px solid #232326;padding-top:4px}.nav button{gap:3px}
+  .nav button.mid{top:0;flex:1}.nav button.mid .lc{width:auto;height:auto;background:none;box-shadow:none!important;font-size:22px}.nav button.mid:not(.on) .lc{filter:grayscale(1);opacity:.45}.nav button.mid:not(.on){color:#6E6E73}.nav button.mid.on{color:#fff}
 </style>
 </head>
 <body>
@@ -529,7 +545,7 @@
     const hi = (bg, ic, t, sm) => '<div class="hi"><span class="av" style="background:' + bg + '">' + ic + '</span><div><b>' + t + '</b><small>' + sm + '</small></div></div>';
     const tabs = (L, cur) => '<div class="stab">' + L.map(([k, t]) => '<button data-sub="' + k + '" class="' + (k === cur ? 'on' : '') + '">' + t + '</button>').join('') + '</div>';
     $('body').innerHTML = view === 'home' ? home() : view === 'sched' ? hi('#2E9E4F', '📅', '일정', '도장 행사 · 대회 · 심사 · 수련 계획') + tabs([['event', '🎉 이벤트'], ['plan', '📅 수련 계획']], schedSub) + (schedSub === 'plan' ? planView() : eventView()) : view === 'fame' ? '<div class="ghd">' + hi('var(--gold)', '🏆', '명예의 전당', '해랑경희의 멋진 제자들') + fameStars() + '</div>' + tabs([['best', '🏆 최우수 수련생'], ['sb', '⭐ 선범단']], fameSub) + (fameSub === 'sb' ? sbView() : fame()) : view === 'fun' ? funView() : moreView();
-    document.documentElement.classList.toggle('vfame', view === 'fame');
+    document.documentElement.classList.toggle('vfame', view === 'fame'); document.documentElement.classList.toggle('vhome', view === 'home');
     [...$('nav').children].forEach(b => b.classList.toggle('on', b.dataset.v === view)); $('out').hidden = view !== 'more'; if (view === 'home') newsRun();
   }
   $('nav').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; view = b.dataset.v; scrollTo(0, 0); draw(); };
@@ -614,6 +630,9 @@
     let h = '';
     // 📣 맨 위 소식 줄 (누르면 펼침) — 2026-11-15 사용자가 보여 준 운동 앱 화면처럼
     const N = newsList(); newsI = Math.min(newsI, Math.max(0, N.length - 1));
+    // 2026-11-29 시험용(네이버 앱 배치): 위 머리줄(내 이름 › · 알림 · 더보기) + 밑줄 탭
+    h += '<header class="nh"><button class="nhp" id="pEdit"><span class="av" style="background:' + esc(av.bg) + '">' + avHtml(av.e) + '</span><b>' + esc(D.name) + '</b><em>›</em></button><button class="nhb" id="newsB2" aria-label="소식">🔔' + (N.length > 1 ? '<i></i>' : '') + '</button><button class="nhb" data-go="more" aria-label="더보기">⚙️</button></header>' +
+      '<nav class="ntab">' + [['', '홈'], ['.log', '수련 로그'], ['#hwCard', '미션'], ['.nbdg', '뱃지'], ['#repB', '리포트']].map(([k, t], i) => '<button data-jump="' + k + '" class="' + (i ? '' : 'on') + '">' + t + '</button>').join('') + '</nav>';
     h += '<div class="news" id="newsB"><i>🔔</i><span>' + esc(N[newsI] || ('안녕, ' + nm + '! 오늘도 기합 크게!')) + '</span><b>' + (N.length > 1 ? '⌄' : '') + '</b></div>' +
       (newsOpen && N.length > 1 ? '<div class="newsL">' + N.map(x => '<div>' + esc(x) + '</div>').join('') + '</div>' : '');
     // 📩 봉투 (2026-11-15): 부모님께는 봉투, 제자에게는 '준비가 되었어요! 가족과 상담해 보세요!' — 답장 안 했거나 답장 3일 안
@@ -650,7 +669,7 @@
     // 🏅 나의 뱃지 (4칸, 누르면 뱃지 화면)
     // 2026-11-16 사용자: 최근에 받은 것 순서로 (받은 날 → 같으면 뒤쪽(더 높은 단계) 먼저). 대표 뱃지를 앞에 두던 것(같은 뱃지가 두 번 보이던 것)도 없앰
     const GOT = D.prof.got || {}, B = myBadges().map((b, i) => ({ b, i, d: GOT[b.k] || '' })).sort((x, y) => (y.d > x.d) - (y.d < x.d) || y.i - x.i).map(x => x.b), show = B.slice(0, 4);
-    h += '<section class="card"><h2 class="lnk" id="badgeB">나의 뱃지<small>' + B.length + ' / ' + badges().length + ' ›</small></h2><div class="b4">' + [0, 1, 2, 3].map(i => show[i] ? '<button data-bd="' + show[i].k + '"><span class="ic">' + bIc(show[i]) + '</span>' + esc(show[i].t) + '</button>' : '<button id="badgeB2"><span class="ic lk">🔒</span>도전해요</button>').join('') + '</div></section>';
+    h += '<section class="card nbdg"><h2 class="lnk" id="badgeB">나의 뱃지<small>' + B.length + ' / ' + badges().length + ' ›</small></h2><div class="b4">' + [0, 1, 2, 3].map(i => show[i] ? '<button data-bd="' + show[i].k + '"><span class="ic">' + bIc(show[i]) + '</span>' + esc(show[i].t) + '</button>' : '<button id="badgeB2"><span class="ic lk">🔒</span>도전해요</button>').join('') + '</div></section>';
     // 📊 나의 리포트 — 2026-11-16 사용자: 심사 칸을 없애고 리포트로. 심사 결과 + 기네스 측정 기록(달마다 세부는 빼고 가장 좋은 기록만)
     h += reportCard();
     // 미션 (학부모와 같이 해요 / 제자 혼자 해요 / 선범단)
@@ -1202,7 +1221,9 @@ const prevYm = () => { const d = new Date(Date.UTC(+D.today.slice(0, 4), +D.toda
     const sub = e.target.closest('[data-sub]'); if (sub) { if (view === 'sched') schedSub = sub.dataset.sub; else fameSub = sub.dataset.sub; return draw(); }
     if (e.target.closest('#pEdit')) return profSheet();
     if (e.target.closest('#qrB')) return qrSheet();
-    if (e.target.closest('#newsB')) { newsOpen = !newsOpen; return draw(); }
+    if (e.target.closest('[data-go]')) { view = e.target.closest('[data-go]').dataset.go; scrollTo(0, 0); return draw(); }
+    if (e.target.closest('[data-jump]')) { const j = e.target.closest('[data-jump]'), t = j.dataset.jump && document.querySelector(j.dataset.jump); j.parentNode.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === j)); scrollTo({ top: t ? t.getBoundingClientRect().top + scrollY - 104 : 0, behavior: 'smooth' }); return; }
+    if (e.target.closest('#newsB,#newsB2')) { newsOpen = !newsOpen; return draw(); }
     if (e.target.closest('#logCal,#logCal2,[data-logc]')) return logCal();
     const dcb = e.target.closest('[data-dc]'); if (dcb) { const k = dcb.dataset.dc, day = D.today, on = !dayDone(day)[k]; D.dc = D.dc || {}; const x = Object.assign({}, D.dc[day] || {}); if (on) x[k] = 1; else delete x[k]; D.dc[day] = x; draw(); if (on) { fx(1200); newBadgeCheck(); }
       const j = await post('/k/day', { day, k, on }); if (j.ok) D.dc = j.dc; else { alert(j.error || '잠시 뒤에 다시 해 주세요'); start(); } return; }
