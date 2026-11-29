@@ -620,10 +620,10 @@
     [[1, '#1C1A19', '검은'], [2, '', '빨간'], [3, '', '파란'], [4, '', '금색']].forEach(([n, , c]) => L.push({ k: 'pum' + n, ic: '🎖️', img: 'patch-' + n + '.png', t: n + '품 ' + c + ' 패치', on: pum >= n, how: n + '품이 되면 받아요', cat: '품 패치' }));
     tier('출석', 'att', a.total || 0, [1, 10, 30, 50, 100, 200, 300, 500], ['🌱', '🔟', '💪', '🏅', '💯', '👑', '🏯', '🐉'], n => n === 1 ? '첫 출석' : '출석 ' + n + '일', n => n === 1 ? '도장에 처음 오면' : '도장에 ' + n + '일 오면');
     const dcv = Object.values(D.dc || {}), pN = dcv.filter(x => x.p).length, mN = dcv.filter(x => x.m).length, perf = Object.keys(D.dc || {}).filter(k => { const x = dayDone(k); return x.a && x.p && x.m; }).length, best = k => { const ks = Object.keys(D.dc || {}).filter(z => (D.dc[z] || {})[k]).sort(); let b = 0, c = 0, prev = ''; ks.forEach(z => { const y = new Date(z + 'T00:00:00Z'); y.setUTCDate(y.getUTCDate() - 1); c = prev === y.toISOString().slice(0, 10) ? c + 1 : 1; b = Math.max(b, c); prev = z; }); return b; };
-    tier('매일 수련', 'dp', pN, [1, 7, 30, 100], ['🏃', '💦', '🏋️', '🦾'], n => n === 1 ? '첫 집 연습' : '집 연습 ' + n + '일', n => '집에서 연습을 ' + n + '일 체크하면');
-    tier('매일 수련', 'dm', mN, [1, 7, 30, 100], ['🙇', '🌷', '🌳', '😇'], n => n === 1 ? '첫 바른 생활' : '바른 생활 ' + n + '일', n => '바른 생활을 ' + n + '일 체크하면');
-    tier('매일 수련', 'dpk', best('p'), [7, 30], ['🔥', '☄️'], n => '연습 ' + n + '일 연속', n => '집 연습을 ' + n + '일 이어서 하면');
-    tier('매일 수련', 'dpf', perf, [1, 10, 30], ['✨', '💎', '🌈'], n => n === 1 ? '완벽한 하루' : '완벽한 하루 ' + n + '번', n => '출석·연습·바른 생활을 한날에 모두 채우면 (' + n + '번)');
+    tier('매일 수련', 'dp', pN, [1, 7, 30, 100], ['🎒', '🧥', '🧳', '🏆'], n => n === 1 ? '첫 가방 정리' : '가방 정리 ' + n + '일', n => '점퍼·가방 정리를 ' + n + '일 체크하면');
+    tier('매일 수련', 'dm', mN, [1, 7, 30, 100], ['🥋', '👕', '🧺', '👑'], n => n === 1 ? '첫 도복 정리' : '도복 정리 ' + n + '일', n => '도복 접어 넣기를 ' + n + '일 체크하면');
+    tier('매일 수련', 'dpk', best('p'), [7, 30], ['🔥', '☄️'], n => '가방 정리 ' + n + '일 연속', n => '점퍼·가방 정리를 ' + n + '일 이어서 하면');
+    tier('매일 수련', 'dpf', perf, [1, 10, 30], ['✨', '💎', '🌈'], n => n === 1 ? '완벽한 하루' : '완벽한 하루 ' + n + '번', n => '출석·가방 정리·도복 정리를 한날에 모두 채우면 (' + n + '번)');
     tier('연속 출석', 'st', a.streak || 0, [4, 8, 12, 24, 52], ['🔥', '⚡', '☄️', '🌋', '🌟'], n => n + '주 연속 출석', n => n + '주 동안 매주 오면');
     tier('월간 도전', 'mg', mg, [1, 3, 6, 12], ['📅', '🗓️', '🎗️', '🏆'], n => '월간 도전 ' + n + '번', n => '한 달에 ' + MONTH_NEED + '일 출석하기를 ' + n + '번 이루면');
     tier('기네스 기록', 'rec', ups, [1, 3, 5, 10, 20], ['📈', '📊', '🚀', '🛰️', '🌠'], n => n === 1 ? '기록 갱신' : '기록 갱신 ' + n + '번', n => '기네스 기록을 ' + n + '번 갱신하면');
@@ -803,8 +803,8 @@
   function songCard() { setTimeout(songTick, 0); return '<section class="card song"><h2>🎵 해랑경희 노래<small>42초</small></h2><div class="sgw"><button id="songP" class="sgp" aria-label="노래 듣기">▶</button><div class="sgl" id="songL"></div></div><div class="sgsk" id="songSk"><div class="pb"><b id="songBar" style="width:0"></b></div></div><button class="sgall" id="songAll">가사 모두 보기 ›</button></section>'; }
   function songLyrics() { const a = songA, i = a ? songIdx(a.currentTime + SONG_LEAD) : -1; sheet('<h3>🎵 해랑경희 노래</h3><div class="sgly">' + SONG.map((x, k) => (k === 8 ? '<br>' : '') + '<div' + (k === i && a && !a.paused ? ' class="on"' : '') + '>' + esc(x[1]) + '</div>').join('') + '</div><button class="big" data-x style="width:100%;max-width:none">닫기</button>'); }
   // 수련 로그 — 매일 하는 것 3개 (2026-11-15 사용자: 매달 말고 매일): 도장 출석(태블릿·출석부 저절로) · 집에서 연습 · 바른 생활(제자가 직접 체크)
-  const DLG = [['a', '도장 출석', '#E5484D', '🥋'], ['p', '집에서 연습', '#4C8DF6', '🏃'], ['m', '바른 생활', '#E3B341', '🙇']];
-  const DHOW = { p: '품새·발차기·스트레칭 중 하나라도 10분 했으면 체크해요', m: '부모님께 인사하기·정리정돈처럼 오늘의 예절을 지켰으면 체크해요' };
+  const DLG = [['a', '도장 출석', '#E5484D', '🥋'], ['p', '점퍼·가방 정리', '#4C8DF6', '🎒'], ['m', '도복 접어 넣기', '#E3B341', '🥋']]; // 2026-11-29 사용자: 수련 로그 두 칸을 인성교육 활동지 1·2번으로 (점퍼와 가방을 가지런히 · 옷 갈아입고 도복 접어 태권도 가방에) — 기록 칸(p·m)은 그대로
+  const DHOW = { p: '점퍼와 가방을 정리해 가지런히 놔뒀으면 체크해요', m: '옷 갈아입고 도복을 접어 태권도 가방에 넣었으면 체크해요' }; // 2026-11-29 인성교육 활동지 1·2번
   const ymdOf = (ym, d) => ym + '-' + String(d).padStart(2, '0');
   function dayDone(k) { const dl = new Set((D.att || {}).dl || []), dc = D.dc || {}; return { a: dl.has(k), p: !!(dc[k] || {}).p, m: !!(dc[k] || {}).m }; }
   function logOf(ym) {
@@ -818,13 +818,13 @@
   function monthLog() {
     const L = logOf(D.today.slice(0, 7)), ymd = L.ym.replace('-', '.'), td = dayDone(D.today);
     const ring = (r, p, c) => { const C = 2 * Math.PI * r; return '<circle r="' + r + '" cx="60" cy="60" fill="none" stroke="#2A2A2D" stroke-width="9"/><circle r="' + r + '" cx="60" cy="60" fill="none" stroke="' + c + '" stroke-width="9" stroke-linecap="round" stroke-dasharray="' + (C * p / 100).toFixed(1) + ' ' + C.toFixed(1) + '" transform="rotate(-90 60 60)"/>'; };
-    const sub = { a: L.n.a + '일' + (L.exp ? ' / ' + L.exp + '일' : ''), p: L.n.p + '일 했어요', m: L.n.m + '일 지켰어요' };
+    const sub = { a: L.n.a + '일' + (L.exp ? ' / ' + L.exp + '일' : ''), p: L.n.p + '일 정리했어요', m: L.n.m + '일 정리했어요' };
     return '<section class="card log"><h2>나의 ' + L.mon + '월 수련 로그<button class="dr" id="logCal">' + ymd + '.01 ~ ' + ymd + '.' + L.last + ' ›</button></h2><div class="lg2"><button class="rg" id="logCal2" aria-label="달력"><svg viewBox="0 0 120 120">' + ring(52, L.pct.a, DLG[0][2]) + ring(40, L.pct.p, DLG[1][2]) + ring(28, L.pct.m, DLG[2][2]) + '</svg><img src="../img/lion-white.png" alt=""></button>' +
       '<div class="ri">' + DLG.map(([k, n, c]) => '<button data-logc><b><i style="border-color:' + c + '">' + (td[k] ? '✓' : '') + '</i>' + n + ' ›</b><span class="ss' + (L.pct[k] >= 100 ? ' on' : '') + '">★ SUCCESS ★</span><em>' + L.pct[k] + '%</em><small>' + sub[k] + '</small></button>').join('') + '</div></div>' +
       '<div class="dck"><small>오늘 ' + md(D.today) + ' · 내가 체크해요</small>' + DLG.slice(1).map(([k, n, c, ic]) => '<button data-dc="' + k + '" class="' + (td[k] ? 'on' : '') + '" style="--c:' + c + '"><i>' + (td[k] ? '✓' : ic) + '</i><b>' + n + '</b><small>' + (td[k] ? '오늘 했어요! 🔥 ' + streakOf(k) + '일 연속' : DHOW[k]) + '</small></button>').join('') +
       '<div class="dca' + (td.a ? ' on' : '') + '"><i>' + (td.a ? '✓' : '🥋') + '</i>' + (td.a ? '오늘 도장에 왔어요!' : '도장 출석은 사범님이 출석부에 체크하면 저절로 돼요') + '</div></div></section>';
   }
-  function logCal(ym) { // 달력 — 날마다 동그라미 3개 (출석 · 연습 · 바른 생활), 어제까지는 지난날도 체크 가능
+  function logCal(ym) { // 달력 — 날마다 동그라미 3개 (출석 · 점퍼·가방 정리 · 도복 접어 넣기), 어제까지는 지난날도 체크 가능
     ym = ym || D.today.slice(0, 7);
     const dl0 = ((D.att || {}).dl || [])[0], dc0 = Object.keys(D.dc || {}).sort()[0], first0 = [dl0, dc0].filter(Boolean).sort()[0], minYm = first0 ? first0.slice(0, 7) : ym, t = D.today;
     const box = () => { const L = logOf(ym), yr = +ym.slice(0, 4), first = new Date(Date.UTC(yr, L.mon - 1, 1)).getUTCDay(), closed = closedSet(ym), days = ((D.att || {}).days || []).length ? D.att.days : ['월', '화', '수', '목', '금'];
@@ -835,7 +835,7 @@
       return '<div class="cal"><div class="ch"><button data-cm="-1"' + (ym <= minYm ? ' disabled' : '') + '>‹</button><b>' + yr + '년 ' + L.mon + '월</b><button data-cm="1"' + (ym >= t.slice(0, 7) ? ' disabled' : '') + '>›</button></div>' +
         '<div class="cw">' + WD.map(x => '<i>' + x + '</i>').join('') + '</div><div class="cg">' + g + '</div>' +
         '<div class="lgd">' + DLG.map(([, n, c]) => '<span><i style="border-color:' + c + '"></i>' + n + '</span>').join('') + '<span><i style="border-color:#38383C"></i>아직</span></div>' +
-        '<div class="csum">' + L.mon + '월 · 출석 <b>' + L.n.a + '일</b> · 연습 <b>' + L.n.p + '일</b> · 바른 생활 <b>' + L.n.m + '일</b></div><p class="cnote">※ 휴관일·쉬는 요일은 출석 동그라미가 없어요 · 세 개 다 채운 날은 ✨</p></div>'; };
+        '<div class="csum">' + L.mon + '월 · 출석 <b>' + L.n.a + '일</b> · 점퍼·가방 <b>' + L.n.p + '일</b> · 도복 <b>' + L.n.m + '일</b></div><p class="cnote">※ 휴관일·쉬는 요일은 출석 동그라미가 없어요 · 세 개 다 채운 날은 ✨</p></div>'; };
     const el = sheet(box(), e => { const b = e.target.closest('[data-cm]'); if (!b || b.disabled) return; const d = new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5, 7) - 1 + (+b.dataset.cm), 1)); ym = d.toISOString().slice(0, 7); el.querySelector('.box').innerHTML = box(); });
     el.classList.add('dk');
   }
