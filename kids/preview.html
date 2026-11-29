@@ -427,6 +427,14 @@
   html.vhome body{background:#060607}
   .nav{border-top:1px solid #232326;padding-top:4px}.nav button{gap:3px}
   .nav button.mid{top:0;flex:1}.nav button.mid .lc{width:auto;height:auto;background:none;box-shadow:none!important;font-size:22px}.nav button.mid:not(.on) .lc{filter:grayscale(1);opacity:.45}.nav button.mid:not(.on){color:#6E6E73}.nav button.mid.on{color:#fff}
+  /* 🏅 랭킹 티어 (2026-11-29) */
+  .tierC{display:flex;align-items:center;gap:12px;width:100%;margin-top:12px;border:1.5px solid var(--t2);border-radius:16px;padding:12px 14px;background:linear-gradient(110deg,color-mix(in srgb,var(--t2) 35%,#151517),#151517 70%);color:var(--ink);font:inherit;text-align:left}
+  .tierC div{flex:1;min-width:0;display:flex;flex-direction:column}.tierC small{font-size:12px;color:var(--muted);font-weight:700}.tierC b{font-size:20px;font-weight:900;color:var(--t1)}.tierC span{font-size:12.5px;color:#D6D2CD;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tierC em{font-style:normal;color:var(--muted);font-size:20px}
+  .tic{flex:none;filter:drop-shadow(0 2px 6px rgba(0,0,0,.5))}
+  .tmy{display:flex;align-items:center;gap:12px;margin:4px 0 8px}.tmy b{font-size:22px;font-weight:900}.tmy small{display:block;color:var(--muted);font-size:12.5px;line-height:1.5}
+  .tnote{font-size:12.5px;color:var(--muted);margin:6px 0 10px;line-height:1.5}.tnote b{color:var(--ink)}
+  .tl{display:flex;flex-direction:column;gap:6px;max-height:46vh;overflow:auto}.tl .tr{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:#1A1A1C;opacity:.75}.tl .tr.on{opacity:1;outline:1.5px solid var(--gold);background:#232326}.tl .tr b{font-size:15px}.tl .tr b em{font-style:normal;font-size:11px;background:var(--gold);color:#1C1A19;border-radius:999px;padding:1px 7px;margin-left:4px;vertical-align:2px}
+  .tl .tr small{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}.tl .tr i{font-style:normal;font-size:11.5px;border-radius:6px;padding:1px 6px;background:#2A2A2D;color:#D6D2CD}.tl .tr i.no{background:rgba(229,72,77,.18);color:#FF9CA0}.tl .tr i.ok{color:#9FE3BE}
 </style>
 </head>
 <body>
@@ -626,6 +634,41 @@
   }
   function newsRun() { clearInterval(newsT); const L = newsList(), el = document.querySelector('.news span'); if (!el || L.length < 2) return; newsT = setInterval(() => { const x = document.querySelector('.news span'); if (!x) return clearInterval(newsT); newsI = (newsI + 1) % L.length; x.textContent = L[newsI]; x.style.animation = 'none'; void x.offsetWidth; x.style.animation = '';  }, 4500); }
   const isBday = () => D.birth && D.birth === D.today.slice(5);
+
+  // 🏅 랭킹 티어 (2026-11-29 사용자 결정) — 위에서부터 조건을 모두 채운 첫 티어. 포인트·별은 '지금 가진 것'(쓰면 줄어듦), 순위는 상점(스티커) 누적 개수
+  const TIERS = [
+    { k: 'imm', n: '불멸', c1: '#FFD36B', c2: '#A40F16', r: 1, pum: 3, pt: 30000, bd: 70, st: 2000 },
+    { k: 'tra', n: '초월자', c1: '#E7B8FF', c2: '#6B2FB8', r: 2, pum: 2, pt: 20000, bd: 50, st: 1500 },
+    { k: 'dia', n: '다이아몬드', c1: '#B9F3FF', c2: '#1E7FD6', r: 5, pum: 2, pt: 10000, bd: 30, st: 1000 },
+    { k: 'pla', n: '플래티넘', c1: '#D8FFF4', c2: '#2A9D8F', r: 10, pum: 2, bd: 20, st: 800 },
+    { k: 'gol', n: '골드', c1: '#FFF1A8', c2: '#C9962B', r: 20, pum: 1, bd: 10, st: 500 },
+    { k: 'sil', n: '실버', c1: '#F4F4F6', c2: '#8E939C', r: 25, pum: 1, st: 300 },
+    { k: 'bro', n: '브론즈', c1: '#F3C9A2', c2: '#9A5B2E', r: 40, st: 100 },
+    { k: 'beg', n: '초급', c1: '#CFCFD4', c2: '#55555A' }];
+  const myStars = () => { try { return +((JSON.parse(localStorage.getItem('haerang-dojang-v1') || '{}') || {}).stars) || 0; } catch (_) { return 0; } }; // 별은 놀이터(이 기기)에 저장됨
+  function tierMe() {
+    const sk = D.stk || { n: 0, rank: 0, of: 0 }, me = { rank: sk.rank || 0, stk: sk.n || 0, of: sk.of || 0, pum: pumOf(D.belt), pt: +(D.mile || 0), bd: myBadges().length, st: myStars() };
+    const miss = t => { const L = []; if (t.r && !(me.rank && me.rank <= t.r)) L.push(['상점 누적 ' + (t.r === 1 ? '1등' : t.r + '등 안'), me.rank ? '지금 ' + me.rank + '등' : '아직 순위 없음', '상점 순위 ' + (t.r === 1 ? '1등' : t.r + '등 안')]);
+      if (t.pum && me.pum < t.pum) L.push([t.pum + '품 이상', D.belt || '띠 없음', t.pum + '품 되기']); if (t.pt && me.pt < t.pt) L.push(['포인트 ' + t.pt.toLocaleString() + ' 이상', (t.pt - me.pt).toLocaleString() + ' 더', '포인트 ' + (t.pt - me.pt).toLocaleString() + ' 더']);
+      if (t.bd && me.bd < t.bd) L.push(['뱃지 ' + t.bd + '개 이상', (t.bd - me.bd) + '개 더', '뱃지 ' + (t.bd - me.bd) + '개 더']); if (t.st && me.st < t.st) L.push(['별 ' + t.st.toLocaleString() + '개 이상', (t.st - me.st).toLocaleString() + '개 더', '별 ' + (t.st - me.st).toLocaleString() + '개 더']); return L; };
+    const i = TIERS.findIndex(t => t.k === 'beg' || !miss(t).length);
+    return { me, t: TIERS[i], i, next: i > 0 ? TIERS[i - 1] : null, need: i > 0 ? miss(TIERS[i - 1]) : [], miss };
+  }
+  const tierIc = (t, sz) => '<svg class="tic" viewBox="0 0 40 44" width="' + sz + '" height="' + (sz * 1.1) + '"><defs><linearGradient id="tg' + t.k + sz + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + t.c1 + '"/><stop offset="1" stop-color="' + t.c2 + '"/></linearGradient></defs><path d="M20 2 37 9v13c0 10-7.5 17-17 20C10.5 39 3 32 3 22V9z" fill="url(#tg' + t.k + sz + ')" stroke="rgba(255,255,255,.55)" stroke-width="1.5"/><path d="M20 11l2.6 5.6 6 .7-4.5 4.1 1.2 6L20 24.4l-5.3 3 1.2-6-4.5-4.1 6-.7z" fill="rgba(255,255,255,.85)"/></svg>';
+  function tierCard() {
+    const T = tierMe();
+    return '<button class="tierC" id="tierB" style="--t1:' + T.t.c1 + ';--t2:' + T.t.c2 + '">' + tierIc(T.t, 44) + '<div><small>나의 티어</small><b>' + T.t.n + '</b>' +
+      (T.next ? '<span>' + T.next.n + '까지 ' + T.need.map(x => x[2]).slice(0, 2).join(' · ') + (T.need.length > 2 ? ' 외 ' + (T.need.length - 2) + '개' : '') + '</span>' : '<span>해랑경희 최고 티어예요 👑</span>') + '</div><em>›</em></button>';
+  }
+  function tierSheet() {
+    const T = tierMe(), m = T.me;
+    sheet('<h3>🏅 랭킹 티어</h3><div class="tmy">' + tierIc(T.t, 56) + '<div><b>' + T.t.n + '</b><small>상점 누적 ' + m.stk + '개' + (m.rank ? ' · ' + m.rank + '등' : '') + ' · 포인트 ' + m.pt.toLocaleString() + ' · 뱃지 ' + m.bd + '개 · 별 ' + m.st.toLocaleString() + '개</small></div></div>' +
+      '<p class="tnote">포인트와 별은 <b>지금 가진 것</b>으로 정해요. 상점에서 쓰면 티어가 내려갈 수 있어요.</p>' +
+      '<div class="tl">' + TIERS.map((t, i) => { const on = i === T.i;
+        const C = t.k === 'beg' ? [['처음 시작하면 모두', 1]] : [[t.r === 1 ? '상점 누적 1등' : '상점 누적 ' + t.r + '등 안', m.rank && m.rank <= t.r], t.pum && [t.pum + '품 이상', m.pum >= t.pum], t.pt && ['포인트 ' + t.pt.toLocaleString(), m.pt >= t.pt], t.bd && ['뱃지 ' + t.bd + '개', m.bd >= t.bd], t.st && ['별 ' + t.st.toLocaleString(), m.st >= t.st]].filter(Boolean);
+        return '<div class="tr' + (on ? ' on' : '') + '">' + tierIc(t, 30) + '<div><b>' + t.n + (on ? ' <em>나</em>' : '') + '</b><small>' + C.map(([c, ok]) => '<i class="' + (i < T.i && !ok ? 'no' : ok ? 'ok' : '') + '">' + (ok && t.k !== 'beg' ? '✓ ' : '') + c + '</i>').join('') + '</small></div></div>'; }).join('') + '</div>' +
+      '<p class="tnote">별은 레크리에이션에서 모아요 (이 휴대폰에 쌓인 별). 상점 누적은 사범님께 포인트로 바꾼 상점(스티커) 개수예요.</p><button class="big" data-x style="width:100%">닫기</button>');
+  }
   function home() {
     const nm = firstName(D.name), today = D.today, mon = +today.slice(5, 7), a = D.att || {}, av = profAv();
     let h = '';
@@ -656,6 +699,7 @@
       '<div class="pb"><b style="width:' + (bp && bp.total ? Math.round(bp.at / bp.total * 100) : bp && bp.done ? 100 : 0) + '%"></b></div>' +
       '<div class="mb"><div class="mbl"><span class="lg">HAERANG KYUNGHEE</span><div class="pins">' + [0, 1, 2].map(i => pins[i] ? '<button class="has" data-pin="' + i + '">' + bIc(pins[i]) + '</button>' : '<button data-pin="' + i + '">＋</button>').join('') + '</div></div>' +
       (window.qrSvg && D.qr ? '<button class="qrm" id="qrB" aria-label="포인트 QR 크게 보기">' + qrSvg(D.qr, 84) + '</button>' : '') + '</div></section>';
+    h += tierCard(); // 🏅 랭킹 티어 (2026-11-29)
     // 💰 나의 포인트
     // 2026-11-29 시험용(네이버 앱 배치): 옆으로 넘기는 작은 카드 줄
     const qSt = streakOf('a'), pr = D.prep, dd = pr && pr.date && !pr.closed ? Math.round((new Date(pr.date + 'T00:00:00Z') - new Date(today + 'T00:00:00Z')) / 864e5) : null;
@@ -1230,6 +1274,7 @@ const prevYm = () => { const d = new Date(Date.UTC(+D.today.slice(0, 4), +D.toda
     if (e.target.closest('#songP')) { const au = songAu(); if (au.paused) au.play().catch(() => alert('노래를 틀지 못했어요. 무음 모드를 끄고 다시 눌러 주세요')); else au.pause(); return; }
     if (e.target.closest('#songAll')) return songLyrics();
     const rkm = e.target.closest('[data-rkm]'); if (rkm) return recMore(rkm.dataset.rkm);
+    if (e.target.closest('#tierB')) return tierSheet();
     if (e.target.closest('#mileB')) return milePage();
     if (e.target.closest('#badgeB,#badgeB2')) return badgePage();
     const bd = e.target.closest('[data-bd]'); if (bd) return badgeOne(bd.dataset.bd);
