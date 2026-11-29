@@ -325,7 +325,10 @@ async function route(path, req, env, ctx) {
       const sun = ((await kv('sun:' + mon)) || []).map(x => ({ name: x.name, cat: x.cat || '', text: x.text || '', at: x.at }));
       try { const st = (await sunStatus(env))[name]; if (st) prep.sunMe = Object.assign({ need: SUN_NEED }, st); } catch (_) {} // 내 도장 · 경고 (prep에 실어 보냄 — 알림 서버를 안 고치려고)
       const mile = +((await one(env, 'SELECT COALESCE(SUM(amt), 0) AS t FROM mile WHERE name = ?', name)) || {}).t || 0; // 💰 마일리지
-      return json({ ok: true, mile, gbest: [...J((await one(env, "SELECT v FROM kv WHERE k = 'gbestArch'") || {}).v, []), ...guinBest(data, RL)].slice(-60), sid: me ? me.sid || '' : '', kinder: !!(me && String(me.grade || '').includes('유치')), goal, exams, prep, sun,
+      // 🏅 랭킹 티어 (2026-11-29 사용자): 상점(스티커) 누적 개수 순위 — 지금까지 포인트로 바꾼 상점 개수, 퇴관 제자는 빼고 셈
+      const outN = new Set((RL || []).filter(s => s.status === '퇴관').map(s => s.name)), SR = (await all(env, "SELECT name, SUM(n) AS s FROM mile WHERE kind = 'earn' GROUP BY name")).filter(r => +r.s > 0 && !outN.has(r.name));
+      const myS = +((SR.find(r => r.name === name) || {}).s || 0), stk = { n: myS, rank: myS > 0 ? 1 + SR.filter(r => +r.s > myS).length : 0, of: SR.length };
+      return json({ ok: true, mile, stk, gbest: [...J((await one(env, "SELECT v FROM kv WHERE k = 'gbestArch'") || {}).v, []), ...guinBest(data, RL)].slice(-60), sid: me ? me.sid || '' : '', kinder: !!(me && String(me.grade || '').includes('유치')), goal, exams, prep, sun,
         belt: me ? (belts[mid] || me.belt0 || '') : (AB['n:' + name] || ''), beltPct: pct, sb: RL ? !!(meR && meR.sb) : !!(me && sb[mid]),
         sbList: RL ? RL.filter(s => s.sb && s.status !== '퇴관').map(s => ({ name: s.name, belt: s.belt || '' })) : L.filter(k => sb[id(k)] && status[id(k)] !== '퇴관').map(k => ({ name: k.name, belt: belts[id(k)] || k.belt0 || '' })),
         events: data ? (data.events || []).map(e => ({ name: e.name, unit: e.unit, lower: !!e.lower, months: e.months, pf: !!e.pf })) : [], rec: recAll });
