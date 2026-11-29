@@ -449,7 +449,7 @@ try { S = Object.assign({}, DEF, JSON.parse(localStorage.getItem(KEY) || '{}'));
 function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} }
 /* 2026-11-19 탈의실 상점: 산 것(own)은 계속 내 것, 입은 것(eq) */
 if(!Array.isArray(S.own)) S.own = [];
-S.eq = Object.assign({band:'', dobok:'', kihap:'', tag:'', hstyle:'', pose:''}, (S.eq && typeof S.eq === 'object') ? S.eq : {});
+S.eq = Object.assign({band:'', dobok:'', kihap:'', tag:'', hstyle:'', pose:'', face:'', gender:''}, (S.eq && typeof S.eq === 'object') ? S.eq : {});
 if(!(S.bestRun >= 0)) S.bestRun = 0;
 /* 2026-11-20 사용자: 왕복달리기 기록만 초기화 (기기마다 한 번) — 서버 순위도 같은 날 지움 */
 if(S.rulerReset !== '2026-11-20c'){ S.bestRuler = 0; if(S.mb){ if(S.mb.v) delete S.mb.v.ruler; if(S.mb.q) delete S.mb.q.ruler; } S.rulerReset = '2026-11-20c'; try{ localStorage.setItem('haerang-dojang-v1', JSON.stringify(S)); }catch(e){} } /* 2026-11-20 사용자: 자를 잡아라 규칙 바뀜 → 기록 리셋 */
@@ -472,6 +472,9 @@ try { MYBELT = new URLSearchParams(location.search).get('b') || ''; } catch(e){}
 if(MYBELT) { try { localStorage.setItem('haerang-dojang-belt', MYBELT); } catch(e){} }
 else { try { MYBELT = localStorage.getItem('haerang-dojang-belt') || ''; } catch(e){} }
 if(!MYBELT) MYBELT = '흰띠';
+/* 내 성별 (제자 앱이 ?g=남/여 로 알려 줌, 없으면 이 기기에 저장된 것) */
+let MYG = '';
+try { MYG = new URLSearchParams(location.search).get('g') || ''; if(MYG) localStorage.setItem('haerang-dojang-g', MYG); else MYG = localStorage.getItem('haerang-dojang-g') || ''; } catch(e){}
 const LOOK = beltLook(MYBELT);
 const HAIRS = [ /* 예전 저장값(S.hair 번호) 옮기기용 */
   {name:'밤색', c:'#4a3426'}, {name:'검정', c:'#262222'}, {name:'갈색', c:'#7a5134'}, {name:'노랑', c:'#d9a94e'}
@@ -481,19 +484,31 @@ const HAIRS = [ /* 예전 저장값(S.hair 번호) 옮기기용 */
    눌러서 먼저 입어 보기 → 별이 있으면 사기. 산 것은 계속 내 것(다시 고를 때 별 안 듦).
    품도복은 살 수 없고, 그 품이 되면 입을 수 있음(입어 보기는 누구나). 새 놀이(왕복달리기·품새)도 별로 엶.
    선범단·수련으로 얻는 꾸미기는 여기서 팔지 않음(제자 앱 프로필). */
-const SHOP_CATS = [['hstyle','머리 모양'], ['hair','머리 색'], ['dobok','도복'], ['band','머리띠'], ['kihap','기합 소리'], ['tag','이름표 테두리']];
+const SHOP_CATS = [['gender','성별'], ['hstyle','머리 모양'], ['hair','머리 색'], ['face','표정'], ['dobok','도복'], ['band','머리띠'], ['kihap','기합 소리'], ['tag','이름표 테두리']];
 const SHOP = [
   /* 머리 모양 (2026-11-20 사용자: 머리 스타일도 별로 사게) */
-  {cat:'hstyle', id:'', n:'동글 머리', p:0, ic:'🙂'},
-  {cat:'hstyle', id:'sBuzz', n:'짧은 머리', p:0, ic:'👦'},
+  /* 성별 (2026-11-29 사용자: 기본은 내 성별, 바꿀 수도 있게 · 머리 모양은 성별마다 다르게 보임) */
+  {cat:'gender', id:'gM', n:'남자', p:0, ic:'👦'},
+  {cat:'gender', id:'gF', n:'여자', p:0, ic:'👧'},
+  /* 표정 (2026-11-29 사용자: 표정도 별로 사게) */
+  {cat:'face', id:'', n:'기본 미소', p:0, ic:'🙂'},
+  {cat:'face', id:'fSmile', n:'활짝 웃음', p:10, ic:'😆'},
+  {cat:'face', id:'fWink', n:'윙크', p:15, ic:'😉'},
+  {cat:'face', id:'fFire', n:'씩씩', p:15, ic:'😤'},
+  {cat:'face', id:'fTongue', n:'메롱', p:20, ic:'😝'},
+  {cat:'face', id:'fWow', n:'깜짝', p:20, ic:'😮'},
+  {cat:'face', id:'fStar', n:'반짝 눈', p:30, ic:'🤩'},
+  {cat:'face', id:'fHeart', n:'하트 눈', p:40, ic:'😍'},
+  {cat:'hstyle', id:'', n:'동글 머리', p:0, ic:'🙂', fn:'단발 머리', fic:'👧'},
+  {cat:'hstyle', id:'sBuzz', n:'짧은 머리', p:0, ic:'👦', g:'m'},
   {cat:'hstyle', id:'sBangs', n:'앞머리', p:15, ic:'💇'},
-  {cat:'hstyle', id:'sBun', n:'똥머리', p:20, ic:'🍡'},
-  {cat:'hstyle', id:'sPony', n:'포니테일', p:20, ic:'🎀'},
-  {cat:'hstyle', id:'sPig', n:'양갈래', p:25, ic:'👧'},
-  {cat:'hstyle', id:'sLong', n:'긴 머리', p:25, ic:'👩'},
-  {cat:'hstyle', id:'sSpike', n:'뾰족 머리', p:30, ic:'⚡'},
+  {cat:'hstyle', id:'sBun', n:'똥머리', p:20, ic:'🍡', g:'f'},
+  {cat:'hstyle', id:'sPony', n:'포니테일', p:20, ic:'🎀', g:'f'},
+  {cat:'hstyle', id:'sPig', n:'양갈래', p:25, ic:'👧', g:'f'},
+  {cat:'hstyle', id:'sLong', n:'긴 머리', p:25, ic:'👩', g:'f'},
+  {cat:'hstyle', id:'sSpike', n:'뾰족 머리', p:30, ic:'⚡', g:'m'},
   {cat:'hstyle', id:'sCurly', n:'뽀글 머리', p:30, ic:'🌀'},
-  {cat:'hstyle', id:'sMohawk', n:'닭벼슬 머리', p:40, ic:'🐓'},
+  {cat:'hstyle', id:'sMohawk', n:'닭벼슬 머리', p:40, ic:'🐓', g:'m'},
   {cat:'hstyle', id:'sAfro', n:'아프로 머리', p:50, ic:'☁️'},
   {cat:'hair', id:'', n:'밤색', p:0, c:'#4a3426'},
   {cat:'hair', id:'hBlack', n:'검정', p:0, c:'#262222'},
@@ -596,7 +611,9 @@ const EQ = () => PREV ? Object.assign({}, S.eq, PREV) : S.eq;
 /* 도복: 비워 두면 '지금 내 품 도복'(승품하면 저절로 바뀜), 품이 없으면 흰 도복 */
 const dobokId = e => (e && e.dobok) || (MYPOOM ? 'p' + MYPOOM : 'w');
 const dobokOf = e => shopItem('dobok', dobokId(e)) || shopItem('dobok', 'w');
-const curId = cat => cat === 'dobok' ? dobokId(S.eq) : (S.eq[cat] || '');
+const myGid = () => /여/.test(MYG) ? 'gF' : 'gM';
+const curId = cat => cat === 'dobok' ? dobokId(S.eq) : cat === 'gender' ? (S.eq.gender || myGid()) : (S.eq[cat] || '');
+const isFem = () => (EQ().gender || myGid()) === 'gF';
 const kihapWord = () => (shopItem('kihap', EQ().kihap) || {n:'얍!'}).n;
 const RUN_PRICE = 50;
 /* 예전 상점의 도복 색(하늘·분홍·남색·검정)은 별을 돌려줌 · 해랑! 기합은 차앗!으로 바꿈 · 머리 색 번호 → 상점 */
@@ -1015,7 +1032,8 @@ function leg(s){
 const legL = leg(-1), legR = leg(1);
 const upper = new THREE.Group(); hips.add(upper);
 outl(lathe([[0,-.1],[.39,-.1],[.385,.1],[.4,.4],[.405,.58],[.36,.7],[.22,.78],[0,.8]], dobok, upper, 0, .63), 1.04); /* 도복 윗옷 */
-[-1,1].forEach(s=>{ const v = box(.075,.6,.03,trim,s*.1,.45,.245,upper,false); v.rotation.z = s*.5; v.rotation.x = -.12; }); /* 깃 (V자로 겹침) */
+[-1,1].forEach(s=>{ const v = box(.075,.5,.03,trim,s*.115,.52,.245,upper,false); v.rotation.z = -s*.42; v.rotation.x = -.12; }); /* 깃 — 목에서 가슴 가운데로 모이는 V자 (2026-11-29 사용자) */
+box(.16,.16,.02,skin,0,.68,.236,upper,false).rotation.z = Math.PI/4; /* V 안쪽 맨살 */
 ball(.11, skin, upper, 0, .79, .02, 1, .7, .8); /* 목 */
 outl(lathe([[.412,.03],[.418,.06],[.418,.12],[.412,.15]], beltMat, upper, 0, .655, 28), 1.03); /* 띠 */
 { const kn = box(.13,.09,.06,knotMat,0,.09,.27,upper,false); kn.rotation.z = .2; /* 매듭 */
@@ -1039,7 +1057,7 @@ function hs(geo, x, y, z, sx, sy, sz){ const m = new THREE.Mesh(geo, hairMat); m
 function hsBall(r, x, y, z, sx, sy, sz){ return hs(new THREE.SphereGeometry(r,16,12), x, y, z, sx, sy, sz); }
 function hsCone(dir, r, h, out){ const d = dir.clone().normalize(); const p = HC.clone().add(d.clone().multiplyScalar(out || .44)); const m = hs(new THREE.ConeGeometry(r, h, 8), p.x, p.y, p.z); m.quaternion.setFromUnitVectors(UPV, d); m.position.add(d.clone().multiplyScalar(h/2 - .05)); return m; }
 function setStyle(id){
-  id = id || ''; if(id === curStyle) return; curStyle = id;
+  id = id || ''; const key = id + (isFem() ? '|f' : ''); if(key === curStyle) return; curStyle = key;
   while(styleG.children.length){ const c = styleG.children.pop(); c.geometry.dispose(); }
   hairM.visible = true; hairM.scale.set(1,1,1); hairM.position.copy(HC);
   const V = (x,y,z) => new THREE.Vector3(x,y,z);
@@ -1053,23 +1071,46 @@ function setStyle(id){
   else if(id === 'sMohawk'){ hairM.scale.set(.97,.86,.97); hairM.position.set(0,.12,-.1); [.55,.2,-.15,-.5,-.85].forEach((a, i) => hsCone(V(0, Math.cos(a), -Math.sin(a)), .1, i === 1 || i === 2 ? .42 : .32, .4)); }
   else if(id === 'sCurly'){ for(let a = 0; a < 12; a++) for(let b = 0; b < 4; b++){ const ph = .25 + b*.42, th = a/12*Math.PI*2, d = V(Math.sin(ph)*Math.cos(th), Math.cos(ph), Math.sin(ph)*Math.sin(th)); if(d.z > .3 && d.y < .55) continue; const p = HC.clone().add(d.multiplyScalar(.46)); hsBall(.1, p.x, p.y, p.z); } }
   else if(id === 'sAfro'){ hairM.scale.set(1.36,1.3,1.36); hairM.position.set(0,.22,-.22); }
+  else if(isFem()){ hsBall(.42, 0,-.06,-.14, 1.12,.9,.9); [-1,1].forEach(s => hsBall(.15, s*.4,-.2,.02, .62,1.25,.75)); hsBall(.3, 0,.3,.2, 1.3,.38,.6); } /* 여자 기본 = 단발 (옆머리 + 짧은 앞머리) */
 }
 /* 머리띠 (탈의실에서 삼) */
 const bandMat = new THREE.MeshLambertMaterial({color:'#d92d20'});
 const bandG = new THREE.Group(); head.add(bandG); bandG.visible = false;
 { const t = new THREE.Mesh(new THREE.TorusGeometry(.462,.055,8,32), bandMat); t.rotation.x = Math.PI/2 - .18; t.position.set(0,.13,-.02); bandG.add(t);
   [-1,1].forEach(s => { const k = box(.07,.3,.03,bandMat,s*.08,0,-.47,bandG,false); k.rotation.z = s*.35; k.rotation.x = .3; }); }
-const eyeM = M('#2b2420'), eyeW = new THREE.MeshBasicMaterial({color:'#ffffff'});
-[-1,1].forEach(s=>{
-  const e = new THREE.Mesh(new THREE.SphereGeometry(.068,14,10), eyeM); e.position.set(s*.155,-.01,.41); e.scale.set(.9,1.25,.45); head.add(e); /* 눈 (조금 크게, 세로로 긴 동그라미) */
-  const w = new THREE.Mesh(new THREE.SphereGeometry(.022,8,6), eyeW); w.position.set(s*.155 + .02,.025,.44); head.add(w); /* 눈 반짝 */
-  const br = box(.11,.025,.02,'#4a3628',s*.16,.115,.42,head,false); br.rotation.z = -s*.12; /* 눈썹 — 해랑경희답게 살짝 힘 있게 */
-  const ch = new THREE.Mesh(new THREE.CircleGeometry(.065,16), new THREE.MeshBasicMaterial({color:'#f6a9a0', transparent:true, opacity:.7}));
-  ch.position.set(s*.26,-.12,.37); ch.rotation.y = s*.55; head.add(ch);
-});
-ball(.03, M('#f0bfa0'), head, 0, -.07, .45); /* 코 */
-const mouth = new THREE.Mesh(new THREE.TorusGeometry(.05,.013,6,14,Math.PI), M('#9c4038'));
-mouth.position.set(0,-.15,.43); mouth.rotation.z = Math.PI; head.add(mouth);
+/* 얼굴 = 머리 앞쪽에 붙인 그림 한 장 (2026-11-29 사용자: 표정을 별로 사게 · 남녀 구분) — 눈·눈썹·입·볼을 그림으로 그려 표정마다 바꿈 */
+const faceT = textTex(512, 440, ()=>{});
+const faceM = new THREE.Mesh(new THREE.SphereGeometry(.455, 36, 24, Math.PI/2 - .7, 1.4, Math.PI/2 - .6, 1.2), new THREE.MeshLambertMaterial({map:faceT.tex, transparent:true, depthWrite:false}));
+faceM.renderOrder = 2; head.add(faceM);
+function drawFace(ex, fem){
+  const g = faceT.g, W = 512, H = 440, E = [[130, 215], [382, 215]];
+  g.clearRect(0, 0, W, H); g.lineCap = 'round'; g.lineJoin = 'round';
+  const dark = '#2b2420', lip = fem ? '#d0485a' : '#9c4038';
+  /* 볼 */
+  [[70, 300], [442, 300]].forEach(([x, y]) => { const r = g.createRadialGradient(x, y, 4, x, y, 44); r.addColorStop(0, 'rgba(246,140,130,.55)'); r.addColorStop(1, 'rgba(246,140,130,0)'); g.fillStyle = r; g.fillRect(x - 46, y - 46, 92, 92); });
+  /* 눈썹 */
+  const brow = (dy, tilt) => { g.strokeStyle = '#4a3628'; g.lineWidth = fem ? 9 : 13; E.forEach(([x, y], i) => { const s = i ? 1 : -1; g.beginPath(); g.moveTo(x - s*38, y - 88 + dy - tilt*s*0); g.quadraticCurveTo(x, y - 100 + dy - tilt*.3, x + s*38, y - 92 + dy + tilt); g.stroke(); }); };
+  const eyeO = (x, y, rx, ry) => { g.fillStyle = dark; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(x + rx*.35, y - ry*.35, rx*.36, 0, 7); g.fill(); g.beginPath(); g.arc(x - rx*.3, y + ry*.35, rx*.16, 0, 7); g.fill(); };
+  const eyeArc = (x, y) => { g.strokeStyle = dark; g.lineWidth = 11; g.beginPath(); g.arc(x, y + 14, 26, Math.PI*1.15, Math.PI*1.85); g.stroke(); };
+  const lash = (x, y, ry, i) => { if(!fem) return; const s = i ? 1 : -1; g.strokeStyle = dark; g.lineWidth = 6; for(let k = 0; k < 3; k++){ g.beginPath(); g.moveTo(x + s*(14 + k*6), y - ry + 6 + k*7); g.lineTo(x + s*(30 + k*8), y - ry - 6 + k*9); g.stroke(); } };
+  const star = (x, y, r, c) => { g.fillStyle = c; g.strokeStyle = dark; g.lineWidth = 5; g.beginPath(); for(let k = 0; k < 10; k++){ const a = -Math.PI/2 + k*Math.PI/5, rr = k % 2 ? r*.45 : r; g.lineTo(x + Math.cos(a)*rr, y + Math.sin(a)*rr); } g.closePath(); g.fill(); g.stroke(); };
+  const heart = (x, y, r, c) => { g.fillStyle = c; g.beginPath(); g.moveTo(x, y + r*.9); g.bezierCurveTo(x - r*1.5, y - r*.2, x - r*.6, y - r*1.3, x, y - r*.45); g.bezierCurveTo(x + r*.6, y - r*1.3, x + r*1.5, y - r*.2, x, y + r*.9); g.fill(); g.fillStyle = 'rgba(255,255,255,.8)'; g.beginPath(); g.arc(x - r*.45, y - r*.35, r*.18, 0, 7); g.fill(); };
+  const smile = (w, th) => { g.strokeStyle = lip; g.lineWidth = th || 9; g.beginPath(); g.arc(256, 300, w || 36, Math.PI*.18, Math.PI*.82); g.stroke(); };
+  const open = (w, tongue) => { g.fillStyle = '#7a2424'; g.beginPath(); g.moveTo(256 - w, 318); g.lineTo(256 + w, 318); g.quadraticCurveTo(256 + w, 318 + w*1.3, 256, 318 + w*1.3); g.quadraticCurveTo(256 - w, 318 + w*1.3, 256 - w, 318); g.fill();
+    if(tongue){ g.save(); g.clip(); g.fillStyle = '#ef7d7d'; g.beginPath(); g.ellipse(256, 318 + w*1.2, w*.7, w*.55, 0, 0, 7); g.fill(); g.restore(); } };
+  g.save(); g.translate(256, 250); g.scale(1.28, 1.28); g.translate(-256, -250); /* 눈·입을 조금 크게 (휴대폰에서 잘 보이게) */
+  g.fillStyle = 'rgba(214,140,110,.55)'; g.beginPath(); g.ellipse(256, 262, 7, 5, 0, 0, 7); g.fill(); /* 코 */
+  if(ex === 'fSmile'){ brow(-4, 0); E.forEach(([x, y], i) => { eyeArc(x, y); lash(x, y + 10, 26, i); }); open(46, true); }
+  else if(ex === 'fWink'){ brow(0, 0); eyeO(E[0][0], E[0][1], 26, 34); lash(E[0][0], E[0][1], 34, 0); eyeArc(E[1][0], E[1][1]); smile(34); g.fillStyle = '#ef7d7d'; g.beginPath(); g.ellipse(276, 334, 13, 11, .3, 0, 7); g.fill(); }
+  else if(ex === 'fFire'){ g.strokeStyle = '#4a3628'; g.lineWidth = fem ? 11 : 15; E.forEach(([x, y], i) => { const s = i ? 1 : -1; g.beginPath(); g.moveTo(x + s*40, y - 92); g.lineTo(x - s*30, y - 64); g.stroke(); }); E.forEach(([x, y], i) => { eyeO(x, y + 4, 25, 28); lash(x, y + 4, 28, i); });
+    g.fillStyle = '#fff'; g.strokeStyle = lip; g.lineWidth = 7; g.beginPath(); g.roundRect ? g.roundRect(218, 312, 76, 30, 12) : g.rect(218, 312, 76, 30); g.fill(); g.stroke(); g.beginPath(); g.moveTo(218, 327); g.lineTo(294, 327); g.lineWidth = 3; g.stroke(); }
+  else if(ex === 'fWow'){ brow(-22, 0); E.forEach(([x, y], i) => { eyeO(x, y, 32, 36); lash(x, y, 36, i); }); g.fillStyle = '#7a2424'; g.beginPath(); g.ellipse(256, 336, 18, 24, 0, 0, 7); g.fill(); }
+  else if(ex === 'fTongue'){ brow(0, 0); E.forEach(([x, y], i) => { eyeArc(x, y); lash(x, y + 10, 26, i); }); smile(34); g.fillStyle = '#ef7d7d'; g.strokeStyle = '#c95a5a'; g.lineWidth = 4; g.beginPath(); g.ellipse(262, 350, 20, 26, .1, 0, 7); g.fill(); g.stroke(); g.beginPath(); g.moveTo(262, 334); g.lineTo(262, 362); g.stroke(); }
+  else if(ex === 'fStar'){ brow(-8, 0); E.forEach(([x, y]) => star(x, y, 40, '#f6c21c')); open(40, true); }
+  else if(ex === 'fHeart'){ brow(-8, 0); E.forEach(([x, y]) => heart(x, y + 4, 34, '#e5484d')); smile(40, 10); }
+  else { brow(0, 0); E.forEach(([x, y], i) => { eyeO(x, y, 26, 34); lash(x, y, 34, i); }); smile(); }
+  g.restore(); faceT.tex.needsUpdate = true;
+}
 
 /* 이름표 */
 const tag = textTex(320, 96, ()=>{});
@@ -1092,7 +1133,7 @@ function drawTag(){
 }
 function applyLook(){
   const e = EQ();
-  beltMat.color.set(LOOK.c); knotMat.color.set(LOOK.k); hairMat.color.set((shopItem('hair', e.hair) || shopItem('hair', '')).c); setStyle(e.hstyle);
+  beltMat.color.set(LOOK.c); knotMat.color.set(LOOK.k); hairMat.color.set((shopItem('hair', e.hair) || shopItem('hair', '')).c); setStyle(e.hstyle); drawFace(e.face || '', isFem());
   const bd = shopItem('band', e.band); bandG.visible = !!(bd && bd.c); if(bandG.visible) bandMat.color.set(bd.c);
   const dk = dobokOf(e); dobok.color.set(dk.top); trim.color.set(dk.trim); pantsMat.color.set(dk.pants);
   drawTag();
@@ -1708,13 +1749,13 @@ function fillChar(){
   box2.appendChild(tabs);
   SHOP_CATS.filter(([c]) => c === shopTab).forEach(([cat, name]) => {
     const ch = document.createElement('div'); ch.className = 'chips'; box2.appendChild(ch);
-    SHOP.filter(x => x.cat === cat).forEach(it => {
+    SHOP.filter(x => x.cat === cat && (!x.g || x.g === (isFem() ? 'f' : 'm') || curId(cat) === x.id)).forEach(it => { /* 머리 모양은 지금 성별 것만 (입고 있는 건 그대로 보임) */
       const mine = ownsItem(it), on = curId(cat) === it.id, tr = TRY && TRY.cat === cat && TRY.id === it.id;
       const b = document.createElement('button');
       b.className = 'chip' + (on ? ' on' : '') + (tr ? ' try' : '') + (!mine && it.poom ? ' lockp' : '') + (!mine && !it.poom && S.stars < it.p ? ' poor' : '');
       const dot = it.ic ? '<span style="margin-right:4px">' + it.ic + '</span>' : it.c ? '<span class="dot" style="background:' + (it.c === 'rainbow' || it.c === 'grad' ? 'linear-gradient(90deg,' + tagGrad(it).join(',') + ')' : it.c) + '"></span>' : '';
       const tail = on ? '<small>입는 중</small>' : mine ? ((it.p || it.poom) ? '<small>내 것</small>' : '') : it.poom ? '<small>🔒 ' + it.poom + '품</small>' : '<small>⭐' + it.p + '</small>';
-      b.innerHTML = dot + it.n + ' ' + tail;
+      b.innerHTML = (it.fn && isFem() ? '<span style="margin-right:4px">' + it.fic + '</span>' + it.fn : dot + it.n) + ' ' + tail;
       b.onclick = () => tryOn(it);
       ch.appendChild(b);
     });
@@ -2161,7 +2202,7 @@ function ropeJump(){
 $('ropeBtn').addEventListener('pointerdown', e => { e.preventDefault(); audio(); ropeJump(); });
 function ropeFail(){
   if(R.count > 0 && LVL === 1) monthRec('rope', R.count);
-  R.on = false; R.over = true; sfx.fail(); floatText('앗, 걸렸다!');
+  R.on = false; R.over = true; sfx.fail(); sfxThud(90); floatText('앗, 걸렸다!', 2.3, true); shake(.12); hitStop(.12); buzz([40, 30, 60]); burst(new THREE.Vector3(P.root.position.x, .15, P.root.position.z), ['#e07a5f','#f3e6d3'], 8, {size:.05, up:1.2, spd:1.6, life:.5}); /* 손맛: 걸렸을 때 */
   let msg = R.count > 0 ? R.count + '번 넘었어요! 다시 해 볼까요?' : '앗, 걸렸어요! 다시 해 봐요';
   if(LVL === 1 && R.count > S.bestRope){ S.bestRope = R.count; save(); msg = '새 기록! ' + R.count + '번 넘었어요 🎉'; }
   $('ropeMsg').textContent = msg + lvEnd('rope', R.count); $('ropeBtn').textContent = '다시 하기';
@@ -3292,6 +3333,12 @@ function loop(now){
       if(Math.floor(R.ang/TAU) > Math.floor(prev/TAU)){
         if(pos.y - .08 > .14){
           R.count++; $('ropeCount').textContent = R.count; sfx.tick();
+          { /* 손맛 (2026-11-29): 넘을 때마다 발밑 먼지·숫자 톡·짧은 진동, 10번마다 크게 */
+            const ten = R.count % 10 === 0, ft = new THREE.Vector3(pos.x, .1, pos.z + .1);
+            burst(ft, ['#f3e6d3','#e8d6b8'], ten ? 10 : 4, {size:.045, up:.9, spd:1.2, life:.4}); buzz(ten ? [15, 20, 25] : 6);
+            const rc = $('ropeCount'); rc.classList.remove('nbump'); void rc.offsetWidth; rc.classList.add('nbump');
+            if(ten){ shake(.08); flashRing(new THREE.Vector3(pos.x, .12, pos.z), '#ffd84d', false); floatText(R.count + '번!', 2.6, true); jSpark($('ropeBtn'), ['✦','⭐','✧'], 8); }
+          }
           if(R.count % 10 === 0 && LVL === 1){ S.stars++; updateStars(); sfx.star(); floatText('⭐ +1', 2.8); save(); }
         } else { R.ang = Math.floor(R.ang/TAU)*TAU; ropeFail(); }
       }
