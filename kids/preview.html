@@ -603,7 +603,7 @@
     const med = mine.filter(r => ['금', '은', '동'].includes(r.medal)).length, gold = mine.filter(r => r.medal === '금').length, mg = Object.values(a.months || {}).filter(n => n >= MONTH_NEED).length, pum = pumOf(D.belt), bi = BELTS.indexOf(D.belt);
     const L = [];
     const tier = (cat, pre, val, ns, ics, name, how) => ns.forEach((n, i) => L.push({ k: pre + n, ic: ics[Math.min(i, ics.length - 1)], t: name(n, i), on: val >= n, how: how(n), cat, cur: val, tgt: n }));
-    BELTS.forEach((b, i) => { if (/[5-6]품/.test(b) && bi < i) return; if (!D.kinder && STRIPE.includes(b) && bi !== i) return; L.push({ k: 'bt' + i, ic: '🥋', belt: b, t: b, on: bi >= i, how: b + '가 되면 받아요', cat: '띠' }); });
+    BELTS.forEach((b, i) => { if (/^[1-4]품$/.test(b)) return; /* 2026-11-29 사용자: 1~4품은 띠 뱃지 대신 '품 패치'로 (중복 빼기) */ if (/[5-6]품/.test(b) && bi < i) return; if (!D.kinder && STRIPE.includes(b) && bi !== i) return; L.push({ k: 'bt' + i, ic: '🥋', belt: b, t: b, on: bi >= i, how: b + '가 되면 받아요', cat: '띠' }); });
     [[1, '#1C1A19', '검은'], [2, '', '빨간'], [3, '', '파란'], [4, '', '금색']].forEach(([n, , c]) => L.push({ k: 'pum' + n, ic: '🎖️', img: 'patch-' + n + '.png', t: n + '품 ' + c + ' 패치', on: pum >= n, how: n + '품이 되면 받아요', cat: '품 패치' }));
     tier('출석', 'att', a.total || 0, [1, 10, 30, 50, 100, 200, 300, 500], ['🌱', '🔟', '💪', '🏅', '💯', '👑', '🏯', '🐉'], n => n === 1 ? '첫 출석' : '출석 ' + n + '일', n => n === 1 ? '도장에 처음 오면' : '도장에 ' + n + '일 오면');
     const dcv = Object.values(D.dc || {}), pN = dcv.filter(x => x.p).length, mN = dcv.filter(x => x.m).length, perf = Object.keys(D.dc || {}).filter(k => { const x = dayDone(k); return x.a && x.p && x.m; }).length, best = k => { const ks = Object.keys(D.dc || {}).filter(z => (D.dc[z] || {})[k]).sort(); let b = 0, c = 0, prev = ''; ks.forEach(z => { const y = new Date(z + 'T00:00:00Z'); y.setUTCDate(y.getUTCDate() - 1); c = prev === y.toISOString().slice(0, 10) ? c + 1 : 1; b = Math.max(b, c); prev = z; }); return b; };
@@ -614,7 +614,7 @@
     tier('연속 출석', 'st', a.streak || 0, [4, 8, 12, 24, 52], ['🔥', '⚡', '☄️', '🌋', '🌟'], n => n + '주 연속 출석', n => n + '주 동안 매주 오면');
     tier('월간 도전', 'mg', mg, [1, 3, 6, 12], ['📅', '🗓️', '🎗️', '🏆'], n => '월간 도전 ' + n + '번', n => '한 달에 ' + MONTH_NEED + '일 출석하기를 ' + n + '번 이루면');
     tier('기네스 기록', 'rec', ups, [1, 3, 5, 10, 20], ['📈', '📊', '🚀', '🛰️', '🌠'], n => n === 1 ? '기록 갱신' : '기록 갱신 ' + n + '번', n => '기네스 기록을 ' + n + '번 갱신하면');
-    tier('심사', 'exp', pass, [1, 3, 5, 10], ['🎖️', '🏵️', '🥇', '👑'], n => n === 1 ? '심사 합격' : '심사 합격 ' + n + '번', n => '승급 심사에 ' + n + '번 합격하면');
+    // 2026-11-29 사용자: '심사 합격 n번'은 띠가 오를 때마다 받는 띠 뱃지와 겹쳐서 뺌
     tier('심사', 'eg', good, [1, 5, 10, 30], ['🌟', '✨', '💫', '🌈'], n => n === 1 ? '심사 훌륭해요' : '훌륭해요 ' + n + '개', n => '심사에서 \'훌륭해요\'를 ' + n + '개 받으면');
     tier('미션', 'hw', hwN, [1, 5, 10, 20, 30, 50], ['✅', '✌️', '🎯', '🏹', '🧭', '🦸'], n => n === 1 ? '첫 미션 완료' : '미션 ' + n + '번', n => '미션을 ' + n + '번 하면');
     tier('대회', 'comp', mine.length, [1, 3, 5], ['🥋', '🎽', '🏟️'], n => n === 1 ? '대회 출전' : '대회 ' + n + '번 출전', n => '대회에 ' + n + '번 나가면');
