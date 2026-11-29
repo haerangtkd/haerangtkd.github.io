@@ -1107,7 +1107,7 @@ const prevYm = () => { const d = new Date(Date.UTC(+D.today.slice(0, 4), +D.toda
     if (!recTop || Date.now() - recAt > 60000) setTimeout(recLoad, 0);
     // 2026-11-19 사용자: 이 카드는 '지난달 명예의 전당' (이번 달 순위는 레크리에이션 안 명예의 전당)
   return '<section class="card rec"><h2>🎮 레크리에이션<small>지난달 명예의 전당</small></h2>' +
-      '<a class="playc" href="play-test.html?b=' + encodeURIComponent(D.belt || '') + '"><span class="pi">🎮</span><div><b>레크리에이션 하러 가기</b><small>도장을 걸어 다니며 품새 · 격파 · 줄넘기 · 쉬는 시간 놀이 · 탈의실 꾸미기</small></div><i>›</i></a>' +
+      '<a class="playc" href="play-test.html?b=' + encodeURIComponent(D.belt || '') + '&g=' + encodeURIComponent(D.gender || '') + '"><span class="pi">🎮</span><div><b>레크리에이션 하러 가기</b><small>도장을 걸어 다니며 품새 · 격파 · 줄넘기 · 쉬는 시간 놀이 · 탈의실 꾸미기</small></div><i>›</i></a>' +
       '<div class="rkh">🏆 ' + (+prevYm().slice(5)) + '월 명예의 전당 <small>(지난달)</small></div><div class="rkg" id="recRk">' + recRanks() + '</div></section>';
   }
   function recRanks() {
