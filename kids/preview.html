@@ -456,6 +456,19 @@
   .tpg .tl{max-height:none}
   .tgo{display:flex;align-items:center;gap:12px;width:100%;border:1px solid #2E2E32;background:#1A1A1C;border-radius:14px;padding:12px 14px;color:var(--ink);font:inherit;text-align:left}.tgo span{font-size:24px}.tgo div{flex:1}.tgo b{display:block;font-size:15.5px}.tgo small{font-size:12.5px;color:var(--muted)}.tgo em{font-style:normal;color:var(--muted);font-size:18px}
   .tsrc{margin:12px 0 6px}.tsrc p{font-size:13px;color:#C9C5C0;margin:6px 0;line-height:1.5}
+  /* 👤 내 정보 (2026-11-29 시험용) */
+  .mprof{display:flex;align-items:center;gap:12px;margin:2px 0 6px;padding:14px;border-radius:18px;background:linear-gradient(150deg,#2A2A2D,#141416 60%,#1E1E21);border:1.5px solid rgba(229,72,77,.45)}.mprof .av{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font-size:24px;font-weight:900;color:#fff;overflow:hidden;flex:none}.mprof .av .pimg{width:44px;height:44px}
+  .mprof div{flex:1;min-width:0}.mprof b{display:block;font-size:20px;font-weight:900}.mprof small{color:var(--muted);font-size:13px;font-weight:700}
+  .mtier{display:flex;align-items:center;gap:4px;border:1.5px solid var(--t2);background:#151517;color:var(--t1);border-radius:999px;padding:5px 10px 5px 6px;font:inherit;font-size:13px;font-weight:900;flex:none}
+  .msec{font-size:17px;margin:22px 2px 10px;display:flex;align-items:baseline;gap:6px}.msec small{font-size:12.5px;color:var(--muted);font-weight:700}
+  .lics{display:flex;gap:10px;overflow-x:auto;margin:0 -14px;padding:0 14px 4px;scroll-snap-type:x mandatory;scroll-padding:0 14px;scrollbar-width:none}.lics::-webkit-scrollbar{display:none}
+  .lic{position:relative;flex:0 0 200px;height:122px;scroll-snap-align:start;border:0;border-radius:16px;padding:12px 14px;text-align:left;color:#fff;font:inherit;background:linear-gradient(135deg,var(--c1),var(--c2));box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.25);overflow:hidden;display:flex;flex-direction:column}
+  .lic .lt{font-size:10.5px;font-weight:800;letter-spacing:1px;opacity:.85}.lic i{position:absolute;right:12px;top:12px;font-style:normal;font-size:30px}.lic b{margin-top:auto;font-size:19px;font-weight:900}.lic small{font-size:12px;opacity:.9;font-weight:700}
+  .lic.off{filter:grayscale(.85) brightness(.55)}.lic.off em{position:absolute;right:12px;bottom:10px;font-style:normal;font-size:18px}
+  .mrows{background:#151517;border-radius:16px;overflow:hidden}.mrows button{display:flex;align-items:center;gap:12px;width:100%;border:0;border-bottom:1px solid #222225;background:none;color:var(--ink);font:inherit;padding:14px 16px;text-align:left}.mrows button:last-child{border-bottom:0}
+  .mrows i{font-style:normal;font-size:20px;width:26px;text-align:center}.mrows b{font-size:15.5px;flex:1}.mrows small{font-size:12.5px;color:var(--muted);font-weight:700}.mrows em{font-style:normal;color:var(--muted);font-size:18px}
+  .mch{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.mch a{display:flex;flex-direction:column;align-items:center;gap:6px;background:#151517;border-radius:14px;padding:12px 4px;color:var(--ink);text-decoration:none;font-size:12.5px;font-weight:800}.mch i{font-style:normal;font-size:22px}
+  .tsrow{display:flex;gap:8px;margin-top:12px}.tsrow .tierP{margin-top:0;flex:1;min-width:0}.spill{flex:none;display:flex;align-items:center;gap:6px;border:1.5px solid #E5484D;border-radius:999px;padding:6px 14px 6px 6px;background:#151517;color:#fff;font:inherit;font-size:14px;font-weight:900}.spill i{font-style:normal;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,#E5484D,#A40F16 60%,#C9962B);font-size:15px}
 </style>
 </head>
 <body>
@@ -469,7 +482,7 @@
   <p class="lockt" id="inst" style="margin-top:18px;text-align:center"></p>
 </section>
 <div class="wrap" id="vApp" hidden><button class="big" id="pushB" hidden style="width:100%;max-width:none;margin:0 0 12px">🔔 도장 알림 켜기</button><div id="body"></div><button class="out" id="out">이 기기에서 나가기</button></div>
-<nav class="nav" id="nav" hidden><button data-v="home" class="on"><span>🏠</span>홈</button><button data-v="sched"><span>📅</span>일정</button><button data-v="fame" class="mid"><span class="lc">🏆</span>명예의 전당</button><button data-v="fun"><span>🎵</span>즐기기</button><button data-v="more"><span>☰</span>더보기</button></nav>
+<nav class="nav" id="nav" hidden><button data-v="home" class="on"><span>🏠</span>홈</button><button data-v="sched"><span>📅</span>일정</button><button data-v="fame" class="mid"><span class="lc">🏆</span>명예의 전당</button><button data-v="fun"><span>🎵</span>즐기기</button><button data-v="more"><span>👤</span>내 정보</button></nav>
 <canvas id="fx" hidden></canvas>
 <script src="../notice/config.js"></script>
 <script src="../notice/qr.js"></script>
@@ -747,7 +760,7 @@
       '<div class="pb"><b style="width:' + (bp && bp.total ? Math.round(bp.at / bp.total * 100) : bp && bp.done ? 100 : 0) + '%"></b></div>' +
       '<div class="mb"><div class="mbl"><span class="lg">HAERANG KYUNGHEE</span><div class="pins">' + [0, 1, 2].map(i => pins[i] ? '<button class="has" data-pin="' + i + '">' + bIc(pins[i]) + '</button>' : '<button data-pin="' + i + '">＋</button>').join('') + '</div></div>' +
       (window.qrSvg && D.qr ? '<button class="qrm" id="qrB" aria-label="포인트 QR 크게 보기">' + qrSvg(D.qr, 84) + '</button>' : '') + '</div></section>';
-    h += tierCard(); // 🏅 랭킹 티어 (2026-11-29)
+    h += '<div class="tsrow">' + tierCard() + '<button class="spill" id="storeB"><i>🛍</i>스토어</button></div>'; // 🏅 랭킹 티어 + 🛍 스토어 바로가기 (2026-11-29, 스타벅스 'Gold · Coupon' 줄처럼)
     // 💰 나의 포인트
     // 2026-11-29 시험용(네이버 앱 배치): 옆으로 넘기는 작은 카드 줄
     const qSt = streakOf('a'), pr = D.prep, dd = pr && pr.date && !pr.closed ? Math.round((new Date(pr.date + 'T00:00:00Z') - new Date(today + 'T00:00:00Z')) / 864e5) : null;
@@ -1094,7 +1107,7 @@ const prevYm = () => { const d = new Date(Date.UTC(+D.today.slice(0, 4), +D.toda
     if (!recTop || Date.now() - recAt > 60000) setTimeout(recLoad, 0);
     // 2026-11-19 사용자: 이 카드는 '지난달 명예의 전당' (이번 달 순위는 레크리에이션 안 명예의 전당)
   return '<section class="card rec"><h2>🎮 레크리에이션<small>지난달 명예의 전당</small></h2>' +
-      '<a class="playc" href="play.html?b=' + encodeURIComponent(D.belt || '') + '"><span class="pi">🎮</span><div><b>레크리에이션 하러 가기</b><small>도장을 걸어 다니며 품새 · 격파 · 줄넘기 · 쉬는 시간 놀이 · 탈의실 꾸미기</small></div><i>›</i></a>' +
+      '<a class="playc" href="play-test.html?b=' + encodeURIComponent(D.belt || '') + '"><span class="pi">🎮</span><div><b>레크리에이션 하러 가기</b><small>도장을 걸어 다니며 품새 · 격파 · 줄넘기 · 쉬는 시간 놀이 · 탈의실 꾸미기</small></div><i>›</i></a>' +
       '<div class="rkh">🏆 ' + (+prevYm().slice(5)) + '월 명예의 전당 <small>(지난달)</small></div><div class="rkg" id="recRk">' + recRanks() + '</div></section>';
   }
   function recRanks() {
@@ -1150,12 +1163,19 @@ const prevYm = () => { const d = new Date(Date.UTC(+D.today.slice(0, 4), +D.toda
       '<div class="bln">' + BELTS.filter(b => D.kinder || !STRIPE.includes(b)).slice(0, BELTS.indexOf('4품') + 1).map(b => '<span class="' + (b === D.belt ? 'me' : BELTS.indexOf(b) < BELTS.indexOf(D.belt) ? 'dn' : '') + '">' + beltDot(b) + esc(b) + '</span>').join('') + '</div>';
   }
   // ── ☰ 더보기: 선범단 · 뱃지 · 포인트 · 꾸미기 · 목표 · QR · 칼럼 · 바로가기 ──
-  function moreView() {
-    const av = profAv(), M = [['env', '📩', '받은 봉투'], ['qr', '▦', '포인트 QR'], ['badge', '🏅', '뱃지'], ['deco', '✏️', '꾸미기']]; // 2026-11-16 사용자: 4개만 (선범단은 명예의 전당, 포인트·목표·수련 달력은 홈에 있음)
-    let h = '<div class="hi"><span class="av" style="background:' + esc(av.bg) + ';overflow:hidden">' + avHtml(av.e) + '</span><div><b>' + esc(D.name) + '</b><small>' + esc(D.belt || '') + (D.sb ? ' · ⭐ 선범단' : '') + '</small></div></div>';
-    h += '<div class="mgr">' + M.map(([k, ic, t]) => '<button data-act="' + k + '"><i>' + ic + '</i>' + t + '</button>').join('') + '</div>';
-    const LK = ((SITE || {}).links || []).filter(x => /insta|blog|youtube/.test(x.icon));
-    h += '<div class="lkt"><a href="/" target="_blank" rel="noopener">해랑경희 홈페이지</a>' + LK.map(x => '<a href="' + esc(x.url) + '" target="_blank" rel="noopener">' + esc(x.short || x.name) + '</a>').join('') + '</div>';
+  function moreView() { // 2026-11-29 시험용: '내 정보' — 프로필 · 나의 자격증(옆으로 넘기기) · 메뉴 · 도장 채널 (홈에 있는 뱃지·꾸미기·QR은 겹쳐서 뺌)
+    const av = profAv(), T = tierMe(), unread = (D.envs || []).filter(x => !envRead().includes(x.id)).length;
+    let h = '<section class="mprof"><span class="av" style="background:' + esc(av.bg) + '">' + avHtml(av.e) + '</span><div><b>' + esc(D.name) + '</b><small>' + esc(D.belt || '') + (D.sb ? ' · ⭐ 선범단' : '') + '</small></div><button class="mtier" data-act="tier" style="--t1:' + T.t.c1 + ';--t2:' + T.t.c2 + '">' + tierIc(T.t, 18) + T.t.n + '</button></section>';
+    // 🎫 나의 자격증 — 지금은 선범단만, 나머지는 곧 (권한과 연결 예정)
+    const LIC = [{ k: 'sb', n: '선범단', s: '해랑경희 선범단원', on: !!D.sb, c1: '#E3B341', c2: '#A40F16', ic: '⭐' },
+      { k: 'jr', n: '줄넘기 급수', s: '곧 시험이 열려요', c1: '#4C8DF6', c2: '#1B3D8F', ic: '🪢' }, { k: 'bk', n: '격파 급수', s: '곧 시험이 열려요', c1: '#F08A24', c2: '#7A3A0A', ic: '💥' },
+      { k: 'ps', n: '품새 급수', s: '곧 시험이 열려요', c1: '#2E9E4F', c2: '#0F4A24', ic: '🥋' }, { k: 'en', n: '태권도 영어', s: '곧 시험이 열려요', c1: '#7B4FB8', c2: '#35195E', ic: '🔤' }];
+    h += '<h2 class="msec">나의 자격증<small>' + LIC.filter(x => x.on).length + '개</small></h2><div class="lics">' + LIC.map(x => '<button class="lic' + (x.on ? '' : ' off') + '" ' + (x.k === 'sb' && x.on ? 'data-act="sb"' : 'data-lic="' + x.k + '"') + ' style="--c1:' + x.c1 + ';--c2:' + x.c2 + '"><span class="lt">해랑경희 자격증</span><i>' + x.ic + '</i><b>' + x.n + '</b><small>' + (x.on ? x.s : x.k === 'sb' ? '선범단이 되면 받아요' : x.s) + '</small>' + (x.on ? '' : '<em>🔒</em>') + '</button>').join('') + '</div>';
+    // 메뉴 — 다른 곳에 없는 것만
+    const ROW = [['env', '📩', '받은 봉투', unread ? '새 봉투 ' + unread + '개' : ''],]; // 랭킹 티어는 위 프로필 옆 티어 표시를 누르면 열려요 (겹쳐서 줄은 뺌)
+    h += '<h2 class="msec">메뉴</h2><div class="mrows">' + ROW.map(([k, ic, t, sm]) => '<button data-act="' + k + '"><i>' + ic + '</i><b>' + t + '</b><small>' + esc(sm) + '</small><em>›</em></button>').join('') + '</div>';
+    const LK = ((SITE || {}).links || []).filter(x => /insta|blog|youtube/.test(x.icon)), CI = { insta: '📸', blog: '📝', youtube: '▶️' };
+    h += '<h2 class="msec">해랑경희 채널</h2><div class="mch"><a href="/" target="_blank" rel="noopener"><i>🏠</i>홈페이지</a>' + LK.map(x => '<a href="' + esc(x.url) + '" target="_blank" rel="noopener"><i>' + (CI[(x.icon.match(/insta|blog|youtube/) || [''])[0]] || '🔗') + '</i>' + esc(x.short || x.name) + '</a>').join('') + '</div>';
     return h;
   }
   // ── ⭐ 선범단: 내 카드(본인만) · 도장 모으기(모두 봄) · 명단 ──
@@ -1318,11 +1338,13 @@ const prevYm = () => { const d = new Date(Date.UTC(+D.today.slice(0, 4), +D.toda
     const bi = e.target.closest('[data-bi]'); if (bi && !bi.disabled) { bestI += +bi.dataset.bi; $('bestC').innerHTML = bestCard(); return; }
     const ac = e.target.closest('[data-act]'); if (ac) { const k = ac.dataset.act;
       if (k === 'sb') { view = 'fame'; fameSub = 'sb'; scrollTo(0, 0); return draw(); } if (k === 'badge') return badgePage(); if (k === 'mile') return milePage(); if (k === 'qr') return qrSheet(); if (k === 'deco') return profSheet();
-      if (k === 'goal') return textSheet('🎯 내 목표', 'mygoal', 100, '예: 이번 달 돌려차기 높이 차기!'); if (k === 'cal') return logCal(); if (k === 'all') return allBadgeSheet(); if (k === 'env') return envList(); }
+      if (k === 'goal') return textSheet('🎯 내 목표', 'mygoal', 100, '예: 이번 달 돌려차기 높이 차기!'); if (k === 'cal') return logCal(); if (k === 'all') return allBadgeSheet(); if (k === 'env') return envList(); if (k === 'tier') return tierSheet(); if (k === 'shop') return shopGate(() => shopPage(() => draw())); }
+    if (e.target.closest('[data-lic]')) return sheet('<h3>🎫 자격증은 준비 중이에요</h3><p class="sub" style="font-size:15px;line-height:1.7">급수 시험이 열리면 여기에 자격증이 생겨요. 자격증을 따면 할 수 있는 일이 늘어나요!</p><button class="big" data-x style="width:100%">닫기</button>');
     if (e.target.closest('#songP')) { const au = songAu(); if (au.paused) au.play().catch(() => alert('노래를 틀지 못했어요. 무음 모드를 끄고 다시 눌러 주세요')); else au.pause(); return; }
     if (e.target.closest('#songAll')) return songLyrics();
     const rkm = e.target.closest('[data-rkm]'); if (rkm) return recMore(rkm.dataset.rkm);
     if (e.target.closest('#tierB')) return tierSheet();
+    if (e.target.closest('#storeB')) return shopGate(() => shopPage(() => draw()));
     if (e.target.closest('#mileB')) return milePage();
     if (e.target.closest('#badgeB,#badgeB2')) return badgePage();
     const bd = e.target.closest('[data-bd]'); if (bd) return badgeOne(bd.dataset.bd);
