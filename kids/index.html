@@ -401,6 +401,74 @@
   .ksh .kmi{display:flex;align-items:center;gap:12px;text-align:left;padding-bottom:14px;border-bottom:1px solid #f0f0f0}.ksh .kmi b{display:block;font-size:15px}.ksh .kmi small{color:#666}
   .ksh .kmt{margin:16px 0 6px;font-size:17px;font-weight:800;line-height:1.5}.ksh .kms{margin:0 0 16px;color:#777;font-size:13.5px}
   .ksh .kmr{display:flex;gap:8px}.ksh .kbt{flex:1;width:100%;height:50px;border:0;border-radius:10px;background:#A40F16;color:#fff;font-size:16px;font-weight:800;margin-top:6px}.ksh .kbt.g{background:#f0f0f0;color:#333}
+  /* 2026-11-29 시험용: 네이버 앱 배치 (색은 그대로) */
+  .qcards{display:flex;gap:10px;overflow-x:auto;margin:12px -14px 0;padding:0 14px 2px;scroll-snap-type:x mandatory;scroll-padding:0 14px;scrollbar-width:none}.qcards::-webkit-scrollbar{display:none}
+  .qc{flex:1 0 108px;scroll-snap-align:start;text-align:left;border:1.5px solid rgba(229,72,77,.45);background:#151517;border-radius:16px;padding:12px 13px;color:var(--ink);font:inherit;display:flex;flex-direction:column;gap:3px}
+  .qc small{font-size:12.5px;color:var(--muted);font-weight:700}.qc b{font-size:24px;font-weight:900;line-height:1.15}.qc b em{font-style:normal;font-size:14px;margin-left:2px;color:#D6D2CD}.qc span{font-size:12px;color:var(--muted);font-weight:700}
+  .qc.qp{background:var(--acc);border-color:transparent;color:#fff}.qc.qp small,.qc.qp span,.qc.qp b em{color:rgba(255,255,255,.85)}
+  .qic{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-top:12px;background:#151517;border:1.5px solid rgba(229,72,77,.45);border-radius:18px;padding:12px 6px}
+  .qic button{border:0;background:none;color:var(--ink);font:inherit;font-size:12.5px;font-weight:800;display:flex;flex-direction:column;align-items:center;gap:5px;padding:2px 0;position:relative}
+  .qic i{font-style:normal;font-size:22px;width:44px;height:44px;border-radius:14px;background:#232326;display:grid;place-items:center}.qic small{position:absolute;top:-4px;right:2px;background:var(--brand);color:#fff;border-radius:999px;font-size:10.5px;padding:1px 6px}
+  .nav button:not(.mid).on{background:none;color:#fff}.nav button:not(.mid) span{transition:.15s}.nav button:not(.mid):not(.on) span{filter:grayscale(1);opacity:.45}.nav button:not(.mid):not(.on){color:#6E6E73}
+  /* 2026-11-29 시험용 2차: 네이버처럼 머리줄·밑줄 탭·이어진 칸·납작한 아래 탭 */
+  .nh{position:sticky;top:0;z-index:6;display:flex;align-items:center;gap:6px;margin:-14px -14px 0;padding:10px 12px 8px 14px;background:#0B0B0C}
+  .nh img{width:26px;height:26px;object-fit:contain}.nh b{font-size:18px;font-weight:900;letter-spacing:-.3px}
+  .nhp{display:flex;align-items:center;gap:8px;border:0;background:none;color:var(--ink);font:inherit;padding:0;margin-right:auto}.nhp .av{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:15px;font-weight:900;color:#fff;overflow:hidden}.nhp .av .pimg{width:26px;height:26px}.nhp b{font-size:17px;font-weight:900}.nhp em{font-style:normal;color:var(--muted);font-size:18px}
+  .nhb{border:0;background:none;font-size:21px;width:40px;height:40px;position:relative;padding:0}.nhb i{position:absolute;top:8px;right:8px;width:7px;height:7px;border-radius:50%;background:#E5484D}
+  .ntab{position:sticky;top:46px;z-index:5;display:flex;gap:22px;margin:0 -14px;padding:0 16px;background:#0B0B0C;border-bottom:1px solid #232326;overflow-x:auto;scrollbar-width:none}.ntab::-webkit-scrollbar{display:none}
+  .ntab button{flex:none;border:0;background:none;color:#8E8B90;font:inherit;font-size:15.5px;font-weight:800;padding:10px 0 9px;border-bottom:2.5px solid transparent;margin-bottom:-1px}.ntab button.on{color:#fff;border-bottom-color:#E5484D}
+  .vhome .news{margin:0 -14px;border-radius:0;background:#0B0B0C;border-bottom:1px solid #1D1D20;font-size:13.5px}
+  .vhome .newsL{margin:0 -14px}
+  .vhome .mcard{margin-top:12px}
+  .vhome #body>.card,.vhome #body>.qic,.vhome #body>.goalr{margin:10px -14px 0;border:0;border-radius:0;background:#151517;padding-left:18px;padding-right:18px}
+  .vhome #body>.goalr{padding-top:15px;padding-bottom:15px;width:calc(100% + 28px)}
+  .vhome #body>.card h2{font-size:17px}.vhome #body>.card h2 small{font-size:12.5px}
+  .vhome .qic{padding:14px 10px!important}
+  html.vhome body{background:#060607}
+  .nav{border-top:1px solid #232326;padding-top:4px}.nav button{gap:3px}
+  .nav button.mid{top:0;flex:1}.nav button.mid .lc{width:auto;height:auto;background:none;box-shadow:none!important;font-size:22px}.nav button.mid:not(.on) .lc{filter:grayscale(1);opacity:.45}.nav button.mid:not(.on){color:#6E6E73}.nav button.mid.on{color:#fff}
+  /* 🏅 랭킹 티어 (2026-11-29) */
+  .tierC{display:flex;align-items:center;gap:12px;width:100%;margin-top:12px;border:1.5px solid var(--t2);border-radius:16px;padding:12px 14px;background:linear-gradient(110deg,color-mix(in srgb,var(--t2) 35%,#151517),#151517 70%);color:var(--ink);font:inherit;text-align:left}
+  .tierC div{flex:1;min-width:0;display:flex;flex-direction:column}.tierC small{font-size:12px;color:var(--muted);font-weight:700}.tierC b{font-size:20px;font-weight:900;color:var(--t1)}.tierC span{font-size:12.5px;color:#D6D2CD;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tierC em{font-style:normal;color:var(--muted);font-size:20px}
+  .tic{flex:none;filter:drop-shadow(0 2px 6px rgba(0,0,0,.5))}
+  .tmy{display:flex;align-items:center;gap:12px;margin:4px 0 8px}.tmy b{font-size:22px;font-weight:900}.tmy small{display:block;color:var(--muted);font-size:12.5px;line-height:1.5}
+  .tnote{font-size:12.5px;color:var(--muted);margin:6px 0 10px;line-height:1.5}.tnote b{color:var(--ink)}
+  .tl{display:flex;flex-direction:column;gap:6px;max-height:46vh;overflow:auto}.tl .tr{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:#1A1A1C;opacity:.75}.tl .tr.on{opacity:1;outline:1.5px solid var(--gold);background:#232326}.tl .tr b{font-size:15px}.tl .tr b em{font-style:normal;font-size:11px;background:var(--gold);color:#1C1A19;border-radius:999px;padding:1px 7px;margin-left:4px;vertical-align:2px}
+  .tl .tr small{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}.tl .tr i{font-style:normal;font-size:11.5px;border-radius:6px;padding:1px 6px;background:#2A2A2D;color:#D6D2CD}.tl .tr i.no{background:rgba(229,72,77,.18);color:#FF9CA0}.tl .tr i.ok{color:#9FE3BE}
+  /* 🏅 랭킹 티어 화면 (2026-11-29, 스타벅스 리워드처럼) */
+  .tierP{display:flex;align-items:center;gap:8px;width:100%;margin-top:12px;border:1.5px solid color-mix(in srgb,var(--t2) 70%,#fff 0%);border-radius:999px;padding:8px 14px 8px 10px;background:#151517;color:var(--ink);font:inherit}
+  .tierP b{font-size:15px;font-weight:900;color:var(--t1);flex:none}.tierP .tpb{flex:1;height:7px;border-radius:9px;background:#2A2A2D;overflow:hidden}.tierP .tpb i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,var(--t2),var(--t1))}
+  .tierP small{font-size:12px;color:var(--muted);font-weight:800;flex:none}.tierP em{font-style:normal;color:var(--muted);font-size:17px}
+  .tpg .ttab{position:sticky;top:calc(58px + env(safe-area-inset-top));z-index:2;display:flex;gap:20px;padding:0 18px;background:rgba(11,11,12,.95);border-bottom:1px solid #232326}
+  .tpg .ttab button{border:0;background:none;color:#8E8B90;font:inherit;font-size:15px;font-weight:800;padding:10px 0 9px;border-bottom:2.5px solid transparent;margin-bottom:-1px}.tpg .ttab button.on{color:#fff;border-bottom-color:#E5484D}
+  .tpg .pgb{padding:0 16px 40px}.tsec{padding:18px 0 8px;border-bottom:8px solid #0E0E10;margin:0 -16px;padding-left:16px;padding-right:16px}.tsec h2{font-size:18px;margin:2px 0 14px}
+  .tbig{position:relative;height:290px;margin:4px auto 0;max-width:330px}.tbig::before{content:'';position:absolute;left:50%;top:50%;width:250px;height:250px;transform:translate(-50%,-50%);border-radius:50%;border:1.5px dashed color-mix(in srgb,var(--t1) 55%,transparent);box-shadow:0 0 60px color-mix(in srgb,var(--t2) 35%,transparent) inset}
+  .tcen{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:2px}.tcen b{font-size:20px;font-weight:900;color:var(--t1)}
+  .tor{position:absolute;width:74px;margin-left:-37px;margin-top:-22px;text-align:center;background:#1A1A1C;border:1px solid #2E2E32;border-radius:12px;padding:5px 2px}.tor small{display:block;font-size:10.5px;color:var(--muted);font-weight:700}.tor b{font-size:13.5px;font-weight:900}
+  .tor.o0{left:50%;top:4%}.tor.o1{left:88%;top:27%}.tor.o2{left:88%;top:73%}.tor.o3{left:50%;top:96%}.tor.o4{left:12%;top:73%}.tor.o5{left:12%;top:27%}
+  .tmsg{text-align:center;font-size:16px;font-weight:800;margin:26px 0 10px}
+  .tline{position:relative;height:30px;margin:6px 12px 0}.tl0{position:absolute;left:0;right:0;top:14px;height:4px;border-radius:4px;background:#2A2A2D}.tl0 i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#9A5B2E,#C9962B,#E3B341)}
+  .tline em{position:absolute;top:11px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:#3A3A3D}.tline em.on{background:#E3B341}.tline em .tic{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
+  .tlab{display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted);font-weight:700;margin:2px 4px 14px}
+  .tnext{display:flex;align-items:center;gap:10px;background:#1A1A1C;border:1.5px solid var(--t2);border-radius:14px;padding:10px 14px;margin-bottom:10px}.tnext div{flex:1}.tnext small{display:block;font-size:11.5px;color:var(--muted);font-weight:700}.tnext b{font-size:18px;font-weight:900;color:var(--t1)}.tnext em{font-style:normal;font-size:20px;font-weight:900}
+  .tcond{display:flex;flex-direction:column;gap:6px;padding:10px 2px;border-bottom:1px solid #1F1F22}.tcond>div{display:flex;justify-content:space-between;align-items:baseline}.tcond b{font-size:14.5px}.tcond small{font-size:12.5px;color:var(--muted);font-weight:700}.tcond.ok b{color:#9FE3BE}
+  .cb{display:block;height:6px;border-radius:6px;background:#2A2A2D;overflow:hidden}.cb i{display:block;height:100%;background:linear-gradient(90deg,#A40F16,#E5484D 60%,#E3B341);border-radius:6px}.tcond.ok .cb i{background:#2FAE7C}
+  .tpg .tl{max-height:none}
+  .tgo{display:flex;align-items:center;gap:12px;width:100%;border:1px solid #2E2E32;background:#1A1A1C;border-radius:14px;padding:12px 14px;color:var(--ink);font:inherit;text-align:left}.tgo span{font-size:24px}.tgo div{flex:1}.tgo b{display:block;font-size:15.5px}.tgo small{font-size:12.5px;color:var(--muted)}.tgo em{font-style:normal;color:var(--muted);font-size:18px}
+  .tsrc{margin:12px 0 6px}.tsrc p{font-size:13px;color:#C9C5C0;margin:6px 0;line-height:1.5}
+  /* 👤 내 정보 (2026-11-29 시험용) */
+  .mprof{display:flex;align-items:center;gap:12px;margin:2px 0 6px;padding:14px;border-radius:18px;background:linear-gradient(150deg,#2A2A2D,#141416 60%,#1E1E21);border:1.5px solid rgba(229,72,77,.45)}.mprof .av{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font-size:24px;font-weight:900;color:#fff;overflow:hidden;flex:none}.mprof .av .pimg{width:44px;height:44px}
+  .mprof div{flex:1;min-width:0}.mprof b{display:block;font-size:20px;font-weight:900}.mprof small{color:var(--muted);font-size:13px;font-weight:700}
+  .mtier{display:flex;align-items:center;gap:4px;border:1.5px solid var(--t2);background:#151517;color:var(--t1);border-radius:999px;padding:5px 10px 5px 6px;font:inherit;font-size:13px;font-weight:900;flex:none}
+  .msec{font-size:17px;margin:22px 2px 10px;display:flex;align-items:baseline;gap:6px}.msec small{font-size:12.5px;color:var(--muted);font-weight:700}
+  .lics{display:flex;gap:10px;overflow-x:auto;margin:0 -14px;padding:0 14px 4px;scroll-snap-type:x mandatory;scroll-padding:0 14px;scrollbar-width:none}.lics::-webkit-scrollbar{display:none}
+  .lic{position:relative;flex:0 0 200px;height:122px;scroll-snap-align:start;border:0;border-radius:16px;padding:12px 14px;text-align:left;color:#fff;font:inherit;background:linear-gradient(135deg,var(--c1),var(--c2));box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.25);overflow:hidden;display:flex;flex-direction:column}
+  .lic .lt{font-size:10.5px;font-weight:800;letter-spacing:1px;opacity:.85}.lic i{position:absolute;right:12px;top:12px;font-style:normal;font-size:30px}.lic b{margin-top:auto;font-size:19px;font-weight:900}.lic small{font-size:12px;opacity:.9;font-weight:700}
+  .lic.off{filter:grayscale(.85) brightness(.55)}.lic.off em{position:absolute;right:12px;bottom:10px;font-style:normal;font-size:18px}
+  .mrows{background:#151517;border-radius:16px;overflow:hidden}.mrows button{display:flex;align-items:center;gap:12px;width:100%;border:0;border-bottom:1px solid #222225;background:none;color:var(--ink);font:inherit;padding:14px 16px;text-align:left}.mrows button:last-child{border-bottom:0}
+  .mrows i{font-style:normal;font-size:20px;width:26px;text-align:center}.mrows b{font-size:15.5px;flex:1}.mrows small{font-size:12.5px;color:var(--muted);font-weight:700}.mrows em{font-style:normal;color:var(--muted);font-size:18px}
+  .mch{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.mch a{display:flex;flex-direction:column;align-items:center;gap:6px;background:#151517;border-radius:14px;padding:12px 4px;color:var(--ink);text-decoration:none;font-size:12.5px;font-weight:800}.mch i{font-style:normal;font-size:22px}
+  .tsrow{display:flex;gap:8px;margin-top:12px}.tsrow .tierP{margin-top:0;flex:1;min-width:0}.spill{flex:none;display:flex;align-items:center;gap:6px;border:1.5px solid #E5484D;border-radius:999px;padding:6px 14px 6px 6px;background:#151517;color:#fff;font:inherit;font-size:14px;font-weight:900}.spill i{font-style:normal;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,#E5484D,#A40F16 60%,#C9962B);font-size:15px}
 </style>
 </head>
 <body>
@@ -414,7 +482,7 @@
   <p class="lockt" id="inst" style="margin-top:18px;text-align:center"></p>
 </section>
 <div class="wrap" id="vApp" hidden><button class="big" id="pushB" hidden style="width:100%;max-width:none;margin:0 0 12px">🔔 도장 알림 켜기</button><div id="body"></div><button class="out" id="out">이 기기에서 나가기</button></div>
-<nav class="nav" id="nav" hidden><button data-v="home" class="on"><span>🏠</span>홈</button><button data-v="sched"><span>📅</span>일정</button><button data-v="fame" class="mid"><span class="lc">🏆</span>명예의 전당</button><button data-v="fun"><span>🎵</span>즐기기</button><button data-v="more"><span>☰</span>더보기</button></nav>
+<nav class="nav" id="nav" hidden><button data-v="home" class="on"><span>🏠</span>홈</button><button data-v="sched"><span>📅</span>일정</button><button data-v="fame" class="mid"><span class="lc">🏆</span>명예의 전당</button><button data-v="fun"><span>🎵</span>즐기기</button><button data-v="more"><span>👤</span>내 정보</button></nav>
 <canvas id="fx" hidden></canvas>
 <script src="../notice/config.js"></script>
 <script src="../notice/qr.js"></script>
@@ -429,7 +497,7 @@
   const firstName = n => { n = String(n || '').trim(); return n.length >= 3 ? n.slice(1) : n; };
   const mask = n => { n = String(n || ''); return n.length >= 3 ? n[0] + '○'.repeat(n.length - 2) + n[n.length - 1] : n.length === 2 ? n[0] + '○' : n; }; // 소식 줄: 김○랑
   const md = d => (+d.slice(5, 7)) + '/' + (+d.slice(8));
-  let D = null, SITE = null, planM = '', view = 'home', schedSub = 'event', fameSub = 'best', plan = null, newsI = 0, newsT = null, newsOpen = false;
+  let D = null, SITE = null, planM = '', view = 'home', schedSub = 'event', fameSub = 'best', plan = null, newsI = 0, newsT = null, newsOpen = false, homeTab = 'home';
   // ── 띠 (해랑경희 띠 순서, 사이 띠(줄띠·검은띠)는 유치부만) ──
   const BELTS = ['흰띠', '노란줄띠', '노란띠', '초록줄띠', '초록띠', '초록검은띠', '보라띠', '보라검은띠', '파란띠', '파란검은띠', '주황띠', '주황검은띠', '분홍띠', '밤띠', '빨간띠', '1품', '2품', '3품', '4품', '5품', '6품'];
   const STRIPE = ['노란줄띠', '초록줄띠', '초록검은띠', '보라검은띠', '파란검은띠', '주황검은띠'];
@@ -520,7 +588,7 @@
     const hi = (bg, ic, t, sm) => '<div class="hi"><span class="av" style="background:' + bg + '">' + ic + '</span><div><b>' + t + '</b><small>' + sm + '</small></div></div>';
     const tabs = (L, cur) => '<div class="stab">' + L.map(([k, t]) => '<button data-sub="' + k + '" class="' + (k === cur ? 'on' : '') + '">' + t + '</button>').join('') + '</div>';
     $('body').innerHTML = view === 'home' ? home() : view === 'sched' ? hi('#2E9E4F', '📅', '일정', '도장 행사 · 대회 · 심사 · 수련 계획') + tabs([['event', '🎉 이벤트'], ['plan', '📅 수련 계획']], schedSub) + (schedSub === 'plan' ? planView() : eventView()) : view === 'fame' ? '<div class="ghd">' + hi('var(--gold)', '🏆', '명예의 전당', '해랑경희의 멋진 제자들') + fameStars() + '</div>' + tabs([['best', '🏆 최우수 수련생'], ['sb', '⭐ 선범단']], fameSub) + (fameSub === 'sb' ? sbView() : fame()) : view === 'fun' ? funView() : moreView();
-    document.documentElement.classList.toggle('vfame', view === 'fame');
+    document.documentElement.classList.toggle('vfame', view === 'fame'); document.documentElement.classList.toggle('vhome', view === 'home');
     [...$('nav').children].forEach(b => b.classList.toggle('on', b.dataset.v === view)); $('out').hidden = view !== 'more'; if (view === 'home') newsRun();
   }
   $('nav').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; view = b.dataset.v; scrollTo(0, 0); draw(); };
@@ -548,18 +616,18 @@
     const med = mine.filter(r => ['금', '은', '동'].includes(r.medal)).length, gold = mine.filter(r => r.medal === '금').length, mg = Object.values(a.months || {}).filter(n => n >= MONTH_NEED).length, pum = pumOf(D.belt), bi = BELTS.indexOf(D.belt);
     const L = [];
     const tier = (cat, pre, val, ns, ics, name, how) => ns.forEach((n, i) => L.push({ k: pre + n, ic: ics[Math.min(i, ics.length - 1)], t: name(n, i), on: val >= n, how: how(n), cat, cur: val, tgt: n }));
-    BELTS.forEach((b, i) => { if (/[5-6]품/.test(b) && bi < i) return; if (!D.kinder && STRIPE.includes(b) && bi !== i) return; L.push({ k: 'bt' + i, ic: '🥋', belt: b, t: b, on: bi >= i, how: b + '가 되면 받아요', cat: '띠' }); });
+    BELTS.forEach((b, i) => { if (/^[1-4]품$/.test(b)) return; /* 2026-11-29 사용자: 1~4품은 띠 뱃지 대신 '품 패치'로 (중복 빼기) */ if (/[5-6]품/.test(b) && bi < i) return; if (!D.kinder && STRIPE.includes(b) && bi !== i) return; L.push({ k: 'bt' + i, ic: '🥋', belt: b, t: b, on: bi >= i, how: b + '가 되면 받아요', cat: '띠' }); });
     [[1, '#1C1A19', '검은'], [2, '', '빨간'], [3, '', '파란'], [4, '', '금색']].forEach(([n, , c]) => L.push({ k: 'pum' + n, ic: '🎖️', img: 'patch-' + n + '.png', t: n + '품 ' + c + ' 패치', on: pum >= n, how: n + '품이 되면 받아요', cat: '품 패치' }));
     tier('출석', 'att', a.total || 0, [1, 10, 30, 50, 100, 200, 300, 500], ['🌱', '🔟', '💪', '🏅', '💯', '👑', '🏯', '🐉'], n => n === 1 ? '첫 출석' : '출석 ' + n + '일', n => n === 1 ? '도장에 처음 오면' : '도장에 ' + n + '일 오면');
     const dcv = Object.values(D.dc || {}), pN = dcv.filter(x => x.p).length, mN = dcv.filter(x => x.m).length, perf = Object.keys(D.dc || {}).filter(k => { const x = dayDone(k); return x.a && x.p && x.m; }).length, best = k => { const ks = Object.keys(D.dc || {}).filter(z => (D.dc[z] || {})[k]).sort(); let b = 0, c = 0, prev = ''; ks.forEach(z => { const y = new Date(z + 'T00:00:00Z'); y.setUTCDate(y.getUTCDate() - 1); c = prev === y.toISOString().slice(0, 10) ? c + 1 : 1; b = Math.max(b, c); prev = z; }); return b; };
-    tier('매일 수련', 'dp', pN, [1, 7, 30, 100], ['🏃', '💦', '🏋️', '🦾'], n => n === 1 ? '첫 집 연습' : '집 연습 ' + n + '일', n => '집에서 연습을 ' + n + '일 체크하면');
-    tier('매일 수련', 'dm', mN, [1, 7, 30, 100], ['🙇', '🌷', '🌳', '😇'], n => n === 1 ? '첫 바른 생활' : '바른 생활 ' + n + '일', n => '바른 생활을 ' + n + '일 체크하면');
-    tier('매일 수련', 'dpk', best('p'), [7, 30], ['🔥', '☄️'], n => '연습 ' + n + '일 연속', n => '집 연습을 ' + n + '일 이어서 하면');
-    tier('매일 수련', 'dpf', perf, [1, 10, 30], ['✨', '💎', '🌈'], n => n === 1 ? '완벽한 하루' : '완벽한 하루 ' + n + '번', n => '출석·연습·바른 생활을 한날에 모두 채우면 (' + n + '번)');
+    tier('매일 수련', 'dp', pN, [1, 7, 30, 100], ['🎒', '🧥', '🧳', '🏆'], n => n === 1 ? '첫 가방 정리' : '가방 정리 ' + n + '일', n => '점퍼·가방 정리를 ' + n + '일 체크하면');
+    tier('매일 수련', 'dm', mN, [1, 7, 30, 100], ['🥋', '👕', '🧺', '👑'], n => n === 1 ? '첫 도복 정리' : '도복 정리 ' + n + '일', n => '도복 접어 넣기를 ' + n + '일 체크하면');
+    tier('매일 수련', 'dpk', best('p'), [7, 30], ['🔥', '☄️'], n => '가방 정리 ' + n + '일 연속', n => '점퍼·가방 정리를 ' + n + '일 이어서 하면');
+    tier('매일 수련', 'dpf', perf, [1, 10, 30], ['✨', '💎', '🌈'], n => n === 1 ? '완벽한 하루' : '완벽한 하루 ' + n + '번', n => '출석·가방 정리·도복 정리를 한날에 모두 채우면 (' + n + '번)');
     tier('연속 출석', 'st', a.streak || 0, [4, 8, 12, 24, 52], ['🔥', '⚡', '☄️', '🌋', '🌟'], n => n + '주 연속 출석', n => n + '주 동안 매주 오면');
     tier('월간 도전', 'mg', mg, [1, 3, 6, 12], ['📅', '🗓️', '🎗️', '🏆'], n => '월간 도전 ' + n + '번', n => '한 달에 ' + MONTH_NEED + '일 출석하기를 ' + n + '번 이루면');
     tier('기네스 기록', 'rec', ups, [1, 3, 5, 10, 20], ['📈', '📊', '🚀', '🛰️', '🌠'], n => n === 1 ? '기록 갱신' : '기록 갱신 ' + n + '번', n => '기네스 기록을 ' + n + '번 갱신하면');
-    tier('심사', 'exp', pass, [1, 3, 5, 10], ['🎖️', '🏵️', '🥇', '👑'], n => n === 1 ? '심사 합격' : '심사 합격 ' + n + '번', n => '승급 심사에 ' + n + '번 합격하면');
+    // 2026-11-29 사용자: '심사 합격 n번'은 띠가 오를 때마다 받는 띠 뱃지와 겹쳐서 뺌
     tier('심사', 'eg', good, [1, 5, 10, 30], ['🌟', '✨', '💫', '🌈'], n => n === 1 ? '심사 훌륭해요' : '훌륭해요 ' + n + '개', n => '심사에서 \'훌륭해요\'를 ' + n + '개 받으면');
     tier('미션', 'hw', hwN, [1, 5, 10, 20, 30, 50], ['✅', '✌️', '🎯', '🏹', '🧭', '🦸'], n => n === 1 ? '첫 미션 완료' : '미션 ' + n + '번', n => '미션을 ' + n + '번 하면');
     tier('대회', 'comp', mine.length, [1, 3, 5], ['🥋', '🎽', '🏟️'], n => n === 1 ? '대회 출전' : '대회 ' + n + '번 출전', n => '대회에 ' + n + '번 나가면');
@@ -600,11 +668,84 @@
   }
   function newsRun() { clearInterval(newsT); const L = newsList(), el = document.querySelector('.news span'); if (!el || L.length < 2) return; newsT = setInterval(() => { const x = document.querySelector('.news span'); if (!x) return clearInterval(newsT); newsI = (newsI + 1) % L.length; x.textContent = L[newsI]; x.style.animation = 'none'; void x.offsetWidth; x.style.animation = '';  }, 4500); }
   const isBday = () => D.birth && D.birth === D.today.slice(5);
+
+  // 🏅 랭킹 티어 (2026-11-29 사용자 결정) — 위에서부터 조건을 모두 채운 첫 티어. 포인트·별은 '지금 가진 것'(쓰면 줄어듦), 순위는 상점(스티커) 누적 개수
+  const TIERS = [
+    { k: 'imm', n: '불멸', c1: '#FFD36B', c2: '#A40F16', r: 1, pum: 3, pt: 30000, bd: 70, st: 2000 },
+    { k: 'tra', n: '초월자', c1: '#E7B8FF', c2: '#6B2FB8', r: 2, pum: 2, pt: 20000, bd: 50, st: 1500 },
+    { k: 'dia', n: '다이아몬드', c1: '#B9F3FF', c2: '#1E7FD6', r: 5, pum: 2, pt: 10000, bd: 30, st: 1000 },
+    { k: 'pla', n: '플래티넘', c1: '#D8FFF4', c2: '#2A9D8F', r: 10, pum: 2, bd: 20, st: 800 },
+    { k: 'gol', n: '골드', c1: '#FFF1A8', c2: '#C9962B', r: 20, pum: 1, bd: 10, st: 500 },
+    { k: 'sil', n: '실버', c1: '#F4F4F6', c2: '#8E939C', r: 25, pum: 1, st: 300 },
+    { k: 'bro', n: '브론즈', c1: '#F3C9A2', c2: '#9A5B2E', r: 40, st: 100 },
+    { k: 'beg', n: '초급', c1: '#CFCFD4', c2: '#55555A' }];
+  const myStars = () => { try { return +((JSON.parse(localStorage.getItem('haerang-dojang-v1') || '{}') || {}).stars) || 0; } catch (_) { return 0; } }; // 별은 놀이터(이 기기)에 저장됨
+  function tierMe() {
+    const sk = D.stk || { n: 0, rank: 0, of: 0 }, me = { rank: sk.rank || 0, stk: sk.n || 0, of: sk.of || 0, pum: pumOf(D.belt), pt: +(D.mile || 0), bd: myBadges().length, st: myStars() };
+    const miss = t => { const L = []; if (t.r && !(me.rank && me.rank <= t.r)) L.push(['상점 누적 ' + (t.r === 1 ? '1등' : t.r + '등 안'), me.rank ? '지금 ' + me.rank + '등' : '아직 순위 없음', '상점 순위 ' + (t.r === 1 ? '1등' : t.r + '등 안')]);
+      if (t.pum && me.pum < t.pum) L.push([t.pum + '품 이상', D.belt || '띠 없음', t.pum + '품 되기']); if (t.pt && me.pt < t.pt) L.push(['포인트 ' + t.pt.toLocaleString() + ' 이상', (t.pt - me.pt).toLocaleString() + ' 더', '포인트 ' + (t.pt - me.pt).toLocaleString() + ' 더']);
+      if (t.bd && me.bd < t.bd) L.push(['뱃지 ' + t.bd + '개 이상', (t.bd - me.bd) + '개 더', '뱃지 ' + (t.bd - me.bd) + '개 더']); if (t.st && me.st < t.st) L.push(['별 ' + t.st.toLocaleString() + '개 이상', (t.st - me.st).toLocaleString() + '개 더', '별 ' + (t.st - me.st).toLocaleString() + '개 더']); return L; };
+    const i = TIERS.findIndex(t => t.k === 'beg' || !miss(t).length);
+    return { me, t: TIERS[i], i, next: i > 0 ? TIERS[i - 1] : null, need: i > 0 ? miss(TIERS[i - 1]) : [], miss };
+  }
+  const tierIc = (t, sz) => '<svg class="tic" viewBox="0 0 40 44" width="' + sz + '" height="' + (sz * 1.1) + '"><defs><linearGradient id="tg' + t.k + sz + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + t.c1 + '"/><stop offset="1" stop-color="' + t.c2 + '"/></linearGradient></defs><path d="M20 2 37 9v13c0 10-7.5 17-17 20C10.5 39 3 32 3 22V9z" fill="url(#tg' + t.k + sz + ')" stroke="rgba(255,255,255,.55)" stroke-width="1.5"/><path d="M20 11l2.6 5.6 6 .7-4.5 4.1 1.2 6L20 24.4l-5.3 3 1.2-6-4.5-4.1 6-.7z" fill="rgba(255,255,255,.85)"/></svg>';
+  // 다음 티어까지 얼마나 왔는지 (조건마다 0~1, 평균) — 스타벅스 등급 막대처럼
+  function tierPct(T) {
+    if (!T.next) return 1; const t = T.next, m = T.me, L = [];
+    if (t.r) L.push(m.rank ? Math.min(1, t.r / m.rank) : 0); if (t.pum) L.push(Math.min(1, m.pum / t.pum)); if (t.pt) L.push(Math.min(1, m.pt / t.pt)); if (t.bd) L.push(Math.min(1, m.bd / t.bd)); if (t.st) L.push(Math.min(1, m.st / t.st));
+    return L.length ? L.reduce((a, b) => a + b, 0) / L.length : 0;
+  }
+  function tierCard() { // 홈: 스타벅스 'Gold ▬▬' 알약처럼 한 줄
+    const T = tierMe(), pc = Math.round(tierPct(T) * 100);
+    return '<button class="tierP" id="tierB" style="--t1:' + T.t.c1 + ';--t2:' + T.t.c2 + '">' + tierIc(T.t, 26) + '<b>' + T.t.n + '</b><span class="tpb"><i style="width:' + pc + '%"></i></span><small>' + (T.next ? T.next.n + '까지 ' + pc + '%' : '최고 티어 👑') + '</small><em>›</em></button>';
+  }
+  function tierSheet() { // 누르면 꽉 찬 화면 — 위 탭(나의 티어 · 다음 티어 · 전체 티어 · 기록)을 누르면 그 자리로
+    const T = tierMe(), m = T.me, pc = tierPct(T), nm = firstName(D.name);
+    const ring = [['상점 누적', m.stk + '개'], ['포인트', m.pt.toLocaleString()], ['뱃지', m.bd + '개'], ['가진 별', m.st.toLocaleString()], ['순위', m.rank ? m.rank + '등' : '-'], ['띠', D.belt || '-']];
+    const bar = (v, of) => '<span class="cb"><i style="width:' + Math.round(Math.min(1, of ? v / of : 0) * 100) + '%"></i></span>';
+    let h = '<nav class="ttab">' + [['tA', '나의 티어'], ['tB', '다음 티어'], ['tC', '전체 티어'], ['tD', '기록']].map(([k, t], i) => '<button data-tj="' + k + '" class="' + (i ? '' : 'on') + '">' + t + '</button>').join('') + '</nav>';
+    // 1) 나의 티어 — 가운데 방패 + 둘레에 내 숫자
+    h += '<section class="tsec" id="tA"><div class="tbig" style="--t1:' + T.t.c1 + ';--t2:' + T.t.c2 + '"><div class="tcen">' + tierIc(T.t, 92) + '<b>' + T.t.n + '</b></div>' + ring.map((x, i) => '<div class="tor o' + i + '"><small>' + x[0] + '</small><b>' + esc(x[1]) + '</b></div>').join('') + '</div>' +
+      '<p class="tmsg">' + esc(nm) + '님은 <b style="color:' + T.t.c1 + '">' + T.t.n + '</b> 티어예요</p></section>';
+    // 2) 다음 티어 — 단계 막대 + 조건별 막대
+    const idx = TIERS.length - 1 - T.i, steps = TIERS.slice().reverse();
+    h += '<section class="tsec" id="tB"><h2>다음 티어</h2><div class="tline"><span class="tl0"><i style="width:' + Math.round((idx + pc) / (steps.length - 1) * 100) + '%"></i></span>' + steps.map((t, i) => '<em class="' + (i <= idx ? 'on' : '') + '" style="left:' + (i / (steps.length - 1) * 100) + '%">' + (i === idx ? tierIc(t, 22) : '') + '</em>').join('') + '</div><div class="tlab"><span>초급</span><span>불멸</span></div>';
+    if (T.next) { const t = T.next, C = [];
+      if (t.r) C.push(['상점 누적 ' + (t.r === 1 ? '1등' : t.r + '등 안'), m.rank ? m.rank + '등' : '순위 없음', m.rank && m.rank <= t.r, m.rank ? Math.min(1, t.r / m.rank) : 0]);
+      if (t.pum) C.push([t.pum + '품 이상', D.belt || '-', m.pum >= t.pum, Math.min(1, m.pum / t.pum)]);
+      if (t.pt) C.push(['포인트 ' + t.pt.toLocaleString(), m.pt.toLocaleString(), m.pt >= t.pt, m.pt / t.pt]);
+      if (t.bd) C.push(['뱃지 ' + t.bd + '개', m.bd + '개', m.bd >= t.bd, m.bd / t.bd]);
+      if (t.st) C.push(['별 ' + t.st.toLocaleString() + '개', m.st.toLocaleString() + '개', m.st >= t.st, m.st / t.st]);
+      h += '<div class="tnext" style="--t1:' + t.c1 + ';--t2:' + t.c2 + '">' + tierIc(t, 34) + '<div><small>다음 티어</small><b>' + t.n + '</b></div><em>' + Math.round(pc * 100) + '%</em></div>' +
+        C.map(([n, v, ok, r]) => '<div class="tcond' + (ok ? ' ok' : '') + '"><div><b>' + (ok ? '✓ ' : '') + n + '</b><small>지금 ' + esc(v) + '</small></div><span class="cb"><i style="width:' + Math.round(Math.min(1, r) * 100) + '%"></i></span></div>').join('');
+    } else h += '<p class="tmsg">해랑경희 최고 티어예요 👑</p>';
+    h += '<p class="tnote">포인트와 별은 <b>지금 가진 것</b>으로 정해요. 상점에서 쓰면 티어가 내려갈 수 있어요.</p></section>';
+    // 3) 전체 티어
+    h += '<section class="tsec" id="tC"><h2>전체 티어</h2><div class="tl">' + TIERS.map((t, i) => { const on = i === T.i;
+      const C = t.k === 'beg' ? [['처음 시작하면 모두', 1]] : [[t.r === 1 ? '상점 누적 1등' : '상점 누적 ' + t.r + '등 안', m.rank && m.rank <= t.r], t.pum && [t.pum + '품 이상', m.pum >= t.pum], t.pt && ['포인트 ' + t.pt.toLocaleString(), m.pt >= t.pt], t.bd && ['뱃지 ' + t.bd + '개', m.bd >= t.bd], t.st && ['별 ' + t.st.toLocaleString(), m.st >= t.st]].filter(Boolean);
+      return '<div class="tr' + (on ? ' on' : '') + '">' + tierIc(t, 30) + '<div><b>' + t.n + (on ? ' <em>나</em>' : '') + '</b><small>' + C.map(([c, ok]) => '<i class="' + (i < T.i && !ok ? 'no' : ok ? 'ok' : '') + '">' + (ok && t.k !== 'beg' ? '✓ ' : '') + c + '</i>').join('') + '</small></div></div>'; }).join('') + '</div></section>';
+    // 4) 기록 — 어디서 모으는지 + 바로가기 (포인트 기록은 원래 '나의 포인트' 화면 그대로)
+    h += '<section class="tsec" id="tD"><h2>기록</h2><button class="tgo" id="mileB"><span>💰</span><div><b>포인트 기록</b><small>받은 포인트 · 쓴 포인트 모두 보기</small></div><em>›</em></button>' +
+      '<div class="tsrc"><p>⭐ <b>별</b>은 레크리에이션 놀이에서 모아요 (이 휴대폰에 쌓인 별)</p><p>🏷 <b>상점 누적</b>은 사범님께 포인트로 바꾼 상점(스티커) 개수예요</p><p>🏅 <b>뱃지</b>는 출석·심사·미션·대회로 받아요</p></div></section>';
+    const el = page('🏅 랭킹 티어', h, (e, el) => { const j = e.target.closest('[data-tj]'); if (j) { el.querySelectorAll('[data-tj]').forEach(b => b.classList.toggle('on', b === j)); const t = el.querySelector('#' + j.dataset.tj); el.scrollTo({ top: t.offsetTop - 108, behavior: 'smooth' }); return; } if (e.target.closest('#mileB')) return milePage(); });
+    el.classList.add('tpg');
+  }
   function home() {
     const nm = firstName(D.name), today = D.today, mon = +today.slice(5, 7), a = D.att || {}, av = profAv();
     let h = '';
     // 📣 맨 위 소식 줄 (누르면 펼침) — 2026-11-15 사용자가 보여 준 운동 앱 화면처럼
     const N = newsList(); newsI = Math.min(newsI, Math.max(0, N.length - 1));
+    // 2026-11-29 시험용(네이버 앱 배치): 위 머리줄(도장 이름) + 밑줄 탭 — 탭을 누르면 그 내용만 보임 (같은 것이 두 번 나오지 않게)
+    const HT = [['home', '홈'], ['hw', '미션'], ['badge', '뱃지'], ['rep', '리포트']];
+    h += '<header class="nh"><img src="../img/lion-white.png" alt=""><b>해랑경희</b></header>' +
+      '<nav class="ntab">' + HT.map(([k, t]) => '<button data-ht="' + k + '" class="' + (k === homeTab ? 'on' : '') + '">' + t + '</button>').join('') + '</nav>';
+    const hw = (D.hw || []).filter(x => (x.kids || []).includes(D.name)), hwDone = hw.filter(x => (x.chk || []).some(c => c.kid === D.name && (x.mode !== 'daily' || c.day === today))).length;
+    if (homeTab === 'hw') return h + '<section class="card" id="hwCard"><h2>✅ 미션<small>' + hwDone + ' / ' + hw.length + ' 했어요</small></h2>' + (hw.length ? hw.map(hwRow).join('') : '<p class="sub">지금 미션이 없어요</p>') + '</section>';
+    if (homeTab === 'rep') return h + reportCard();
+    if (homeTab === 'badge') {
+      const GOT = D.prof.got || {}, B = myBadges().map((b, i) => ({ b, i, d: GOT[b.k] || '' })).sort((x, y) => (y.d > x.d) - (y.d < x.d) || y.i - x.i).map(x => x.b), show = B.slice(0, 8);
+      return h + '<section class="card nbdg"><h2 class="lnk" id="badgeB">나의 뱃지<small>' + B.length + ' / ' + badges().length + ' · 전체 보기 ›</small></h2><div class="b4">' + Array.from({ length: Math.max(4, Math.ceil(show.length / 4) * 4) }, (_, i) => show[i] ? '<button data-bd="' + show[i].k + '"><span class="ic">' + bIc(show[i]) + '</span>' + esc(show[i].t) + '</button>' : '<button id="badgeB2"><span class="ic lk">🔒</span>도전해요</button>').join('') + '</div></section>';
+    }
     h += '<div class="news" id="newsB"><i>🔔</i><span>' + esc(N[newsI] || ('안녕, ' + nm + '! 오늘도 기합 크게!')) + '</span><b>' + (N.length > 1 ? '⌄' : '') + '</b></div>' +
       (newsOpen && N.length > 1 ? '<div class="newsL">' + N.map(x => '<div>' + esc(x) + '</div>').join('') + '</div>' : '');
     // 📩 봉투 (2026-11-15): 부모님께는 봉투, 제자에게는 '준비가 되었어요! 가족과 상담해 보세요!' — 답장 안 했거나 답장 3일 안
@@ -619,11 +760,13 @@
       '<div class="pb"><b style="width:' + (bp && bp.total ? Math.round(bp.at / bp.total * 100) : bp && bp.done ? 100 : 0) + '%"></b></div>' +
       '<div class="mb"><div class="mbl"><span class="lg">HAERANG KYUNGHEE</span><div class="pins">' + [0, 1, 2].map(i => pins[i] ? '<button class="has" data-pin="' + i + '">' + bIc(pins[i]) + '</button>' : '<button data-pin="' + i + '">＋</button>').join('') + '</div></div>' +
       (window.qrSvg && D.qr ? '<button class="qrm" id="qrB" aria-label="포인트 QR 크게 보기">' + qrSvg(D.qr, 84) + '</button>' : '') + '</div></section>';
+    h += '<div class="tsrow">' + tierCard() + '<button class="spill" id="storeB"><i>🛍</i>스토어</button></div>'; // 🏅 랭킹 티어 + 🛍 스토어 바로가기 (2026-11-29, 스타벅스 'Gold · Coupon' 줄처럼)
     // 💰 나의 포인트
-    h += '<button class="mpill" id="mileB"><i>P</i>나의 포인트<b>' + (+(D.mile || 0)).toLocaleString() + '</b>›</button>';
-    // 미션 · 심사 준비 / 나의 목표
-    const hw = (D.hw || []).filter(x => (x.kids || []).includes(D.name)), hwDone = hw.filter(x => (x.chk || []).some(c => c.kid === D.name && (x.mode !== 'daily' || c.day === today))).length;
-    h += '<div class="r2b"><button id="hwB"><i>★</i>나의 미션 ' + hwDone + '/' + hw.length + '<em>›</em></button><button id="prepB"><i>📝</i>심사 준비<em>›</em></button></div>';
+    // 2026-11-29 시험용(네이버 앱 배치): 옆으로 넘기는 작은 카드 줄
+    const qSt = streakOf('a'), pr = D.prep, dd = pr && pr.date && !pr.closed ? Math.round((new Date(pr.date + 'T00:00:00Z') - new Date(today + 'T00:00:00Z')) / 864e5) : null;
+    h += '<div class="qcards"><button class="qc qp" id="mileB"><small>나의 포인트</small><b>' + (+(D.mile || 0)).toLocaleString() + '<em>P</em></b><span>쓰러 가기 ›</span></button>' +
+      '<div class="qc"><small>연속 출석</small><b>' + qSt + '<em>일</em></b><span>' + (qSt >= 3 ? '🔥 이어 가요' : '오늘도 와요') + '</span></div>' +
+      '<button class="qc" id="prepB"><small>심사 준비</small><b>' + (dd != null && dd >= 0 ? (dd ? 'D-' + dd : 'D-DAY') : '📝') + '</b><span>' + (dd != null && dd >= 0 ? md(pr.date) + ' 심사 ›' : '영어·준비 보기 ›') + '</span></button></div>';
     h += '<button class="goalr" id="goalB"><span>나의 목표</span><b' + (D.prof.mygoal ? '' : ' class="no"') + '>' + esc(D.prof.mygoal || '나의 목표 미입력') + '</b><i>✎</i></button>';
     // 🔄 이번 달 수련 로그 (출석 · 미션 · 기네스)
     h += monthLog();
@@ -631,16 +774,6 @@
     (D.envs || []).filter(x => !envRead().includes(x.id)).forEach(x => {
       h += '<button class="kenvC" data-env="' + x.id + '"><span>📩</span><b>도장에서 봉투가 왔어요!</b><small>눌러서 열어 봐요 ›</small></button>';
     });
-    // 🎵 해랑경희 노래 (2026-11-16 사용자)
-    // 🏅 나의 뱃지 (4칸, 누르면 뱃지 화면)
-    // 2026-11-16 사용자: 최근에 받은 것 순서로 (받은 날 → 같으면 뒤쪽(더 높은 단계) 먼저). 대표 뱃지를 앞에 두던 것(같은 뱃지가 두 번 보이던 것)도 없앰
-    const GOT = D.prof.got || {}, B = myBadges().map((b, i) => ({ b, i, d: GOT[b.k] || '' })).sort((x, y) => (y.d > x.d) - (y.d < x.d) || y.i - x.i).map(x => x.b), show = B.slice(0, 4);
-    h += '<section class="card"><h2 class="lnk" id="badgeB">나의 뱃지<small>' + B.length + ' / ' + badges().length + ' ›</small></h2><div class="b4">' + [0, 1, 2, 3].map(i => show[i] ? '<button data-bd="' + show[i].k + '"><span class="ic">' + bIc(show[i]) + '</span>' + esc(show[i].t) + '</button>' : '<button id="badgeB2"><span class="ic lk">🔒</span>도전해요</button>').join('') + '</div></section>';
-    // 📊 나의 리포트 — 2026-11-16 사용자: 심사 칸을 없애고 리포트로. 심사 결과 + 기네스 측정 기록(달마다 세부는 빼고 가장 좋은 기록만)
-    h += reportCard();
-    // 미션 (학부모와 같이 해요 / 제자 혼자 해요 / 선범단)
-    const td = today;
-    h += '<section class="card" id="hwCard"><h2 class="lnk" id="hwAll">✅ 미션<small>' + (hw.length > 2 ? '모두 ' + hw.length + '개 ›' : '보기 ›') + '</small></h2>' + (hw.length ? hw.slice(0, 2).map(hwRow).join('') : '<p class="sub">지금 미션이 없어요</p>') + '</section>'; // 2026-11-16: 홈엔 두 개만, 누르면 새 창
     return h;
   }
   // 🎵 해랑경희 노래 (2026-11-16 사용자 영상): 누르면 노래 + 가사가 소리에 맞춰 한 줄씩. 화면을 다시 그려도 노래는 이어짐(audio는 화면 밖)
@@ -670,8 +803,8 @@
   function songCard() { setTimeout(songTick, 0); return '<section class="card song"><h2>🎵 해랑경희 노래<small>42초</small></h2><div class="sgw"><button id="songP" class="sgp" aria-label="노래 듣기">▶</button><div class="sgl" id="songL"></div></div><div class="sgsk" id="songSk"><div class="pb"><b id="songBar" style="width:0"></b></div></div><button class="sgall" id="songAll">가사 모두 보기 ›</button></section>'; }
   function songLyrics() { const a = songA, i = a ? songIdx(a.currentTime + SONG_LEAD) : -1; sheet('<h3>🎵 해랑경희 노래</h3><div class="sgly">' + SONG.map((x, k) => (k === 8 ? '<br>' : '') + '<div' + (k === i && a && !a.paused ? ' class="on"' : '') + '>' + esc(x[1]) + '</div>').join('') + '</div><button class="big" data-x style="width:100%;max-width:none">닫기</button>'); }
   // 수련 로그 — 매일 하는 것 3개 (2026-11-15 사용자: 매달 말고 매일): 도장 출석(태블릿·출석부 저절로) · 집에서 연습 · 바른 생활(제자가 직접 체크)
-  const DLG = [['a', '도장 출석', '#E5484D', '🥋'], ['p', '집에서 연습', '#4C8DF6', '🏃'], ['m', '바른 생활', '#E3B341', '🙇']];
-  const DHOW = { p: '품새·발차기·스트레칭 중 하나라도 10분 했으면 체크해요', m: '부모님께 인사하기·정리정돈처럼 오늘의 예절을 지켰으면 체크해요' };
+  const DLG = [['a', '도장 출석', '#E5484D', '🥋'], ['p', '점퍼·가방 정리', '#4C8DF6', '🎒'], ['m', '도복 접어 넣기', '#E3B341', '🥋']]; // 2026-11-29 사용자: 수련 로그 두 칸을 인성교육 활동지 1·2번으로 (점퍼와 가방을 가지런히 · 옷 갈아입고 도복 접어 태권도 가방에) — 기록 칸(p·m)은 그대로
+  const DHOW = { p: '점퍼와 가방을 정리해 가지런히 놔뒀으면 체크해요', m: '옷 갈아입고 도복을 접어 태권도 가방에 넣었으면 체크해요' }; // 2026-11-29 인성교육 활동지 1·2번
   const ymdOf = (ym, d) => ym + '-' + String(d).padStart(2, '0');
   function dayDone(k) { const dl = new Set((D.att || {}).dl || []), dc = D.dc || {}; return { a: dl.has(k), p: !!(dc[k] || {}).p, m: !!(dc[k] || {}).m }; }
   function logOf(ym) {
@@ -685,13 +818,13 @@
   function monthLog() {
     const L = logOf(D.today.slice(0, 7)), ymd = L.ym.replace('-', '.'), td = dayDone(D.today);
     const ring = (r, p, c) => { const C = 2 * Math.PI * r; return '<circle r="' + r + '" cx="60" cy="60" fill="none" stroke="#2A2A2D" stroke-width="9"/><circle r="' + r + '" cx="60" cy="60" fill="none" stroke="' + c + '" stroke-width="9" stroke-linecap="round" stroke-dasharray="' + (C * p / 100).toFixed(1) + ' ' + C.toFixed(1) + '" transform="rotate(-90 60 60)"/>'; };
-    const sub = { a: L.n.a + '일' + (L.exp ? ' / ' + L.exp + '일' : ''), p: L.n.p + '일 했어요', m: L.n.m + '일 지켰어요' };
+    const sub = { a: L.n.a + '일' + (L.exp ? ' / ' + L.exp + '일' : ''), p: L.n.p + '일 정리했어요', m: L.n.m + '일 정리했어요' };
     return '<section class="card log"><h2>나의 ' + L.mon + '월 수련 로그<button class="dr" id="logCal">' + ymd + '.01 ~ ' + ymd + '.' + L.last + ' ›</button></h2><div class="lg2"><button class="rg" id="logCal2" aria-label="달력"><svg viewBox="0 0 120 120">' + ring(52, L.pct.a, DLG[0][2]) + ring(40, L.pct.p, DLG[1][2]) + ring(28, L.pct.m, DLG[2][2]) + '</svg><img src="../img/lion-white.png" alt=""></button>' +
       '<div class="ri">' + DLG.map(([k, n, c]) => '<button data-logc><b><i style="border-color:' + c + '">' + (td[k] ? '✓' : '') + '</i>' + n + ' ›</b><span class="ss' + (L.pct[k] >= 100 ? ' on' : '') + '">★ SUCCESS ★</span><em>' + L.pct[k] + '%</em><small>' + sub[k] + '</small></button>').join('') + '</div></div>' +
       '<div class="dck"><small>오늘 ' + md(D.today) + ' · 내가 체크해요</small>' + DLG.slice(1).map(([k, n, c, ic]) => '<button data-dc="' + k + '" class="' + (td[k] ? 'on' : '') + '" style="--c:' + c + '"><i>' + (td[k] ? '✓' : ic) + '</i><b>' + n + '</b><small>' + (td[k] ? '오늘 했어요! 🔥 ' + streakOf(k) + '일 연속' : DHOW[k]) + '</small></button>').join('') +
       '<div class="dca' + (td.a ? ' on' : '') + '"><i>' + (td.a ? '✓' : '🥋') + '</i>' + (td.a ? '오늘 도장에 왔어요!' : '도장 출석은 사범님이 출석부에 체크하면 저절로 돼요') + '</div></div></section>';
   }
-  function logCal(ym) { // 달력 — 날마다 동그라미 3개 (출석 · 연습 · 바른 생활), 어제까지는 지난날도 체크 가능
+  function logCal(ym) { // 달력 — 날마다 동그라미 3개 (출석 · 점퍼·가방 정리 · 도복 접어 넣기), 어제까지는 지난날도 체크 가능
     ym = ym || D.today.slice(0, 7);
     const dl0 = ((D.att || {}).dl || [])[0], dc0 = Object.keys(D.dc || {}).sort()[0], first0 = [dl0, dc0].filter(Boolean).sort()[0], minYm = first0 ? first0.slice(0, 7) : ym, t = D.today;
     const box = () => { const L = logOf(ym), yr = +ym.slice(0, 4), first = new Date(Date.UTC(yr, L.mon - 1, 1)).getUTCDay(), closed = closedSet(ym), days = ((D.att || {}).days || []).length ? D.att.days : ['월', '화', '수', '목', '금'];
@@ -702,7 +835,7 @@
       return '<div class="cal"><div class="ch"><button data-cm="-1"' + (ym <= minYm ? ' disabled' : '') + '>‹</button><b>' + yr + '년 ' + L.mon + '월</b><button data-cm="1"' + (ym >= t.slice(0, 7) ? ' disabled' : '') + '>›</button></div>' +
         '<div class="cw">' + WD.map(x => '<i>' + x + '</i>').join('') + '</div><div class="cg">' + g + '</div>' +
         '<div class="lgd">' + DLG.map(([, n, c]) => '<span><i style="border-color:' + c + '"></i>' + n + '</span>').join('') + '<span><i style="border-color:#38383C"></i>아직</span></div>' +
-        '<div class="csum">' + L.mon + '월 · 출석 <b>' + L.n.a + '일</b> · 연습 <b>' + L.n.p + '일</b> · 바른 생활 <b>' + L.n.m + '일</b></div><p class="cnote">※ 휴관일·쉬는 요일은 출석 동그라미가 없어요 · 세 개 다 채운 날은 ✨</p></div>'; };
+        '<div class="csum">' + L.mon + '월 · 출석 <b>' + L.n.a + '일</b> · 점퍼·가방 <b>' + L.n.p + '일</b> · 도복 <b>' + L.n.m + '일</b></div><p class="cnote">※ 휴관일·쉬는 요일은 출석 동그라미가 없어요 · 세 개 다 채운 날은 ✨</p></div>'; };
     const el = sheet(box(), e => { const b = e.target.closest('[data-cm]'); if (!b || b.disabled) return; const d = new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5, 7) - 1 + (+b.dataset.cm), 1)); ym = d.toISOString().slice(0, 7); el.querySelector('.box').innerHTML = box(); });
     el.classList.add('dk');
   }
@@ -974,7 +1107,7 @@ const prevYm = () => { const d = new Date(Date.UTC(+D.today.slice(0, 4), +D.toda
     if (!recTop || Date.now() - recAt > 60000) setTimeout(recLoad, 0);
     // 2026-11-19 사용자: 이 카드는 '지난달 명예의 전당' (이번 달 순위는 레크리에이션 안 명예의 전당)
   return '<section class="card rec"><h2>🎮 레크리에이션<small>지난달 명예의 전당</small></h2>' +
-      '<a class="playc" href="play.html?b=' + encodeURIComponent(D.belt || '') + '"><span class="pi">🎮</span><div><b>레크리에이션 하러 가기</b><small>도장을 걸어 다니며 품새 · 격파 · 줄넘기 · 쉬는 시간 놀이 · 탈의실 꾸미기</small></div><i>›</i></a>' +
+      '<a class="playc" href="play.html?b=' + encodeURIComponent(D.belt || '') + '&g=' + encodeURIComponent(D.gender || '') + '"><span class="pi">🎮</span><div><b>레크리에이션 하러 가기</b><small>도장을 걸어 다니며 품새 · 격파 · 줄넘기 · 쉬는 시간 놀이 · 탈의실 꾸미기</small></div><i>›</i></a>' +
       '<div class="rkh">🏆 ' + (+prevYm().slice(5)) + '월 명예의 전당 <small>(지난달)</small></div><div class="rkg" id="recRk">' + recRanks() + '</div></section>';
   }
   function recRanks() {
@@ -1030,12 +1163,19 @@ const prevYm = () => { const d = new Date(Date.UTC(+D.today.slice(0, 4), +D.toda
       '<div class="bln">' + BELTS.filter(b => D.kinder || !STRIPE.includes(b)).slice(0, BELTS.indexOf('4품') + 1).map(b => '<span class="' + (b === D.belt ? 'me' : BELTS.indexOf(b) < BELTS.indexOf(D.belt) ? 'dn' : '') + '">' + beltDot(b) + esc(b) + '</span>').join('') + '</div>';
   }
   // ── ☰ 더보기: 선범단 · 뱃지 · 포인트 · 꾸미기 · 목표 · QR · 칼럼 · 바로가기 ──
-  function moreView() {
-    const av = profAv(), M = [['env', '📩', '받은 봉투'], ['qr', '▦', '포인트 QR'], ['badge', '🏅', '뱃지'], ['deco', '✏️', '꾸미기']]; // 2026-11-16 사용자: 4개만 (선범단은 명예의 전당, 포인트·목표·수련 달력은 홈에 있음)
-    let h = '<div class="hi"><span class="av" style="background:' + esc(av.bg) + ';overflow:hidden">' + avHtml(av.e) + '</span><div><b>' + esc(D.name) + '</b><small>' + esc(D.belt || '') + (D.sb ? ' · ⭐ 선범단' : '') + '</small></div></div>';
-    h += '<div class="mgr">' + M.map(([k, ic, t]) => '<button data-act="' + k + '"><i>' + ic + '</i>' + t + '</button>').join('') + '</div>';
-    const LK = ((SITE || {}).links || []).filter(x => /insta|blog|youtube/.test(x.icon));
-    h += '<div class="lkt"><a href="/" target="_blank" rel="noopener">해랑경희 홈페이지</a>' + LK.map(x => '<a href="' + esc(x.url) + '" target="_blank" rel="noopener">' + esc(x.short || x.name) + '</a>').join('') + '</div>';
+  function moreView() { // 2026-11-29 시험용: '내 정보' — 프로필 · 나의 자격증(옆으로 넘기기) · 메뉴 · 도장 채널 (홈에 있는 뱃지·꾸미기·QR은 겹쳐서 뺌)
+    const av = profAv(), T = tierMe(), unread = (D.envs || []).filter(x => !envRead().includes(x.id)).length;
+    let h = '<section class="mprof"><span class="av" style="background:' + esc(av.bg) + '">' + avHtml(av.e) + '</span><div><b>' + esc(D.name) + '</b><small>' + esc(D.belt || '') + (D.sb ? ' · ⭐ 선범단' : '') + '</small></div><button class="mtier" data-act="tier" style="--t1:' + T.t.c1 + ';--t2:' + T.t.c2 + '">' + tierIc(T.t, 18) + T.t.n + '</button></section>';
+    // 🎫 나의 자격증 — 지금은 선범단만, 나머지는 곧 (권한과 연결 예정)
+    const LIC = [{ k: 'sb', n: '선범단', s: '해랑경희 선범단원', on: !!D.sb, c1: '#E3B341', c2: '#A40F16', ic: '⭐' },
+      { k: 'jr', n: '줄넘기 급수', s: '곧 시험이 열려요', c1: '#4C8DF6', c2: '#1B3D8F', ic: '🪢' }, { k: 'bk', n: '격파 급수', s: '곧 시험이 열려요', c1: '#F08A24', c2: '#7A3A0A', ic: '💥' },
+      { k: 'ps', n: '품새 급수', s: '곧 시험이 열려요', c1: '#2E9E4F', c2: '#0F4A24', ic: '🥋' }, { k: 'en', n: '태권도 영어', s: '곧 시험이 열려요', c1: '#7B4FB8', c2: '#35195E', ic: '🔤' }];
+    h += '<h2 class="msec">나의 자격증<small>' + LIC.filter(x => x.on).length + '개</small></h2><div class="lics">' + LIC.map(x => '<button class="lic' + (x.on ? '' : ' off') + '" ' + (x.k === 'sb' && x.on ? 'data-act="sb"' : 'data-lic="' + x.k + '"') + ' style="--c1:' + x.c1 + ';--c2:' + x.c2 + '"><span class="lt">해랑경희 자격증</span><i>' + x.ic + '</i><b>' + x.n + '</b><small>' + (x.on ? x.s : x.k === 'sb' ? '선범단이 되면 받아요' : x.s) + '</small>' + (x.on ? '' : '<em>🔒</em>') + '</button>').join('') + '</div>';
+    // 메뉴 — 다른 곳에 없는 것만
+    const ROW = [['env', '📩', '받은 봉투', unread ? '새 봉투 ' + unread + '개' : ''],]; // 랭킹 티어는 위 프로필 옆 티어 표시를 누르면 열려요 (겹쳐서 줄은 뺌)
+    h += '<h2 class="msec">메뉴</h2><div class="mrows">' + ROW.map(([k, ic, t, sm]) => '<button data-act="' + k + '"><i>' + ic + '</i><b>' + t + '</b><small>' + esc(sm) + '</small><em>›</em></button>').join('') + '</div>';
+    const LK = ((SITE || {}).links || []).filter(x => /insta|blog|youtube/.test(x.icon)), CI = { insta: '📸', blog: '📝', youtube: '▶️' };
+    h += '<h2 class="msec">해랑경희 채널</h2><div class="mch"><a href="/" target="_blank" rel="noopener"><i>🏠</i>홈페이지</a>' + LK.map(x => '<a href="' + esc(x.url) + '" target="_blank" rel="noopener"><i>' + (CI[(x.icon.match(/insta|blog|youtube/) || [''])[0]] || '🔗') + '</i>' + esc(x.short || x.name) + '</a>').join('') + '</div>';
     return h;
   }
   // ── ⭐ 선범단: 내 카드(본인만) · 도장 모으기(모두 봄) · 명단 ──
@@ -1187,6 +1327,7 @@ const prevYm = () => { const d = new Date(Date.UTC(+D.today.slice(0, 4), +D.toda
     const sub = e.target.closest('[data-sub]'); if (sub) { if (view === 'sched') schedSub = sub.dataset.sub; else fameSub = sub.dataset.sub; return draw(); }
     if (e.target.closest('#pEdit')) return profSheet();
     if (e.target.closest('#qrB')) return qrSheet();
+    if (e.target.closest('[data-ht]')) { homeTab = e.target.closest('[data-ht]').dataset.ht; scrollTo(0, 0); return draw(); }
     if (e.target.closest('#newsB')) { newsOpen = !newsOpen; return draw(); }
     if (e.target.closest('#logCal,#logCal2,[data-logc]')) return logCal();
     const dcb = e.target.closest('[data-dc]'); if (dcb) { const k = dcb.dataset.dc, day = D.today, on = !dayDone(day)[k]; D.dc = D.dc || {}; const x = Object.assign({}, D.dc[day] || {}); if (on) x[k] = 1; else delete x[k]; D.dc[day] = x; draw(); if (on) { fx(1200); newBadgeCheck(); }
@@ -1197,10 +1338,13 @@ const prevYm = () => { const d = new Date(Date.UTC(+D.today.slice(0, 4), +D.toda
     const bi = e.target.closest('[data-bi]'); if (bi && !bi.disabled) { bestI += +bi.dataset.bi; $('bestC').innerHTML = bestCard(); return; }
     const ac = e.target.closest('[data-act]'); if (ac) { const k = ac.dataset.act;
       if (k === 'sb') { view = 'fame'; fameSub = 'sb'; scrollTo(0, 0); return draw(); } if (k === 'badge') return badgePage(); if (k === 'mile') return milePage(); if (k === 'qr') return qrSheet(); if (k === 'deco') return profSheet();
-      if (k === 'goal') return textSheet('🎯 내 목표', 'mygoal', 100, '예: 이번 달 돌려차기 높이 차기!'); if (k === 'cal') return logCal(); if (k === 'all') return allBadgeSheet(); if (k === 'env') return envList(); }
+      if (k === 'goal') return textSheet('🎯 내 목표', 'mygoal', 100, '예: 이번 달 돌려차기 높이 차기!'); if (k === 'cal') return logCal(); if (k === 'all') return allBadgeSheet(); if (k === 'env') return envList(); if (k === 'tier') return tierSheet(); if (k === 'shop') return shopGate(() => shopPage(() => draw())); }
+    if (e.target.closest('[data-lic]')) return sheet('<h3>🎫 자격증은 준비 중이에요</h3><p class="sub" style="font-size:15px;line-height:1.7">급수 시험이 열리면 여기에 자격증이 생겨요. 자격증을 따면 할 수 있는 일이 늘어나요!</p><button class="big" data-x style="width:100%">닫기</button>');
     if (e.target.closest('#songP')) { const au = songAu(); if (au.paused) au.play().catch(() => alert('노래를 틀지 못했어요. 무음 모드를 끄고 다시 눌러 주세요')); else au.pause(); return; }
     if (e.target.closest('#songAll')) return songLyrics();
     const rkm = e.target.closest('[data-rkm]'); if (rkm) return recMore(rkm.dataset.rkm);
+    if (e.target.closest('#tierB')) return tierSheet();
+    if (e.target.closest('#storeB')) return shopGate(() => shopPage(() => draw()));
     if (e.target.closest('#mileB')) return milePage();
     if (e.target.closest('#badgeB,#badgeB2')) return badgePage();
     const bd = e.target.closest('[data-bd]'); if (bd) return badgeOne(bd.dataset.bd);
