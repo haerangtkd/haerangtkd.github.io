@@ -238,6 +238,7 @@ async function route(path, req, env) {
         comps: (km.comps || []).filter(c => c.date >= String(Number(today.slice(0, 4)) - 1) + today.slice(4, 7)).slice(-30),
         // 제자 모드 홈 (2026-11-14, 의견 정리 4·5번)
         mile: t.ok && t.mile != null ? t.mile : null, // 💰 마일리지 (상점 1개 = 100원, 2026-11-15)
+        stk: t.ok && t.stk ? t.stk : null, // 🏅 랭킹 티어 (2026-11-29): 상점 누적 개수 · 순위
         kids: viaP || null, kinder: !!(t.ok && t.kinder), goal: t.ok ? t.goal || '' : '', exams: t.ok ? t.exams || [] : [], prep: t.ok ? t.prep : null, sun: t.ok ? t.sun || [] : [],
         prof: (await kvj(env, 'kprof:' + name)) || {}, qr: await kidQr(env, name), dc: (await kvj(env, 'kday:' + name)) || {}, // 매일 체크 (집에서 연습 p · 바른 생활 m, 2026-11-15)
         sbCard: t.ok && t.sb ? await sbCard(env, name) : null,
