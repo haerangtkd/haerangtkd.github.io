@@ -120,7 +120,7 @@
   .kyTop .hp span{display:block;height:100%;transition:width .15s;} .kyTop .me span{background:#3d7cf0;} .kyTop .op span{background:#e0342a;margin-left:auto;}
   .kyTop .kySc{font-size:16px;flex:1;} .kyTop .kySc b{font-size:28px;color:#7fb3ff;} .kyTop .kyLvN{color:#9aa6c2;font-size:13px;}
   .kyTop .op{text-align:right;} .kyTop .tm{background:#26304a;border-radius:10px;padding:3px 9px;font-size:16px;min-width:34px;text-align:center;}
-  .kyCv{width:100%;height:230px;border-radius:14px;display:block;background:#1d2540;touch-action:none;flex:none;}
+  .kyCv{width:100%;height:250px;border-radius:14px;display:block;background:#1d2540;touch-action:none;flex:none;}
   .kyRow{display:flex;gap:8px;} .kyRow button{flex:1;border:none;border-radius:14px;font:inherit;font-size:17px;padding:14px 0;color:#fff;touch-action:none;user-select:none;-webkit-user-select:none;}
   .kyRow .mv{background:#1f2840;color:#c3cbe0;} .kyRow .bl{background:#2fa65a;box-shadow:0 4px 0 #1f7a40;} .kyRow .at{background:#3d7cf0;box-shadow:0 4px 0 #2756b0;}
   .kyRow button small{display:block;font-size:12px;opacity:.85;}
@@ -2776,25 +2776,124 @@ function gameWhack(body){
 
 /* 🤜 겨루기 (2026-11-28 사용자: 오락실 농구처럼 점수제) — 30초 동안 컴퓨터를 맞힌 점수 · 발차기 2점 · 돌려차기 3점
    30점 넘기면 +15초, 70점 넘기면 +15초 · 상대에게 맞으면 점수는 그대로, 잠깐 휘청거려 시간을 잃음 · 난이도는 상대 실력 */
+/* 🥋 겨루기 입체 화면 (2026-11-30 사용자: 화면만 입체로, 점수 방식은 그대로) — 경기 계산(step)은 그대로 두고 그리기만 바꿈 */
+function kyo3d(cv, W, H){
+  const K = 1.7 / 108; /* 예전 화면 108칸 = 선수 키 1.7 */
+  const rdr = new THREE.WebGLRenderer({canvas:cv, antialias:true});
+  rdr.setPixelRatio(Math.min(2, devicePixelRatio || 1)); rdr.setSize(W, H, false);
+  const sc = new THREE.Scene(); sc.background = new THREE.Color(0x0b1020); sc.fog = new THREE.Fog(0x0b1020, 9, 19);
+  const cam = new THREE.PerspectiveCamera(34, W / H, .1, 40);
+  sc.add(new THREE.HemisphereLight(0xffffff, 0x2a3350, .78));
+  const sun = new THREE.DirectionalLight(0xffffff, .85); sun.position.set(1.5, 6, 5); sc.add(sun);
+  const rim = new THREE.DirectionalLight(0x9fc0ff, .35); rim.position.set(-3, 3, -4); sc.add(rim);
+  const L = c => new THREE.MeshLambertMaterial({color:c});
+  const flat = (geo, m, y) => { const o = new THREE.Mesh(geo, m); o.rotation.x = -Math.PI / 2; o.position.y = y; sc.add(o); return o; };
+  flat(new THREE.PlaneGeometry(40, 16), L(0xa8322b), 0);                                   /* 바깥 빨간 매트 */
+  const oct = flat(new THREE.CircleGeometry(3.7, 8), L(0x2c5fc0), .004); oct.rotation.z = Math.PI / 8; /* 팔각 경기장 */
+  const ring = flat(new THREE.RingGeometry(3.62, 3.7, 8), new THREE.MeshBasicMaterial({color:0xffffff}), .008); ring.rotation.z = Math.PI / 8;
+  const wall = new THREE.Mesh(new THREE.PlaneGeometry(40, 7), L(0x121a30)); wall.position.set(0, 3.5, -5.6); sc.add(wall);
+  { const c = document.createElement('canvas'); c.width = 1024; c.height = 128; const g = c.getContext('2d');
+    g.fillStyle = '#A40F16'; g.fillRect(0, 0, 1024, 128); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '64px ' + FONT;
+    g.fillText('해랑경희 태권도장', 512, 68);
+    const tx = new THREE.CanvasTexture(c); const b = new THREE.Mesh(new THREE.PlaneGeometry(6.4, .8), new THREE.MeshBasicMaterial({map:tx})); b.position.set(0, 2.72, -5.55); sc.add(b);
+    const lo = new THREE.Mesh(new THREE.PlaneGeometry(40, .9), L(0x1c2644)); lo.position.set(0, .45, -5.5); sc.add(lo); }
+  const shadowM = new THREE.MeshBasicMaterial({color:0x000000, transparent:true, opacity:.28, depthWrite:false});
+
+  function mk(col, gear){
+    const white = L(0xf4f4f4), skin = L(0xf1c9a0), cm = L(col), gm = L(gear), bk = L(0x1a1a1a), mats = [white, skin, cm, gm, bk];
+    const root = new THREE.Group(), hips = new THREE.Group(), torso = new THREE.Group(), head = new THREE.Group(); root.add(hips); hips.add(torso);
+    const box = (w, h, d, m, x, y, z, p) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); p.add(o); return o; };
+    const cyl = (r, l, m, p) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(r, r * .82, l, 10), m); o.position.y = -l / 2; p.add(o); return o; };
+    const sph = (r, m, x, y, z, p) => { const o = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 10), m); o.position.set(x, y, z); p.add(o); return o; };
+    box(.3, .15, .19, white, 0, -.05, 0, hips);
+    box(.33, .52, .19, white, 0, .28, 0, torso); box(.39, .37, .25, cm, 0, .33, 0, torso); box(.35, .05, .21, bk, 0, .03, 0, torso);
+    box(.1, .1, .02, L(0xffffff), 0, .36, .13, torso); /* 호구 가운데 표시 */
+    head.position.y = .68; torso.add(head); sph(.115, skin, 0, 0, .014, head); sph(.132, gm, 0, .018, -.022, head).scale.set(1, 1, .95); cyl(.045, .1, skin, head).position.y = -.14;
+    const arm = {}, leg = {};
+    [1, -1].forEach(s => {
+      const sh = new THREE.Group(); sh.position.set(s * .22, .5, 0); torso.add(sh); cyl(.052, .26, white, sh); sph(.055, white, 0, 0, 0, sh);
+      const eb = new THREE.Group(); eb.position.y = -.26; sh.add(eb); cyl(.046, .23, white, eb); sph(.06, cm, 0, -.25, 0, eb); arm[s] = {sh, eb};
+      const hp = new THREE.Group(); hp.position.set(s * .1, -.1, 0); hips.add(hp); cyl(.078, .42, white, hp);
+      const kn = new THREE.Group(); kn.position.y = -.42; hp.add(kn); cyl(.062, .4, white, kn); sph(.065, white, 0, 0, 0, kn); box(.1, .075, .23, cm, 0, -.42, .06, kn); leg[s] = {hp, kn};
+    });
+    const shield = new THREE.Mesh(new THREE.RingGeometry(.2, .33, 20), new THREE.MeshBasicMaterial({color:0xffd84d, transparent:true, opacity:.8, side:THREE.DoubleSide, depthWrite:false}));
+    shield.position.set(0, 1.22, .42); shield.rotation.y = Math.PI / 2; shield.visible = false; root.add(shield);
+    const sh0 = new THREE.Mesh(new THREE.CircleGeometry(.36, 18), shadowM); sh0.rotation.x = -Math.PI / 2; sh0.position.y = .012; sc.add(sh0);
+    sc.add(root);
+    return {root, hips, torso, head, arm, leg, shield, sh0, mats, c:null, ph:Math.random() * 6};
+  }
+  const A = mk(0x2f6fe8, 0x2456b8), B = mk(0xe0342a, 0xa8231b);
+
+  function pose(m, a, T, dt, ATK){
+    const f = a.f, near = -f, far = f; /* near = 화면 쪽 다리·팔 */
+    const b = Math.abs(Math.sin(T * 7 + m.ph)) * .035, w = Math.sin(a.walk * 14) * .4;
+    const q = {hy:.9 + b, yaw:-f * .6, lean:.1, tz:0, hx:0, off:0,
+      tF:-.3 + w, kF:.35, zF:0, tN:.32 - w, kN:.35, zN:0,
+      suF:-.45, seF:-1.75, suN:-.75, seN:-1.5};
+    let rate = 16;
+    if(a.hitT > 0){ const k = Math.min(1, a.hitT / .25); q.lean = -.5 * k; q.hx = -.35 * k; q.hy = .86; q.tF = -.55 * k; q.kF = .8 * k; q.suF = .3; q.seF = -.6; q.suN = .2; q.seN = -.8; q.off = -.05; rate = 26; }
+    else if(a.atk){
+      const P = ATK[a.atk.type], t = a.atk.t, e = P.pre + P.act, tot = e + P.post;
+      const u = t < P.pre ? t / P.pre : t < e ? 1 : Math.max(0, 1 - (t - e) / P.post), out = t >= P.pre * .55 && t < e + P.post * .45 ? 1 : 0;
+      rate = 34;
+      if(a.atk.type === 'round'){ /* 돌려차기: 몸을 틀고 다리를 머리 높이로 */
+        q.yaw = -f * (.6 + .9 * u); q.tz = f * .55 * u; q.lean = 0; q.hy = .93; q.off = .16 * u;
+        q.tN = 0; q.kN = .12; q.tF = out ? 0 : -.9 * u; q.kF = out ? .04 : 1.7 * u; q.zF = f * (out ? 2.28 : 1.2 * u);
+        q.suF = -.2; q.seF = -.9; q.suN = -1.1; q.seN = -1.2;
+      } else { /* 발차기: 무릎을 접었다가 몸통으로 쭉 */
+        q.yaw = -f * .15; q.lean = -.32 * u; q.hy = .93; q.off = .2 * u;
+        q.tF = 0; q.kF = .1; q.tN = out ? -1.5 : -1.45 * u; q.kN = out ? .04 : 1.9 * u;
+        q.suF = -.9; q.seF = -1.3; q.suN = .25; q.seN = -.7;
+      }
+    }
+    else if(a.blk){ q.lean = -.04; q.suF = -1.25; q.seF = -1.55; q.suN = -1.25; q.seN = -1.55; q.hy = .88; rate = 30; }
+    if(!m.c) m.c = Object.assign({}, q);
+    const c = m.c, k = 1 - Math.exp(-dt * rate); for(const n in q) c[n] += (q[n] - c[n]) * k;
+    m.root.position.x = (a.x - W / 2) * K + f * c.off; m.root.rotation.y = f * Math.PI / 2;
+    m.hips.position.y = c.hy; m.hips.rotation.y = c.yaw; m.torso.rotation.x = c.lean; m.torso.rotation.z = c.tz; m.head.rotation.x = c.hx;
+    const lf = m.leg[far], ln = m.leg[near], af = m.arm[far], an = m.arm[near];
+    lf.hp.rotation.x = c.tF; lf.hp.rotation.z = c.zF; lf.kn.rotation.x = c.kF; ln.hp.rotation.x = c.tN; ln.hp.rotation.z = c.zN; ln.kn.rotation.x = c.kN;
+    af.sh.rotation.x = c.suF; af.eb.rotation.x = c.seF; an.sh.rotation.x = c.suN; an.eb.rotation.x = c.seN;
+    m.shield.visible = !!a.blk; if(a.blk) m.shield.scale.setScalar(1 + Math.sin(T * 22) * .07);
+    const fl = a.hitT > 0 ? .35 + .35 * Math.sin(a.hitT * 60) : 0; m.mats.forEach(x => x.emissive.setScalar(fl));
+    m.sh0.position.x = m.root.position.x; m.sh0.position.z = 0;
+  }
+  let cx = 0, cd = 5.6, T = 0;
+  const v = new THREE.Vector3();
+  return {
+    render(F, dt, ATK){
+      T += dt; pose(A, F.me, T, dt, ATK); pose(B, F.op, T, dt, ATK);
+      const mid = ((F.me.x + F.op.x) / 2 - W / 2) * K, gap = Math.abs(F.op.x - F.me.x) * K, k = 1 - Math.exp(-dt * 5);
+      cx += (mid * .7 - cx) * k; cd += (Math.max(4.5, Math.min(6.2, 3.9 + gap * .95)) - cd) * k;
+      const s = (F.shk || 0) * .006;
+      cam.position.set(cx + Math.sin(T * .35) * .3 + (Math.random() - .5) * s, 1.3 + (Math.random() - .5) * s, cd); cam.lookAt(cx, .98, 0);
+      rdr.render(sc, cam);
+    },
+    at(x, h){ v.set((x - W / 2) * K, h * K, 0).project(cam); return [(v.x + 1) / 2 * W, (1 - v.y) / 2 * H]; }, /* 예전 화면 자리 → 지금 화면 자리 */
+    dispose(){ try { sc.traverse(o => { if(o.geometry) o.geometry.dispose(); if(o.material){ if(o.material.map) o.material.map.dispose(); o.material.dispose(); } }); rdr.dispose(); rdr.forceContextLoss(); } catch(e){} }
+  };
+}
 function gameKyo(body){
   const panel = $('panel'); panel.classList.add('dark');
   const AI = [null, {react:.75, block:.12, aggr:.35}, {react:.42, block:.42, aggr:.55}, {react:.2, block:.72, aggr:.75}][LVL];
   const ATK = { kick:{pre:.1, act:.1, post:.18, reach:78, pt:2, push:22}, round:{pre:.3, act:.13, post:.38, reach:92, pt:3, push:42} };
   const BONUS = [[30, 15], [70, 15]];
   const HIT_MAX = 20; /* 맞은 점수가 이만큼 되면 경기 끝 */
-  let raf = 0, alive = true, F = null;
+  let raf = 0, alive = true, F = null, R3 = null;
+  const drop3 = () => { if(R3){ R3.dispose(); R3 = null; } };
   const keys = {back:false, fwd:false, block:false};
 
   function fighter(x, f){ return {x, f, atk:null, hitT:0, blk:false, walk:0}; }
 
   function fight(){
-    body.innerHTML = '';
+    drop3(); body.innerHTML = '';
     const top = el('div','kyTop','<div class="kySc">🔵 <b id="kySc">0</b>점</div><div class="kyLvN">' + LV_NAME[LVL] + (LVL > 1 ? ' · 목표 ' + LVC.kyo.goal[LVL] + '점' : '') + '<br>🔴 맞은 점수 <b id="kyHit">0</b> / ' + HIT_MAX + '</div><div class="tm" id="kyTm">30</div>');
-    const cv = el('canvas','kyCv');
+    const cv = el('canvas','kyCv'), wrap = el('div',''), ov = el('canvas','');
+    wrap.style.cssText = 'position:relative;flex:none'; ov.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;border-radius:14px'; wrap.append(cv, ov);
     const r1 = el('div','kyRow','<button class="mv" data-k="back">◀ 뒤로</button><button class="mv" data-k="fwd">앞으로 ▶</button>');
     const r2 = el('div','kyRow','<button class="bl" data-k="block">🛡️ 막기</button><button class="at" data-a="kick">🦶 발차기<small>2점</small></button><button class="at" data-a="round">🌀 돌려차기<small>3점</small></button>');
     const help = el('div','kyHelp','30초 동안 상대를 맞혀 점수를 모아요! <b>30점</b>을 넘기면 +15초, <b>70점</b>을 넘기면 +15초 더! 상대 발에 맞으면 내 점수는 그대로지만 잠깐 휘청거리고, 맞은 점수가 <b>' + HIT_MAX + '점</b>이 되면 경기가 끝나요. 막기는 누르고 있는 동안 막아요.');
-    body.append(top, cv, r1, r2, help);
+    body.append(top, wrap, r1, r2, help);
     body.querySelectorAll('[data-k]').forEach(b => {
       const k = b.dataset.k;
       const on = e => { e.preventDefault(); audio(); keys[k] = true; b.classList.add('dn'); };
@@ -2805,8 +2904,9 @@ function gameKyo(body){
       e.preventDefault(); audio(); b.classList.add('dn'); setTimeout(() => b.classList.remove('dn'), 120); if(F) attack(F.me, b.dataset.a);
     }));
     const dpr = Math.min(2, devicePixelRatio || 1), W = cv.clientWidth || 340, H = cv.clientHeight || 230;
-    cv.width = W * dpr; cv.height = H * dpr;
-    const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    try { R3 = kyo3d(cv, W, H); } catch(e){ R3 = null; } /* 입체 화면이 안 되는 기기는 예전 그림으로 */
+    const c2 = R3 ? ov : cv; c2.width = W * dpr; c2.height = H * dpr;
+    const g = c2.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
     F = {g, W, H, floor:H - 34, me:fighter(W * .28, 1), op:fighter(W * .72, -1), time:30, score:0, bonus:0, hit:0, ko:false, last:performance.now(), ai:{t:.8, blockT:0, want:0}, over:false, fx:[], banner:null};
     keys.back = keys.fwd = keys.block = false;
     raf = requestAnimationFrame(loop);
@@ -2901,6 +3001,7 @@ function gameKyo(body){
   }
 
   function draw(){
+    if(R3) return draw3();
     const g = F.g, W = F.W, H = F.H;
     g.save(); if(F.shk > .3){ g.translate((Math.random()-.5)*F.shk, (Math.random()-.5)*F.shk); F.shk *= .82; } /* 손맛: 화면 흔들림 */
     g.fillStyle = '#1d2540'; g.fillRect(-20, -20, W + 40, H + 40);
@@ -2917,17 +3018,28 @@ function gameKyo(body){
     g.restore();
   }
 
+  function draw3(){ /* 입체 화면 위에 점수 글자·불꽃만 덧그림 */
+    const g = F.g, W = F.W, H = F.H;
+    R3.render(F, F.rdt || .016, ATK); if(F.shk > .3) F.shk *= .82; else F.shk = 0;
+    g.clearRect(0, 0, W, H); g.textAlign = 'center'; g.font = '20px ' + FONT; g.lineJoin = 'round';
+    F.fx.forEach(f => { const p = R3.at(f.x, F.floor - f.y + 18); g.globalAlpha = 1 - f.t / .8; g.lineWidth = 4; g.strokeStyle = 'rgba(0,0,0,.55)'; g.strokeText(f.txt, p[0], p[1] - f.t * 30); g.fillStyle = f.c; g.fillText(f.txt, p[0], p[1] - f.t * 30); }); g.globalAlpha = 1;
+    const b = BONUS[F.bonus]; g.font = '13px ' + FONT; g.fillStyle = '#dfe6f7'; g.textAlign = 'left';
+    g.fillText(b ? b[0] + '점 넘기면 +' + b[1] + '초' : '보너스 시간 모두 받았어요!', 10, 20);
+    if(F.banner){ const k = F.banner.t; g.globalAlpha = k < 1 ? 1 : 1 - (k - 1) / .4; g.font = (34 + Math.max(0, .3 - k) * 40) + 'px ' + FONT; g.textAlign = 'center'; g.fillStyle = '#ffd84d'; g.fillText(F.banner.txt, W / 2, H * .38); g.globalAlpha = 1; }
+    if(F.spark){ const sp = F.spark; sp.t += 1/60; const k = sp.t / .25; if(k < 1){ const p = R3.at(sp.x, F.floor - sp.y + 12), x = p[0], y = p[1]; g.globalAlpha = 1 - k; g.strokeStyle = '#fff6c2'; g.lineWidth = 4; for(let i = 0; i < 8; i++){ const an = i/8*Math.PI*2; g.beginPath(); g.moveTo(x + Math.cos(an)*(8 + k*14), y + Math.sin(an)*(8 + k*14)); g.lineTo(x + Math.cos(an)*(18 + k*30), y + Math.sin(an)*(18 + k*30)); g.stroke(); } g.globalAlpha = 1; } else F.spark = null; }
+  }
+
   function loop(now){
     if(!alive || !F || F.over) return;
     let dt = Math.min(.05, (now - F.last) / 1000); F.last = now;
     if(F.freeze > 0){ F.freeze -= dt; dt *= .05; } /* 손맛: 맞는 순간 잠깐 멈춤 */
-    step(dt); if(F.over) return; draw();
+    F.rdt = dt; step(dt); if(F.over) return; draw();
     raf = requestAnimationFrame(loop);
   }
 
   function end(){
     if(!F || F.over) return; F.over = true; cancelAnimationFrame(raf);
-    const sc = F.score;
+    const sc = F.score; drop3();
     let m = '';
     if(LVL === 1){
       if(sc > (S.bestKyo2 || 0)){ S.bestKyo2 = sc; m = '새 기록! '; }
@@ -2944,7 +3056,7 @@ function gameKyo(body){
   }
 
   fight();
-  return () => { alive = false; stopFight(); panel.classList.remove('dark'); };
+  return () => { alive = false; stopFight(); drop3(); panel.classList.remove('dark'); };
 }
 
 /* ✌️ 가위바위보 (2026-11-28 사용자 영상처럼): 20초 동안 쌓여 오는 손을 이기는 손으로 빨리 냄 · 이기면 +10, 비기면 -3, 지면 -10 */
