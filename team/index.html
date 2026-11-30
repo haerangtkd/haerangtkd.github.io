@@ -265,6 +265,11 @@
   .gsw{display:inline-flex;background:#E9ECF2;border-radius:10px;padding:3px;gap:2px;margin:2px 0 0}
   .gsw button{padding:5px 12px;border-radius:8px;font-size:13.5px;color:var(--muted)}.gsw button.on{background:#fff;color:var(--ink);font-weight:700;box-shadow:0 1px 2px rgba(0,0,0,.06)}
   .clmini{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+  .kdl{display:grid;grid-template-columns:1fr 1fr;column-gap:10px} /* 🎒·🥋 정리 체크 (2026-11-30) */
+  .kdr{display:flex;align-items:center;gap:5px;padding:5px 0;border-bottom:1px solid var(--line);min-width:0}
+  .kdr b{flex:1;min-width:0;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .kdr button{flex:none;width:40px;height:34px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:17px;filter:grayscale(1);opacity:.45}
+  .kdr button.on{border-color:var(--brand);background:var(--soft);filter:none;opacity:1}
   .clmini button{font-size:13px;border:1px solid var(--line);border-radius:8px;padding:2px 8px;background:#fff;color:var(--ink)}
   .clmini button.d{color:#A5ACBA;text-decoration:line-through;background:#F6F7FA}.clmini span{font-size:12.5px;color:var(--muted);align-self:center}
   .todo.done .t b{color:#A5ACBA;text-decoration:line-through}
@@ -1386,6 +1391,30 @@ function refCard(sch) {
     '<div class="rfr col"><span>📅 이번 주 일정</span>' + (sch.length ? sch.map(x => '<button class="rfs sch" data-id="' + esc(x.id) + '"><em>' + md(x.date) + '</em>' + esc(x.title) + (x.time ? ' <small>' + esc(timeKo(x.time) || x.time) + '</small>' : '') + '</button>').join('') : '<b>없어요</b>') + '</div>' +
     '</div>' : '') + '</div>';
 }
+// 🎒 점퍼·가방 정리 · 🥋 도복 접어 넣기 체크 (2026-11-30 사용자: 출석부에서 빼고 업무 앱 대시보드에 바로 보이게) — 제자 앱 수련 로그에 들어감
+async function kdayLoad(day, names) {
+  if (S.kdAt && S.kdAt.day === day && Date.now() - S.kdAt.at < 30000) return; S.kdAt = { day, at: Date.now() };
+  const j = await api('/api/kday', { day, names }); if (!j || !j.ok) { S.kdAt = null; return; }
+  const mp = j.map || {}; if (!S.kday || S.kday.day !== day || JSON.stringify(S.kday.map) !== JSON.stringify(mp)) { S.kday = { day, map: mp }; if (S.tab === 'home') render(); }
+}
+function kdayKids() { const ks = kidStats(), seen = new Set(); return [...ks.here, ...ks.notYet].filter(s => s.name && !seen.has(s.name) && seen.add(s.name)).sort((a, b) => a.name.localeCompare(b.name, 'ko')); }
+function kdayCard() {
+  if (!S.kids) return '';
+  const t = today(), L = kdayKids(); if (!L.length) return '';
+  kdayLoad(t, L.map(s => s.name));
+  const m = (S.kday && S.kday.day === t && S.kday.map) || {}, v = n => m[n] || {}, done = L.filter(s => v(s.name).p && v(s.name).m).length;
+  return '<div class="sec" id="kdSec"><div class="sh"><h2>정리 체크</h2><em class="lft">' + done + ' / ' + L.length + '명 완료</em></div>' +
+    '<p class="help" style="margin:0 0 6px">🎒 점퍼·가방 정리 · 🥋 도복 접어 넣기 — 확인하면 눌러요. 제자 앱 수련 로그에 바로 들어가요.</p>' +
+    clip('kdL', L.map(s => '<div class="kdr"><b>' + esc(s.name) + '</b>' + [['p', '🎒'], ['m', '🥋']].map(([k, ic]) => '<button class="' + (v(s.name)[k] ? 'on' : '') + '" data-kd="' + k + '" data-kn="' + esc(s.name) + '">' + ic + '</button>').join('') + '</div>').join(''), '명', 'kdl') + '</div>';
+}
+async function kdToggle(b) {
+  const t = today(), n = b.dataset.kn, k = b.dataset.kd; if (!n) return;
+  if (!S.kday || S.kday.day !== t) S.kday = { day: t, map: {} };
+  const x = Object.assign({}, S.kday.map[n] || {}), on = !x[k]; if (on) x[k] = 1; else delete x[k];
+  S.kday.map = Object.assign({}, S.kday.map, { [n]: x }); S.kdAt = { day: t, at: Date.now() }; b.classList.toggle('on', on); render();
+  const j = await api('/api/kday-set', { day: t, name: n, k, on });
+  if (!j || !j.ok) { const y = Object.assign({}, S.kday.map[n] || {}); if (on) delete y[k]; else y[k] = 1; S.kday.map = Object.assign({}, S.kday.map, { [n]: y }); render(); toast((j && j.error) || '저장하지 못했어요. 다시 눌러 주세요'); }
+}
 function renderHome() {
   const t = today(), open = itemsOf('todo').filter(x => !isDone(x) && statusOf(x) !== '보류');
   const todayT = open.filter(x => (x.due && x.due <= t) || (x.start && x.start <= t && (!x.due || x.due >= t))).sort((a, b) => (a.due || '9999').localeCompare(b.due || '9999')); // 끝낸 할 일은 대시보드에서 사라짐 (2026-11-18)
@@ -1417,7 +1446,7 @@ function renderHome() {
       kpi('c4' + (todayT.some(isLate) || clLate ? ' blink' : ''), 'data-kgo="task"', '할일·청소', left) + '</div>' +
     cneedCard() + checkCard() + twCard() + outReqCard() + delReqCard() + docCard() +
     '<div class="attl"><button data-kh="1"><b>오늘 출석</b><span>' + (ks ? '출석 ' + ks.here.length + ' · 결석 ' + ks.absent.length + ' · <em' + (ks.notYet.length ? ' class="r"' : '') + '>미확인 ' + ks.notYet.length + '</em>' : '불러오는 중…') + '</span></button><button class="lbtn" data-app="appAtt">출석부 ›</button></div>' +
-    pickupCard() +
+    kdayCard() + pickupCard() +
     '<div class="sec' + (clLate ? ' blink' : '') + '" id="tdSec"><div class="sh"><h2>오늘 할 일 · 청소</h2>' + (left ? '<em class="lft">' + left + '개 남음</em>' : '') + '<button class="more" data-go="task">전체 보기 ›</button></div>' +
       (left ? clM.map(m => m.left.map(x => '<button class="todo cl2 blink" data-cl="' + esc(x) + '" data-cd="' + m.day + '"' + (m.who === S.me.id ? '' : ' disabled') + '><span class="ck"></span><span class="t"><b><span class="kt t2">청소</span>' + esc(x) + ' <small style="display:inline;color:var(--no)">' + missLbl(m) + ' 안 함</small></b></span><span class="who">' + (m.who ? esc(nameOf(m.who)) : '') + '</span></button>').join('')).join('') + todayT.map(tdRow).join('') + clT.map(x => clRow(t, x)).join('') + clW.map(x => clRow(wk, x)).join('') : '<p class="empty">오늘 할 일·청소를 다 했어요 👍</p>') +
       (clT.length && cw !== S.me.id ? '<p class="help" style="margin:6px 0 0">청소는 이번 주 담당자만 체크해요</p>' : '') +
@@ -1454,6 +1483,7 @@ function pkToggle(n) { // 등원·픽업 결석 표시 (꾹 누르기, 2026-11-1
   document.addEventListener('contextmenu', e => { if (e.target.closest('#pkL')) e.preventDefault(); });
 }
 $('v-home').onclick = async e => {
+  { const kd = e.target.closest('[data-kd]'); if (kd) return kdToggle(kd); } // 🎒·🥋 정리 체크
   if (await onHomeExtra(e)) return;
   if (e.target.id === 'pushOn') return enablePush();
   if (e.target.id === 'testOff') { if (!confirm('시험 모드를 끌까요? 다시 모든 직원에게 알림이 가요.')) return; const r = await api('/api/test-push', { mid: '' }); if (!r.ok) return toast(r.error || '끄지 못했어요'); S.testOnly = null; toast('시험 모드를 껐어요'); return render(); }
