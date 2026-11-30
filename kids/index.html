@@ -469,7 +469,7 @@
   .lic.off{filter:grayscale(.85) brightness(.55)}.lic.off em{position:absolute;right:12px;bottom:10px;font-style:normal;font-size:18px}
   .mrows{background:#151517;border-radius:16px;overflow:hidden}.mrows button{display:flex;align-items:center;gap:12px;width:100%;border:0;border-bottom:1px solid #222225;background:none;color:var(--ink);font:inherit;padding:14px 16px;text-align:left}.mrows button:last-child{border-bottom:0}
   .mrows i{font-style:normal;font-size:20px;width:26px;text-align:center}.mrows b{font-size:15.5px;flex:1}.mrows small{font-size:12.5px;color:var(--muted);font-weight:700}.mrows em{font-style:normal;color:var(--muted);font-size:18px}
-  .mch{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.mch a{display:flex;flex-direction:column;align-items:center;gap:6px;background:#151517;border-radius:14px;padding:12px 4px;color:var(--ink);text-decoration:none;font-size:12.5px;font-weight:800}.mch i{font-style:normal;font-size:22px}
+  .mchn{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.mchn a{display:flex;flex-direction:column;align-items:center;gap:6px;background:#151517;border-radius:14px;padding:12px 4px;color:var(--ink);text-decoration:none;font-size:12.5px;font-weight:800}.mchn i{font-style:normal;font-size:22px}
   .tsrow{display:flex;gap:8px;margin-top:12px}.tsrow .tierP{margin-top:0;flex:1;min-width:0}.spill{flex:none;display:flex;align-items:center;gap:6px;border:1.5px solid #E5484D;border-radius:999px;padding:6px 14px 6px 6px;background:#151517;color:#fff;font:inherit;font-size:14px;font-weight:900}.spill i{font-style:normal;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,#E5484D,#A40F16 60%,#C9962B);font-size:15px}
 </style>
 </head>
@@ -593,7 +593,7 @@
     document.documentElement.classList.toggle('vfame', view === 'fame'); document.documentElement.classList.toggle('vhome', view === 'home');
     [...$('nav').children].forEach(b => b.classList.toggle('on', b.dataset.v === view)); $('out').hidden = view !== 'more'; if (view === 'home') { newsRun(); tierSend(); }
   }
-  $('nav').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; view = b.dataset.v; scrollTo(0, 0); draw(); };
+  $('nav').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; view = b.dataset.v; if (view === 'home') homeTab = 'home'; scrollTo(0, 0); draw(); }; // 2026-11-30: 아래 홈 = 홈 첫 탭
   function evStat(ev, rec) {
     const r = (rec || {})[ev.name] || {}, ms = ev.months.filter(m => r[m] != null).map(m => ({ m, v: r[m] })), sc = ms.filter(x => x.v != null && typeof x.v !== 'object');
     if (!ms.length) return null; let best = sc[0] || null; sc.forEach(x => { if (ev.lower ? +x.v < +best.v : +x.v > +best.v) best = x; });
@@ -757,10 +757,10 @@
       '<nav class="ntab">' + HT.map(([k, t]) => '<button data-ht="' + k + '" class="' + (k === homeTab ? 'on' : '') + '">' + t + '</button>').join('') + '</nav>';
     const hw = (D.hw || []).filter(x => (x.kids || []).includes(D.name)), hwDone = hw.filter(x => (x.chk || []).some(c => c.kid === D.name && (x.mode !== 'daily' || c.day === today))).length;
     if (homeTab === 'hw') return h + '<section class="card" id="hwCard"><h2>✅ 미션<small>' + hwDone + ' / ' + hw.length + ' 했어요</small></h2>' + (hw.length ? hw.map(hwRow).join('') : '<p class="sub">지금 미션이 없어요</p>') + '</section>';
-    if (homeTab === 'rep') return h + reportCard();
+    if (homeTab === 'rep') { if (!repM) repM = D.today.slice(0, 7); return h + '<div id="repIn">' + repBody() + '</div>'; } // 2026-11-30 사용자: 리포트 탭 = 나의 리포트 전체 화면
     if (homeTab === 'badge') {
-      const GOT = D.prof.got || {}, B = myBadges().map((b, i) => ({ b, i, d: GOT[b.k] || '' })).sort((x, y) => (y.d > x.d) - (y.d < x.d) || y.i - x.i).map(x => x.b), show = B.slice(0, 8);
-      return h + '<section class="card nbdg"><h2 class="lnk" id="badgeB">나의 뱃지<small>' + B.length + ' / ' + badges().length + ' · 전체 보기 ›</small></h2><div class="b4">' + Array.from({ length: Math.max(4, Math.ceil(show.length / 4) * 4) }, (_, i) => show[i] ? '<button data-bd="' + show[i].k + '"><span class="ic">' + bIc(show[i]) + '</span>' + esc(show[i].t) + '</button>' : '<button id="badgeB2"><span class="ic lk">🔒</span>도전해요</button>').join('') + '</div></section>';
+      const GOT = D.prof.got || {}, B = myBadges().map((b, i) => ({ b, i, d: GOT[b.k] || '' })).sort((x, y) => (y.d > x.d) - (y.d < x.d) || y.i - x.i).map(x => x.b), show = B.slice(0, 4); // 2026-11-30 사용자: 최근 4개 + 아래에 전체 뱃지
+      return h + '<section class="card nbdg"><h2>나의 뱃지<small>' + B.length + ' / ' + badges().length + '</small></h2><div class="b4">' + Array.from({ length: 4 }, (_, i) => show[i] ? '<button data-bd="' + show[i].k + '"><span class="ic">' + bIc(show[i]) + '</span>' + esc(show[i].t) + '</button>' : '<button id="badgeB2"><span class="ic lk">🔒</span>도전해요</button>').join('') + '</div></section><div id="bdgIn">' + badgeBody() + '</div>';
     }
     // 📩 봉투 (2026-11-15): 부모님께는 봉투, 제자에게는 '준비가 되었어요! 가족과 상담해 보세요!' — 답장 안 했거나 답장 3일 안
     if (0) (D.envs || []).forEach(x => {
@@ -875,7 +875,8 @@
     const el = document.createElement('div'); el.className = 'pg'; el.innerHTML = '<header><button data-back>‹</button><b>' + esc(title) + '</b><span></span></header><div class="pgb">' + html + '</div>';
     el.onclick = e => { if (e.target.closest('[data-back]')) return el.remove(); onClick && onClick(e, el); }; document.body.appendChild(el); return el;
   }
-  function badgePage() {
+  function badgePage() { page('뱃지', badgeBody(), (e, el) => { const b = e.target.closest('[data-bd]'); if (b) return badgeOne(b.dataset.bd); if (e.target.closest('[data-mall]')) monthAll(); if (e.target.closest('[data-ball]')) allBadgeSheet(); }); }
+  function badgeBody() {
     const B = badges(), mm = (D.att || {}).months || {}, cur = D.today.slice(0, 7), cm = +cur.slice(5), n = mm[cur] || 0;
     const past = monthsBack(12).slice(1).filter(k => (mm[k] || 0) >= MONTH_NEED);
     let h = '<section class="bx"><h3>월간 도전 목표</h3><div class="mch">' + hexB(cm, n >= MONTH_NEED, 150) + '<b>' + cm + '월 도전 목표</b><small>이번 달 ' + MONTH_NEED + '일 출석하기 · ' + Math.min(n, MONTH_NEED) + ' / ' + MONTH_NEED + '</small><div class="pb"><b style="width:' + Math.min(100, Math.round(n / MONTH_NEED * 100)) + '%"></b></div></div>' +
@@ -883,7 +884,7 @@
     h += '<button class="allb" data-ball style="display:block;margin:0 0 12px auto">📋 전체 뱃지 · 받는 방법 ›</button>';
     const cats = CATS.map(n => ({ n, L: B.filter(b => b.cat === n) })).filter(c => c.L.length);
     cats.forEach(c => { h += '<section class="bx"><h3>' + esc(c.n) + '<small>' + c.L.filter(b => b.on).length + ' / ' + c.L.length + '</small></h3><div class="bgrid">' + c.L.map(b => '<button class="bt' + (b.on ? '' : ' off') + '" data-bd="' + b.k + '"><span class="ic">' + bIc(b) + '</span><b>' + esc(b.t) + '</b>' + (!b.on && b.tgt ? '<i class="pg2"><em style="width:' + Math.min(100, Math.round(b.cur / b.tgt * 100)) + '%"></em></i><small>' + Math.min(b.cur, b.tgt) + ' / ' + b.tgt + '</small>' : '') + '</button>').join('') + '</div></section>'; });
-    page('뱃지', h, (e, el) => { const b = e.target.closest('[data-bd]'); if (b) return badgeOne(b.dataset.bd); if (e.target.closest('[data-mall]')) monthAll(); if (e.target.closest('[data-ball]')) allBadgeSheet(); });
+    return h;
   }
   function monthAll() {
     const mm = (D.att || {}).months || {};
@@ -1212,7 +1213,7 @@ const prevYm = () => { const d = new Date(Date.UTC(+D.today.slice(0, 4), +D.toda
     const ROW = [['env', '📩', '받은 봉투', unread ? '새 봉투 ' + unread + '개' : ''],]; // 랭킹 티어는 위 프로필 옆 티어 표시를 누르면 열려요 (겹쳐서 줄은 뺌)
     h += '<h2 class="msec">메뉴</h2><div class="mrows">' + ROW.map(([k, ic, t, sm]) => '<button data-act="' + k + '"><i>' + ic + '</i><b>' + t + '</b><small>' + esc(sm) + '</small><em>›</em></button>').join('') + '</div>';
     const LK = ((SITE || {}).links || []).filter(x => /insta|blog|youtube/.test(x.icon)), CI = { insta: '📸', blog: '📝', youtube: '▶️' };
-    h += '<h2 class="msec">해랑경희 채널</h2><div class="mch"><a href="/" target="_blank" rel="noopener"><i>🏠</i>홈페이지</a>' + LK.map(x => '<a href="' + esc(x.url) + '" target="_blank" rel="noopener"><i>' + (CI[(x.icon.match(/insta|blog|youtube/) || [''])[0]] || '🔗') + '</i>' + esc(x.short || x.name) + '</a>').join('') + '</div>';
+    h += '<h2 class="msec">해랑경희 채널</h2><div class="mchn"><a href="/" target="_blank" rel="noopener"><i>🏠</i>홈페이지</a>' + LK.map(x => '<a href="' + esc(x.url) + '" target="_blank" rel="noopener"><i>' + (CI[(x.icon.match(/insta|blog|youtube/) || [''])[0]] || '🔗') + '</i>' + esc(x.short || x.name) + '</a>').join('') + '</div>';
     return h;
   }
   // ── ⭐ 선범단: 내 카드(본인만) · 도장 모으기(모두 봄) · 명단 ──
@@ -1390,6 +1391,8 @@ const prevYm = () => { const d = new Date(Date.UTC(+D.today.slice(0, 4), +D.toda
     if (e.target.closest('#storeB')) return shopGate(() => shopPage(() => draw()));
     if (e.target.closest('#mileB')) return milePage();
     if (e.target.closest('#badgeB,#badgeB2')) return badgePage();
+    if (e.target.closest('#bdgIn [data-mall]')) return monthAll(); if (e.target.closest('#bdgIn [data-ball]')) return allBadgeSheet();
+    { const rm = e.target.closest('#repIn [data-rm]'); if (rm) { if (rm.disabled) return; const L = repMonths(), i = L.indexOf(repM) + +rm.dataset.rm; if (L[i]) { repM = L[i]; $('repIn').innerHTML = repBody(); } return; } }
     const bd = e.target.closest('[data-bd]'); if (bd) return badgeOne(bd.dataset.bd);
     if (e.target.closest('#hwB,#hwAll')) return hwPage();
     const en = e.target.closest('[data-env]'); if (en) return envOpen(en.dataset.env);
