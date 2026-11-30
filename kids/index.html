@@ -428,6 +428,7 @@
   .nav{border-top:1px solid #232326;padding-top:4px}.nav button{gap:3px}
   .nav button.mid{top:0;flex:1}.nav button.mid .lc{width:auto;height:auto;background:none;box-shadow:none!important;font-size:22px}.nav button.mid:not(.on) .lc{filter:grayscale(1);opacity:.45}.nav button.mid:not(.on){color:#6E6E73}.nav button.mid.on{color:#fff}
   .kwish{display:block;width:100%;margin:18px 0 4px;border:1.5px dashed #555;border-radius:14px;background:none;color:inherit;font:inherit;font-size:15px;padding:14px;text-align:center}.kwish b{color:#E5484D}
+  .trk{display:flex;align-items:center;gap:8px;padding:8px 4px;border-bottom:1px solid #232326;font-size:15px}.trk i{font-style:normal;width:26px;text-align:center;font-weight:900;color:var(--muted)}.trk b{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.trk em{font-style:normal;font-weight:900;font-size:13.5px}.trk.me{background:rgba(229,72,77,.14);border-radius:10px}.trk.gap{justify-content:center;color:var(--muted)} /* 🏅 티어 순위 (2026-11-30) */
   /* 🏅 랭킹 티어 (2026-11-29) */
   .tierC{display:flex;align-items:center;gap:12px;width:100%;margin-top:12px;border:1.5px solid var(--t2);border-radius:16px;padding:12px 14px;background:linear-gradient(110deg,color-mix(in srgb,var(--t2) 35%,#151517),#151517 70%);color:var(--ink);font:inherit;text-align:left}
   .tierC div{flex:1;min-width:0;display:flex;flex-direction:column}.tierC small{font-size:12px;color:var(--muted);font-weight:700}.tierC b{font-size:20px;font-weight:900;color:var(--t1)}.tierC span{font-size:12.5px;color:#D6D2CD;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tierC em{font-style:normal;color:var(--muted);font-size:20px}
@@ -588,9 +589,9 @@
     // 2026-11-16 사용자: 아래 메뉴 = 홈 · 일정(이벤트 | 수련 계획) · 명예의 전당(가운데, 최우수 수련생 | 선범단) · 즐기기 · 더보기
     const hi = (bg, ic, t, sm) => '<div class="hi"><span class="av" style="background:' + bg + '">' + ic + '</span><div><b>' + t + '</b><small>' + sm + '</small></div></div>';
     const tabs = (L, cur) => '<div class="stab">' + L.map(([k, t]) => '<button data-sub="' + k + '" class="' + (k === cur ? 'on' : '') + '">' + t + '</button>').join('') + '</div>';
-    $('body').innerHTML = view === 'home' ? home() : view === 'sched' ? hi('#2E9E4F', '📅', '일정', '도장 행사 · 대회 · 심사 · 수련 계획') + tabs([['event', '🎉 이벤트'], ['plan', '📅 수련 계획']], schedSub) + (schedSub === 'plan' ? planView() : eventView()) : view === 'fame' ? '<div class="ghd">' + hi('var(--gold)', '🏆', '명예의 전당', '해랑경희의 멋진 제자들') + fameStars() + '</div>' + tabs([['best', '🏆 최우수 수련생'], ['sb', '⭐ 선범단']], fameSub) + (fameSub === 'sb' ? sbView() : fame()) : view === 'fun' ? funView() : moreView();
+    $('body').innerHTML = view === 'home' ? home() : view === 'sched' ? hi('#2E9E4F', '📅', '일정', '도장 행사 · 대회 · 심사 · 수련 계획') + tabs([['event', '🎉 이벤트'], ['plan', '📅 수련 계획']], schedSub) + (schedSub === 'plan' ? planView() : eventView()) : view === 'fame' ? '<div class="ghd">' + hi('var(--gold)', '🏆', '명예의 전당', '해랑경희의 멋진 제자들') + fameStars() + '</div>' + tabs([['best', '🏆 최우수'], ['sb', '⭐ 선범단'], ['game', '🎮 게임'], ['tier', '🏅 티어']], fameSub) + (fameSub === 'sb' ? sbView() : fameSub === 'game' ? gameFame() : fameSub === 'tier' ? tierRank() : fame()) : view === 'fun' ? funView() : moreView();
     document.documentElement.classList.toggle('vfame', view === 'fame'); document.documentElement.classList.toggle('vhome', view === 'home');
-    [...$('nav').children].forEach(b => b.classList.toggle('on', b.dataset.v === view)); $('out').hidden = view !== 'more'; if (view === 'home') newsRun();
+    [...$('nav').children].forEach(b => b.classList.toggle('on', b.dataset.v === view)); $('out').hidden = view !== 'more'; if (view === 'home') { newsRun(); tierSend(); }
   }
   $('nav').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; view = b.dataset.v; scrollTo(0, 0); draw(); };
   function evStat(ev, rec) {
@@ -1109,7 +1110,30 @@ const prevYm = () => { const d = new Date(Date.UTC(+D.today.slice(0, 4), +D.toda
     // 2026-11-19 사용자: 이 카드는 '지난달 명예의 전당' (이번 달 순위는 레크리에이션 안 명예의 전당)
   return '<section class="card rec"><h2>🎮 레크리에이션<small>지난달 명예의 전당</small></h2>' +
       '<a class="playc" href="play.html?b=' + encodeURIComponent(D.belt || '') + '&g=' + encodeURIComponent(D.gender || '') + '"><span class="pi">🎮</span><div><b>레크리에이션 하러 가기</b><small>도장을 걸어 다니며 품새 · 격파 · 줄넘기 · 쉬는 시간 놀이 · 탈의실 꾸미기</small></div><i>›</i></a>' +
-      '<div class="rkh">🏆 ' + (+prevYm().slice(5)) + '월 명예의 전당 <small>(지난달)</small></div><div class="rkg" id="recRk">' + recRanks() + '</div></section>';
+      '</section>'; // 2026-11-30 사용자: 지난달 게임 순위는 명예의 전당 '🎮 게임' 탭으로 옮김
+  }
+  function gameFame() { // 🏆 명예의 전당 → 🎮 게임 (지난달 레크리에이션 순위)
+    if (!recTop || Date.now() - recAt > 60000) setTimeout(recLoad, 0);
+    return '<section class="card rec"><h2>🎮 게임 최우수<small>' + (+prevYm().slice(5)) + '월 (지난달)</small></h2><div class="rkg" id="recRk">' + recRanks() + '</div><p class="sub" style="margin-top:10px">이번 달 순위는 레크리에이션 안 명예의 전당에서 볼 수 있어요</p></section>';
+  }
+  // 🏅 티어 순위 (2026-11-30 사용자): 앱을 열 때 내 티어·별·뱃지 수를 서버에 보냄 → 모든 제자 순위
+  let tierRk = null, tierRkAt = 0;
+  function tierSend() {
+    try { const T = tierMe(), v = JSON.stringify({ t: T.t.k, st: T.me.st, bd: T.me.bd }), k = 'haerang-tier-sent:' + D.name, o = JSON.parse(localStorage.getItem(k) || 'null');
+      if (o && o.v === v && Date.now() - o.at < 6 * 3600e3) return; post('/k/tier', JSON.parse(v)).then(j => { if (j && j.ok) localStorage.setItem(k, JSON.stringify({ v, at: Date.now() })); }); } catch (_) {}
+  }
+  async function tierRkLoad() { const j = await post('/k/tier-rank'); if (j && j.ok) { tierRk = j; tierRkAt = Date.now(); } const el = $('tierRk'); if (el) el.innerHTML = tierRkHtml(); }
+  function tierRkHtml() {
+    if (!tierRk) return '<div class="sub">불러오는 중…</div>';
+    const ti = k => { const i = TIERS.findIndex(t => t.k === k); return i < 0 ? 99 : i; };
+    const L = tierRk.list.slice().sort((a, b) => ti(a.t) - ti(b.t) || b.st - a.st || b.bd - a.bd || a.n.localeCompare(b.n, 'ko')), mi = L.findIndex(x => x.n === D.name);
+    if (!L.length) return '<div class="sub">아직 순위가 없어요. 제자 앱을 연 친구부터 올라와요!</div>';
+    const row = (x, i) => { const t = TIERS[ti(x.t)] || TIERS[TIERS.length - 1]; return '<div class="trk' + (x.n === D.name ? ' me' : '') + '"><i>' + (i < 3 ? MEDAL[i] : i + 1) + '</i><span class="rav" style="background:' + esc(x.bg || 'var(--brand)') + '">' + avHtml(x.av || firstName(x.n).slice(0, 1)) + '</span><b>' + esc(x.n) + '</b>' + tierIc(t, 22) + '<em style="color:' + t.c1 + '">' + t.n + '</em></div>'; };
+    return L.slice(0, 30).map(row).join('') + (mi >= 30 ? '<div class="trk gap">⋯</div>' + row(L[mi], mi) : '') + '<p class="sub" style="margin-top:10px">' + L.length + '명 중 ' + (mi >= 0 ? '<b>' + (mi + 1) + '위</b>' : '아직 순위 없음') + ' · 티어가 같으면 별 → 뱃지가 많은 순서예요</p>';
+  }
+  function tierRank() {
+    if (!tierRk || Date.now() - tierRkAt > 60000) setTimeout(tierRkLoad, 0);
+    return '<section class="card"><h2>🏅 티어 순위<small>해랑경희 랭킹</small></h2><div id="tierRk">' + tierRkHtml() + '</div></section>';
   }
   function recRanks() {
     if (!recTop) return '<div class="sub">불러오는 중…</div>';
