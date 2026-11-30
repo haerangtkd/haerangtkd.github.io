@@ -315,7 +315,7 @@ function closeBox(L) { // 마감 버튼은 맨 위 (2026-11-16): 오늘 본 제�
   if (closed()) return '<div class="cbox">' + (meta.closed.notified ? '<p class="help" style="margin:0">✅ ' + new Date(meta.closed.notified).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' 학부모님께 결과 알림을 보냈어요.</p>' : '<button class="btn p" id="notify">학부모님께 결과 알림 보내기</button>') + '<button class="btn" id="reopen">마감 풀기</button></div><p class="help" style="margin:6px 0 0">마감을 풀면 이번 심사로 바뀐 띠가 예전 띠로 돌아가요 (그 뒤에 손으로 바꾼 띠는 그대로).</p>';
   const tn = L.filter(k => { const r = S.rows[k.id]; return r && !r.data.fin && !r.data.absent && Object.keys(r.data.sc || {}).length && isToday(r); }).length;
   const fn = L.filter(finOf).length, un = parts.filter(x => !x.notified);
-  const dn = L.filter(k => { const r = S.rows[k.id]; return r && !r.data.fin && !r.data.absent && (r.data.pass === true || r.data.pass === false); }).length;
+  const dn = L.filter(doneNew).length;
   return '<div class="cbox"><button class="btn r" id="closeD" style="flex:1">채점 끝난 제자만 결과 보내기' + (dn ? ' · ' + dn + '명' : '') + '</button></div>' + // 2026-11-30 사용자 결정: 월 전체 마감 대신 채점 끝난 제자만 확정·알림, 나머지는 채점하는 대로 또 보냄
     '<p class="help" style="margin:6px 0 0">합격·불합격을 고른 제자만 띠가 바뀌고 학부모님께 결과 알림이 가요. 안 본 제자(도복 안 입고 옴 등)는 나중에 채점해서 이 버튼을 다시 누르면 그 제자만 보내요.' + (fn ? ' · 🔒 보낸 제자 ' + fn + '명' : '') + '</p>' +
     '<button class="btn" id="close" style="margin-top:8px;width:100%">' + (+S.month.slice(5)) + '월 심사 전체 마감</button>' +
@@ -562,13 +562,15 @@ async function closeToday() {
   toast('확정했어요 · ' + j.cnt + '명 · 띠 바뀐 제자 ' + j.n + '명'); await load(true);
   notifyExam(j.sids); // 2026-11-26: 확정하면 학부모님께 바로 알림
 }
+// 2026-11-30: 과목·질문을 다 누르고 합격·불합격까지 고른 제자(끝남)만 — 하는 중인 제자는 빼요
+const doneNew = k => { const r = S.rows[k.id]; return !!r && !r.data.fin && !r.data.absent && stateOf(k) === 'done'; };
 async function closeDone() { // 채점 끝난 제자만 확정·알림 (2026-11-30)
   if (Object.keys(S.pend).length) return toast('저장하는 중이에요. 잠깐 뒤에 눌러 주세요');
-  const L = kids().filter(k => { const r = S.rows[k.id]; return r && !r.data.fin && !r.data.absent && (r.data.pass === true || r.data.pass === false); });
+  const L = kids().filter(doneNew);
   if (!L.length) return toast('새로 채점을 끝낸 제자가 없어요');
   const up = L.filter(k => dataOf(k).pass === true && dataOf(k).nb && dataOf(k).nb !== k.cur).length;
   if (!confirm('채점 끝난 제자 ' + L.length + '명의 결과를 보낼까요?\n\n' + L.map(k => k.name).join(', ') + '\n\n띠가 바뀌는 제자 ' + up + '명 · 학부모님께 결과 알림이 가요. 보낸 제자의 점수는 못 고쳐요(불합격은 재도전 채점으로).\n나머지 제자는 계속 채점할 수 있어요.')) return;
-  const j = await api('/api/exam-close', { month: S.month, done: true });
+  const j = await api('/api/exam-close', { month: S.month, done: true, sids: L.map(k => k.id) });
   if (!j.ok) return toast(j.error || '보내지 못했어요');
   toast('확정했어요 · ' + j.cnt + '명 · 띠 바뀐 제자 ' + j.n + '명'); await load(true);
   notifyExam(j.sids);
