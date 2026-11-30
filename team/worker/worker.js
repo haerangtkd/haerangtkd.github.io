@@ -673,7 +673,8 @@ async function route(path, req, env, ctx) {
         if (meta.closed) return json({ ok: false, error: '이미 마감했어요' });
         const done = !!b.done, today = !!b.today || done, td = kstDay(); // 채점 끝난 제자만 (2026-11-30 사용자 결정): 합격·불합격을 고른 제자만 확정·알림, 안 본 제자는 나중에 채점해서 따로 보냄 // 오늘만 마감 (2026-11-16 사용자 결정): 오늘 채점한 제자만 결과 확정(띠·알림), 나머지는 그 달 안에 계속 채점
         let rows = await all(env, 'SELECT sid, name, data, upd FROM exam WHERE month = ?', month); const applied = [], miss = [];
-        if (done) { rows = rows.filter(r => { const d = J(r.data, {}); return !d.fin && !d.absent && (d.pass === true || d.pass === false); }); if (!rows.length) return json({ ok: false, error: '새로 채점을 끝낸 제자가 없어요' }); }
+        if (done) { const want = Array.isArray(b.sids) ? b.sids.map(x => str(x, 40)) : null; // 화면에서 '끝남'인 제자만 보냄 (하는 중은 빼기, 2026-11-30)
+          rows = rows.filter(r => { const d = J(r.data, {}); return !d.fin && !d.absent && (d.pass === true || d.pass === false) && (!want || want.includes(r.sid)); }); if (!rows.length) return json({ ok: false, error: '새로 채점을 끝낸 제자가 없어요' }); }
         else if (today) { rows = rows.filter(r => { const d = J(r.data, {}); return !d.fin && !d.absent && Object.keys(d.sc || {}).length && kstDay(new Date(r.upd)) === td; }); if (!rows.length) return json({ ok: false, error: '오늘 채점한 제자가 없어요' }); }
         else rows = rows.filter(r => !J(r.data, {}).fin); // 이미 확정한 제자는 띠·알림을 다시 하지 않음
         { const und = rows.filter(r => { const d = J(r.data, {}); return !d.absent && d.pass !== true && d.pass !== false && d.v === 2; }); if (und.length) return json({ ok: false, error: '합격·불합격을 안 고른 제자가 ' + und.length + '명 있어요: ' + und.slice(0, 5).map(r => r.name).join(', ') }); }
