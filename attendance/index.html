@@ -455,7 +455,6 @@ function todayList() {
 }
 function renderToday() {
   const d = S.day; $('tDate').value = d;
-  if (d <= today() && !S.kdLoad.has(d)) { S.kdLoad.add(d); kdayLoad(d); }
   const list = todayList(), cells = new Map(list.map(s => [s.id, cell(s, d)]));
   const cnt = { all: list.length, o: 0, x: 0, u: 0 };
   for (const c of cells.values()) c.k === 'o' ? cnt.o++ : c.k === 'x' ? cnt.x++ : cnt.u++;
@@ -515,7 +514,6 @@ function rowHtml(s, c) {
   let h = '<li data-id="' + s.id + '"><div class="st"><input type="checkbox" class="cb"' + (S.sel.has(s.id) ? ' checked' : '') + '><div class="nm"><b>' + esc(s.name) + '</b><small>' + esc(g.label) + ' · ' + esc(daysLabel(daysOn(s, d))) + '</small>' + (tags.length ? '<div>' + tags.join('') + '</div>' : '') + '</div><div class="acts">' +
     '<button class="ab' + (c.k === 'o' ? ' o' : '') + '" data-a="o">출석</button><button class="ab' + (c.k === 'x' ? ' x' : '') + '" data-a="x">결석</button><button class="ab cn' + (cneedOf(s.id, d) ? ' on' : '') + '" data-a="cn">연락 필요</button></div></div>' + notesRow(s, d);
   if (c.k === 'o') { const ps = (c.p || '').split('/'); h += '<div class="pers" data-p><span>시간부</span>' + PER.map(p => '<button class="' + (ps.includes(p) ? 'on' : '') + '" data-p="' + p + '">' + p + '</button>').join('') + '</div>'; }
-  if (c.k === 'o' && d <= today()) { const kv = (S.kday.get(d) || {})[s.name] || {}; h += '<div class="pers kdy"><span>정리</span>' + [['p', '🎒 점퍼·가방'], ['m', '🥋 도복 접기']].map(([k, t]) => '<button class="' + (kv[k] ? 'on' : '') + '" data-kd="' + k + '">' + (kv[k] ? '✓ ' : '') + t + '</button>').join('') + '</div>'; } // 2026-11-29 인성교육 활동지 1·2번
   return h + '</li>';
 }
 async function setAtt(items, day = S.day) {
