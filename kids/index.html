@@ -415,9 +415,9 @@
   .nh img{width:26px;height:26px;object-fit:contain}.nh b{font-size:18px;font-weight:900;letter-spacing:-.3px}
   .nhp{display:flex;align-items:center;gap:8px;border:0;background:none;color:var(--ink);font:inherit;padding:0;margin-right:auto}.nhp .av{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:15px;font-weight:900;color:#fff;overflow:hidden}.nhp .av .pimg{width:26px;height:26px}.nhp b{font-size:17px;font-weight:900}.nhp em{font-style:normal;color:var(--muted);font-size:18px}
   .nhb{border:0;background:none;font-size:21px;width:40px;height:40px;position:relative;padding:0}.nhb i{position:absolute;top:8px;right:8px;width:7px;height:7px;border-radius:50%;background:#E5484D}
-  .ntab{position:sticky;top:46px;z-index:5;display:flex;gap:22px;margin:0 -14px;padding:0 16px;background:#0B0B0C;border-bottom:1px solid #232326;overflow-x:auto;scrollbar-width:none}.ntab::-webkit-scrollbar{display:none}
-  .ntab button{flex:none;border:0;background:none;color:#8E8B90;font:inherit;font-size:15.5px;font-weight:800;padding:10px 0 9px;border-bottom:2.5px solid transparent;margin-bottom:-1px}.ntab button.on{color:#fff;border-bottom-color:#E5484D}
-  .vhome .news{margin:0 -14px;border-radius:0;background:#0B0B0C;border-bottom:1px solid #1D1D20;font-size:13.5px}
+  .ntab{position:sticky;top:0;z-index:5;display:flex;gap:22px;margin:0 -14px;padding:0 16px;background:#0B0B0C;border-bottom:1px solid #232326;overflow-x:auto;scrollbar-width:none}.ntab::-webkit-scrollbar{display:none}
+  .ntab button{flex:none;border:0;background:none;color:#8E8B90;font:inherit;font-size:19px;font-weight:800;padding:11px 0 10px;border-bottom:2.5px solid transparent;margin-bottom:-1px}.ntab button.on{color:#fff;border-bottom-color:#E5484D}
+  .vhome .news{margin:-14px -14px 0;border-radius:0;background:#0B0B0C;border-bottom:1px solid #1D1D20;font-size:13.5px}
   .vhome .newsL{margin:0 -14px}
   .vhome .mcard{margin-top:12px}
   .vhome #body>.card,.vhome #body>.qic,.vhome #body>.goalr{margin:10px -14px 0;border:0;border-radius:0;background:#151517;padding-left:18px;padding-right:18px}
@@ -427,6 +427,7 @@
   html.vhome body{background:#060607}
   .nav{border-top:1px solid #232326;padding-top:4px}.nav button{gap:3px}
   .nav button.mid{top:0;flex:1}.nav button.mid .lc{width:auto;height:auto;background:none;box-shadow:none!important;font-size:22px}.nav button.mid:not(.on) .lc{filter:grayscale(1);opacity:.45}.nav button.mid:not(.on){color:#6E6E73}.nav button.mid.on{color:#fff}
+  .kwish{display:block;width:100%;margin:18px 0 4px;border:1.5px dashed #555;border-radius:14px;background:none;color:inherit;font:inherit;font-size:15px;padding:14px;text-align:center}.kwish b{color:#E5484D}
   /* 🏅 랭킹 티어 (2026-11-29) */
   .tierC{display:flex;align-items:center;gap:12px;width:100%;margin-top:12px;border:1.5px solid var(--t2);border-radius:16px;padding:12px 14px;background:linear-gradient(110deg,color-mix(in srgb,var(--t2) 35%,#151517),#151517 70%);color:var(--ink);font:inherit;text-align:left}
   .tierC div{flex:1;min-width:0;display:flex;flex-direction:column}.tierC small{font-size:12px;color:var(--muted);font-weight:700}.tierC b{font-size:20px;font-weight:900;color:var(--t1)}.tierC span{font-size:12.5px;color:#D6D2CD;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tierC em{font-style:normal;color:var(--muted);font-size:20px}
@@ -737,7 +738,9 @@
     const N = newsList(); newsI = Math.min(newsI, Math.max(0, N.length - 1));
     // 2026-11-29 시험용(네이버 앱 배치): 위 머리줄(도장 이름) + 밑줄 탭 — 탭을 누르면 그 내용만 보임 (같은 것이 두 번 나오지 않게)
     const HT = [['home', '홈'], ['hw', '미션'], ['badge', '뱃지'], ['rep', '리포트']];
-    h += '<header class="nh"><img src="../img/lion-white.png" alt=""><b>해랑경희</b></header>' +
+    // 2026-11-30 사용자: 위 '해랑경희' 머리줄 빼고, 🔔 소식 줄을 맨 위로 (홈 안 모든 탭에서 보임)
+    h += '<div class="news" id="newsB"><i>🔔</i><span>' + esc(N[newsI] || ('안녕, ' + nm + '! 오늘도 기합 크게!')) + '</span><b>' + (N.length > 1 ? '⌄' : '') + '</b></div>' +
+      (newsOpen && N.length > 1 ? '<div class="newsL">' + N.map(x => '<div>' + esc(x) + '</div>').join('') + '</div>' : '') +
       '<nav class="ntab">' + HT.map(([k, t]) => '<button data-ht="' + k + '" class="' + (k === homeTab ? 'on' : '') + '">' + t + '</button>').join('') + '</nav>';
     const hw = (D.hw || []).filter(x => (x.kids || []).includes(D.name)), hwDone = hw.filter(x => (x.chk || []).some(c => c.kid === D.name && (x.mode !== 'daily' || c.day === today))).length;
     if (homeTab === 'hw') return h + '<section class="card" id="hwCard"><h2>✅ 미션<small>' + hwDone + ' / ' + hw.length + ' 했어요</small></h2>' + (hw.length ? hw.map(hwRow).join('') : '<p class="sub">지금 미션이 없어요</p>') + '</section>';
@@ -746,8 +749,6 @@
       const GOT = D.prof.got || {}, B = myBadges().map((b, i) => ({ b, i, d: GOT[b.k] || '' })).sort((x, y) => (y.d > x.d) - (y.d < x.d) || y.i - x.i).map(x => x.b), show = B.slice(0, 8);
       return h + '<section class="card nbdg"><h2 class="lnk" id="badgeB">나의 뱃지<small>' + B.length + ' / ' + badges().length + ' · 전체 보기 ›</small></h2><div class="b4">' + Array.from({ length: Math.max(4, Math.ceil(show.length / 4) * 4) }, (_, i) => show[i] ? '<button data-bd="' + show[i].k + '"><span class="ic">' + bIc(show[i]) + '</span>' + esc(show[i].t) + '</button>' : '<button id="badgeB2"><span class="ic lk">🔒</span>도전해요</button>').join('') + '</div></section>';
     }
-    h += '<div class="news" id="newsB"><i>🔔</i><span>' + esc(N[newsI] || ('안녕, ' + nm + '! 오늘도 기합 크게!')) + '</span><b>' + (N.length > 1 ? '⌄' : '') + '</b></div>' +
-      (newsOpen && N.length > 1 ? '<div class="newsL">' + N.map(x => '<div>' + esc(x) + '</div>').join('') + '</div>' : '');
     // 📩 봉투 (2026-11-15): 부모님께는 봉투, 제자에게는 '준비가 되었어요! 가족과 상담해 보세요!' — 답장 안 했거나 답장 3일 안
     if (0) (D.envs || []).forEach(x => {
       h += '<section class="kenv"><div class="kef">To live a life of confidence in<br>new challenges through Taekwondo.</div><div class="keb"><small>📩 도장에서 봉투가 왔어요!</small><b>' + esc(x.msg) + '</b><span class="ket">' + esc(x.title) + '</span>' +
@@ -1250,7 +1251,7 @@ const prevYm = () => { const d = new Date(Date.UTC(+D.today.slice(0, 4), +D.toda
         if (!root.querySelector('#kq')) { root.innerHTML = '<header class="kh ks"><input id="kq" placeholder="물건 이름을 적어 보세요" autocomplete="off"><button data-sx>취소</button></header><div class="kbd"></div>';
           const inp = root.querySelector('#kq'); inp.value = q; inp.focus(); inp.oninput = () => { q = inp.value.trim(); draw(); }; }
         const L = q ? items.filter(x => (x.name + ' ' + (x.cat || '')).includes(q)) : [];
-        root.querySelector('.kbd').innerHTML = q ? '<p class="kc2">찾은 물건 ' + L.length + '개</p>' + grid(L) : '<div class="kz">찾고 싶은 물건 이름을 적어 보세요</div>'; return;
+        root.querySelector('.kbd').innerHTML = q ? '<p class="kc2">찾은 물건 ' + L.length + '개</p>' + grid(L) + '<button class="kwish" data-wish>💡 찾는 물건이 없나요? <b>건의하기 ›</b></button>' : '<div class="kz">찾고 싶은 물건 이름을 적어 보세요</div>'; return;
       }
       if (tab === 'home') {
         const rec = items.filter(x => x.left > 0).slice().sort((a, b) => b.id - a.id).slice(0, 8), pr = PR[price];
@@ -1258,7 +1259,7 @@ const prevYm = () => { const d = new Date(Date.UTC(+D.today.slice(0, 4), +D.toda
           (cats.length ? '<div class="kci">' + cats.map(c => { const f = items.find(x => x.cat === c); return '<button data-cat="' + esc(c) + '"><span>' + (f && f.img ? '<img src="' + esc(f.img) + '" alt="">' : esc((f && f.emoji) || '🎁')) + '</span>' + esc(c) + '</button>'; }).join('') + '</div>' : '') +
           (rec.length ? '<h2 class="kt">이번 달 새로 들어온 물건</h2><div class="kr">' + rec.map(card).join('') + '</div>' : '') +
           '<h2 class="kt">가격대별로 보기</h2><div class="kch">' + PR.map((p, i) => '<button data-pr="' + i + '" class="' + (i === price ? 'on' : '') + '">' + p[0] + '</button>').join('') + '</div>' +
-          grid(items.filter(x => x.price >= pr[1] && x.price <= pr[2])) + '<p class="kft">주문은 언제든 할 수 있고, 물건은 <b>금요일</b>에 한꺼번에 받아요.<br>물건 개수는 매달 1일에 다시 채워져요.</p>';
+          grid(items.filter(x => x.price >= pr[1] && x.price <= pr[2])) + '<button class="kwish" data-wish>💡 찾는 물건이 없나요? <b>건의하기 ›</b></button><p class="kft">주문은 언제든 할 수 있고, 물건은 <b>금요일</b>에 한꺼번에 받아요.<br>물건 개수는 매달 1일에 다시 채워져요.</p>';
       } else if (tab === 'cat') {
         const L = items.filter(x => !cat || x.cat === cat);
         body = '<div class="kch top">' + ['', ...cats].map(c => '<button data-cat2="' + esc(c) + '" class="' + (c === cat ? 'on' : '') + '">' + (c ? esc(c) : '전체') + '</button>').join('') + '</div><p class="kc2">물건 ' + L.length + '개</p>' + grid(L);
@@ -1277,6 +1278,12 @@ const prevYm = () => { const d = new Date(Date.UTC(+D.today.slice(0, 4), +D.toda
     root.addEventListener('click', e => {
       const t = e.target;
       if (t.closest('[data-cl]')) return close();
+      if (t.closest('[data-wish]')) { // 💡 스토어에 없는 물건 건의 (2026-11-30 사용자: 10자 이내)
+        modal('<p class="kmt">어떤 물건이 있으면 좋겠어요?</p><input id="kwI" maxlength="10" placeholder="10자까지 (예: 포켓몬 카드)" autocomplete="off" style="width:100%;box-sizing:border-box;border:2px solid #ddd;border-radius:12px;padding:12px;font:inherit;font-size:17px;margin:4px 0 6px"><p class="kms"><span id="kwN">0</span> / 10자 · 사범님께 전달돼요</p><div class="kmr"><button class="kbt g" data-mx>그만두기</button><button class="kbt" data-mok>건의하기</button></div>', null);
+        const m = root.querySelector('.kmo:last-child'), inp = m.querySelector('#kwI'); inp.focus(); inp.oninput = () => { if (inp.value.length > 10) inp.value = inp.value.slice(0, 10); m.querySelector('#kwN').textContent = inp.value.length; };
+        m.querySelector('[data-mok]').onclick = async ev => { ev.stopPropagation(); const v = inp.value.trim(); if (!v) return inp.focus(); if (busy) return; busy = true; const j = await post('/k/shop-wish', { text: v }); busy = false; m.remove(); say(j.ok ? '건의했어요! 💡<br>사범님이 확인해요' : esc(j.error || '잠시 뒤에 다시 해 주세요')); };
+        return;
+      }
       if (t.closest('[data-bk]')) { cur = null; return draw(); }
       if (t.closest('[data-sr]')) { tab = 'search'; q = ''; cur = null; return draw(); }
       if (t.closest('[data-sx]')) { tab = 'home'; q = ''; return draw(); }
