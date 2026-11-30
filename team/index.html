@@ -1395,25 +1395,32 @@ function refCard(sch) {
 async function kdayLoad(day, names) {
   if (S.kdAt && S.kdAt.day === day && Date.now() - S.kdAt.at < 30000) return; S.kdAt = { day, at: Date.now() };
   const j = await api('/api/kday', { day, names }); if (!j || !j.ok) { S.kdAt = null; return; }
-  const mp = j.map || {}; if (!S.kday || S.kday.day !== day || JSON.stringify(S.kday.map) !== JSON.stringify(mp)) { S.kday = { day, map: mp }; if (S.tab === 'home') render(); }
+  const mp = j.map || {}; if (!S.kday || S.kday.day !== day || JSON.stringify(S.kday.map) !== JSON.stringify(mp)) { S.kday = { day, map: mp }; kdayRedraw(); }
 }
 function kdayKids() { const ks = kidStats(), seen = new Set(); return [...ks.here, ...ks.notYet].filter(s => s.name && !seen.has(s.name) && seen.add(s.name)).sort((a, b) => a.name.localeCompare(b.name, 'ko')); }
-function kdayCard() {
-  if (!S.kids) return '';
-  const t = today(), L = kdayKids(); if (!L.length) return '';
+function kdayHtml() { // 2026-11-30 사용자: 대시보드에서 빼고 더보기 ② 수련·성장 아이콘 → 새 창
+  if (!S.kids) return '<p class="empty">출석부 명단을 불러오는 중이에요…</p>';
+  const t = today(), L = kdayKids(); if (!L.length) return '<p class="empty">오늘 수련하는 제자가 없어요</p>';
   kdayLoad(t, L.map(s => s.name));
   const m = (S.kday && S.kday.day === t && S.kday.map) || {}, v = n => m[n] || {}, done = L.filter(s => v(s.name).p && v(s.name).m).length;
-  return '<div class="sec" id="kdSec"><div class="sh"><h2>정리 체크</h2><em class="lft">' + done + ' / ' + L.length + '명 완료</em></div>' +
-    '<p class="help" style="margin:0 0 6px">🎒 점퍼·가방 정리 · 🥋 도복 접어 넣기 — 확인하면 눌러요. 제자 앱 수련 로그에 바로 들어가요.</p>' +
-    clip('kdL', L.map(s => '<div class="kdr"><b>' + esc(s.name) + '</b>' + [['p', '🎒'], ['m', '🥋']].map(([k, ic]) => '<button class="' + (v(s.name)[k] ? 'on' : '') + '" data-kd="' + k + '" data-kn="' + esc(s.name) + '">' + ic + '</button>').join('') + '</div>').join(''), '명', 'kdl') + '</div>';
+  return '<p class="help" style="margin:0 0 8px">' + md(t) + ' · 오늘 수련하는 제자 ' + L.length + '명 · <b>' + done + '명 모두 완료</b><br>🎒 점퍼·가방 정리 · 🥋 도복 접어 넣기 — 확인하면 눌러요. 제자 앱 수련 로그에 바로 들어가요.</p>' +
+    '<div class="kdl">' + L.map(s => '<div class="kdr"><b>' + esc(s.name) + '</b>' + [['p', '🎒'], ['m', '🥋']].map(([k, ic]) => '<button class="' + (v(s.name)[k] ? 'on' : '') + '" data-kd="' + k + '" data-kn="' + esc(s.name) + '">' + ic + '</button>').join('') + '</div>').join('') + '</div>';
 }
+function kdaySheet() {
+  loadKids();
+  sheet('<div class="shead"><button class="btn" data-close>‹</button><h2>🎒 정리 체크</h2></div><div id="kdB">' + kdayHtml() + '</div>', ov => {
+    ov.closest('.ov') && ov.classList.add('full');
+    ov.addEventListener('click', e => { const b = e.target.closest('[data-kd]'); if (b) kdToggle(b); });
+  });
+}
+function kdayRedraw() { const el = document.getElementById('kdB'); if (el) el.innerHTML = kdayHtml(); }
 async function kdToggle(b) {
   const t = today(), n = b.dataset.kn, k = b.dataset.kd; if (!n) return;
   if (!S.kday || S.kday.day !== t) S.kday = { day: t, map: {} };
   const x = Object.assign({}, S.kday.map[n] || {}), on = !x[k]; if (on) x[k] = 1; else delete x[k];
-  S.kday.map = Object.assign({}, S.kday.map, { [n]: x }); S.kdAt = { day: t, at: Date.now() }; b.classList.toggle('on', on); render();
+  S.kday.map = Object.assign({}, S.kday.map, { [n]: x }); S.kdAt = { day: t, at: Date.now() }; b.classList.toggle('on', on); kdayRedraw();
   const j = await api('/api/kday-set', { day: t, name: n, k, on });
-  if (!j || !j.ok) { const y = Object.assign({}, S.kday.map[n] || {}); if (on) delete y[k]; else y[k] = 1; S.kday.map = Object.assign({}, S.kday.map, { [n]: y }); render(); toast((j && j.error) || '저장하지 못했어요. 다시 눌러 주세요'); }
+  if (!j || !j.ok) { const y = Object.assign({}, S.kday.map[n] || {}); if (on) delete y[k]; else y[k] = 1; S.kday.map = Object.assign({}, S.kday.map, { [n]: y }); kdayRedraw(); toast((j && j.error) || '저장하지 못했어요. 다시 눌러 주세요'); }
 }
 function renderHome() {
   const t = today(), open = itemsOf('todo').filter(x => !isDone(x) && statusOf(x) !== '보류');
@@ -1446,7 +1453,7 @@ function renderHome() {
       kpi('c4' + (todayT.some(isLate) || clLate ? ' blink' : ''), 'data-kgo="task"', '할일·청소', left) + '</div>' +
     cneedCard() + checkCard() + twCard() + outReqCard() + delReqCard() + docCard() +
     '<div class="attl"><button data-kh="1"><b>오늘 출석</b><span>' + (ks ? '출석 ' + ks.here.length + ' · 결석 ' + ks.absent.length + ' · <em' + (ks.notYet.length ? ' class="r"' : '') + '>미확인 ' + ks.notYet.length + '</em>' : '불러오는 중…') + '</span></button><button class="lbtn" data-app="appAtt">출석부 ›</button></div>' +
-    kdayCard() + pickupCard() +
+    pickupCard() +
     '<div class="sec' + (clLate ? ' blink' : '') + '" id="tdSec"><div class="sh"><h2>오늘 할 일 · 청소</h2>' + (left ? '<em class="lft">' + left + '개 남음</em>' : '') + '<button class="more" data-go="task">전체 보기 ›</button></div>' +
       (left ? clM.map(m => m.left.map(x => '<button class="todo cl2 blink" data-cl="' + esc(x) + '" data-cd="' + m.day + '"' + (m.who === S.me.id ? '' : ' disabled') + '><span class="ck"></span><span class="t"><b><span class="kt t2">청소</span>' + esc(x) + ' <small style="display:inline;color:var(--no)">' + missLbl(m) + ' 안 함</small></b></span><span class="who">' + (m.who ? esc(nameOf(m.who)) : '') + '</span></button>').join('')).join('') + todayT.map(tdRow).join('') + clT.map(x => clRow(t, x)).join('') + clW.map(x => clRow(wk, x)).join('') : '<p class="empty">오늘 할 일·청소를 다 했어요 👍</p>') +
       (clT.length && cw !== S.me.id ? '<p class="help" style="margin:6px 0 0">청소는 이번 주 담당자만 체크해요</p>' : '') +
@@ -1483,7 +1490,6 @@ function pkToggle(n) { // 등원·픽업 결석 표시 (꾹 누르기, 2026-11-1
   document.addEventListener('contextmenu', e => { if (e.target.closest('#pkL')) e.preventDefault(); });
 }
 $('v-home').onclick = async e => {
-  { const kd = e.target.closest('[data-kd]'); if (kd) return kdToggle(kd); } // 🎒·🥋 정리 체크
   if (await onHomeExtra(e)) return;
   if (e.target.id === 'pushOn') return enablePush();
   if (e.target.id === 'testOff') { if (!confirm('시험 모드를 끌까요? 다시 모든 직원에게 알림이 가요.')) return; const r = await api('/api/test-push', { mid: '' }); if (!r.ok) return toast(r.error || '끄지 못했어요'); S.testOnly = null; toast('시험 모드를 껐어요'); return render(); }
@@ -1525,7 +1531,7 @@ const attAbsOf = day => ((S.attAbs || new Map()).get(day) || {}).names || [];
 // 더보기 = 지도 (2026-11-18 사용자: 헤매지 않게 영역별로 — 기능은 지우지 않고 4개 영역으로 나눔)
 const MORE_MAP = [ // 2026-11-19 사용자: ① 제자 관리 맨 앞에 제자 코드, 학부모님 연락
   ['① 제자 관리', '제자 코드 · 학부모님 연락 · 원생 정보 · 요일 · 중요사항 · 서류', [['kcode', '🔑', '제자 코드'], ['pcon', '💬', '학부모님 연락'], ['kids', '🥋', '원생'], ['note', '📌', '중요사항'], ['days', '📅', '요일 변경'], ['temp', '🗓', '임시변경'], ['pqr', '📱', '학부모 앱 QR'], ['docs', '📝', '등록 서류']]],
-  ['② 수련 · 성장', '출석 · 심사 · 기록 · 제자 앱', [['appAtt', '📋', '출석부'], ['appExam', '🏅', '심사'], ['appRec', '🏆', '기네스'], ['tword', '✍', '사범님 한마디'], ['hw', '🎯', '미션'], ['sun', '⭐', '도장 찍기'], ['mile', '💰', '포인트'], ['shop', '🛍', '포인트 상점'], ['kpush', '📣', '제자 앱 알림'], ['kapp', '🎽', '제자 앱 열기']]],
+  ['② 수련 · 성장', '출석 · 심사 · 기록 · 제자 앱', [['appAtt', '📋', '출석부'], ['appExam', '🏅', '심사'], ['appRec', '🏆', '기네스'], ['tword', '✍', '사범님 한마디'], ['hw', '🎯', '미션'], ['sun', '⭐', '도장 찍기'], ['kday', '🎒', '정리 체크'], ['mile', '💰', '포인트'], ['shop', '🛍', '포인트 상점'], ['kpush', '📣', '제자 앱 알림'], ['kapp', '🎽', '제자 앱 열기']]],
   ['③ 도장 운영', '학부모 앱 · 행사 · 소식', [['appNtc', '📣', '알림 관리'], ['table', '🎟', '행사·구매'], ['notice', '📢', '공지'], ['photo', '🖼', '사진']]],
   ['④ 업무 앱 · 시스템', '내 업무 · 기록 · 설정', [['cal', '📅', '달력'], ['mine', '☑', '내 업무'], ['log', '🔔', '알림 기록'], ['widget', '📱', '위젯'], ['backup', '📦', '백업'], ['settings', '⚙', '설정']]],
 ];
@@ -1547,6 +1553,7 @@ $('v-more').onclick = async e => {
     if (k === 'pcon') return pmAllSheet();
     if (['kapp', 'days', 'temp', 'pqr', 'note'].includes(k)) return kidAct(k);
     if (k === 'sun') return sunSheet();
+    if (k === 'kday') return kdaySheet();
     if (k === 'mile') return mileSheet();
     if (k === 'shop') return shopSheet();
     if (k === 'widget') return widgetSheet();
@@ -2337,7 +2344,7 @@ async function loadKids(force) {
   const j = await api('/api/students');
   api('/api/kid-apps').then(r => { if (r && r.ok) { S.kapps = r.apps || {}; if (S.tab === 'kids') drawKidList(); } }); // 앱 가입 표시 (2026-11-19)
   if (j.ok) { S.kids = j.students || []; S.kidsHere = new Set(j.here || []); S.kidsAbs = new Set(j.absent || []); S.cneed = j.cneed || []; S.kidsErr = ''; } else { S.kidsErr = j.error || '출석부를 불러오지 못했어요'; S.kids = S.kids || null; }
-  if (S.tab === 'kids' || S.tab === 'home') render();
+  if (S.tab === 'kids' || S.tab === 'home') render(); kdayRedraw();
 }
 async function loadDash() { if (S.dashAt && Date.now() - S.dashAt < 60000) return; S.dashAt = Date.now(); const j = await api('/api/dash'); const v = j.ok ? j.pending : null; const sk = JSON.stringify([j.hpSkip || [], j.wait || [], j.apps || null]); if (v !== S.dashPending || sk !== S.dashKey) { S.dashKey = sk; S.dashPending = v; S.dashWait = j.wait || []; S.dashApps = j.apps || null; S.hpSkip = j.hpSkip || []; if (S.tab === 'home') render(); } loadSite(); }
 function kidStats() {
@@ -2539,6 +2546,7 @@ function shopSheet() {
         '<h3>📦 금요일 전달 (' + D.wait.length + '개)</h3>' + (D.wait.length ? Object.entries(by).map(([n, L]) => '<div class="kh" style="display:flex;gap:8px;align-items:center"><div style="flex:1"><b>' + esc(n) + '</b><br>' + L.map(o => esc(o.emoji + ' ' + o.iname) + ' <small><a href="#" data-sc2="' + o.id + '" style="color:#C0392B">취소</a></small>').join('<br>') + '</div><button class="btn g" data-sd="' + esc(n) + '">전달했어요</button></div>').join('') : '<p class="empty">기다리는 주문이 없어요</p>') +
         '<h3>🛒 물건 (' + D.items.length + '개)</h3>' + D.items.map(x => '<div class="kh" style="display:flex;gap:8px;align-items:center' + (x.on ? '' : ';opacity:.45') + '">' + (x.img ? '<img src="' + x.img + '" style="width:44px;height:44px;border-radius:8px;object-fit:cover">' : '<span style="font-size:24px">' + esc(x.emoji) + '</span>') + '<div style="flex:1"><b>' + esc(x.name) + '</b> ' + won(x.price) + '<br><small>' + (x.cat ? esc(x.cat) + ' · ' : '') + '이번 달 남은 ' + x.left + ' / ' + x.qty + '개' + (x.on ? '' : ' · 숨김') + '</small></div><button class="btn" data-se="' + x.id + '">고치기</button></div>').join('') +
         (edit ? form : '<button class="btn g" id="shAdd" style="width:100%;margin-top:8px">＋ 물건 추가</button>') +
+        '<h3>💡 제자 건의 (' + (D.wishes || []).length + '개)</h3>' + ((D.wishes || []).length ? clip('shopwish', D.wishes.map(w => '<div class="kh" style="display:flex;gap:8px;align-items:center"><div style="flex:1"><b>' + esc(w.t) + '</b><br><small>' + esc(w.name) + ' · ' + md(dayOf(w.at)) + '</small></div><button class="btn" data-swd="' + w.id + '">지우기</button></div>').join(''), '개') : '<p class="help">제자 앱 스토어에서 \'건의하기\'로 적은 물건이 여기 모여요</p>') +
         (D.done.length ? '<h3>지난 주문</h3>' + clip('shopdone', D.done.map(o => '<div class="kh">' + esc(o.name) + ' · ' + esc(o.emoji + ' ' + o.iname) + ' <b style="color:' + (o.status === 'done' ? '#1E7A46' : '#999') + '">' + (o.status === 'done' ? '전달함' : '취소') + '</b><small>' + md(dayOf(o.done_at || o.at)) + (o.by ? ' · ' + esc(o.by) : '') + '</small></div>').join(''), '개') : '');
       if (edit) { const f = ov.querySelector('#shN'); f && f.focus(); } };
     const load = async (path, body) => { const j = await api(path, body || {}); if (!j.ok) { toast(j.error || '안 됐어요'); return false; } D = j; draw(); return true; };
@@ -2550,6 +2558,7 @@ function shopSheet() {
       catch (_) { toast('사진을 읽지 못했어요'); } });
     ov.addEventListener('click', async e => {
       if (e.target.id === 'shAdd') { edit = {}; return draw(); }
+      const sw = e.target.closest('[data-swd]'); if (sw) { if (!confirm('이 건의를 지울까요?')) return; if (await load('/api/shop-wish-del', { id: +sw.dataset.swd })) toast('지웠어요'); return; } // 💡 제자 건의 (2026-11-30)
       if (e.target.id === 'shX') { edit = null; return draw(); }
       const se = e.target.closest('[data-se]'); if (se) { edit = Object.assign({}, D.items.find(x => x.id === +se.dataset.se)); return draw(); }
       if (e.target.id === 'shIX') { e.preventDefault(); keep(); edit.img = ''; edit.imgSet = true; return draw(); }
