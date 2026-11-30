@@ -1022,6 +1022,7 @@ async function route(path, req, env, ctx) {
     return json({ ok: true });
   }
   if (path.startsWith('/api/shop-')) { // 🛍 포인트 상점 — 직원: 물건·가격·한 달 재고 정하기, 금요일 전달 목록
+    if (path === '/api/shop-wait') return json({ ok: true, wait: await all(env, "SELECT id, iname, emoji, price, name, at FROM shop_ord WHERE status = 'wait' ORDER BY name, id") }); // 대시보드 금요일 전달 카드 (사진 없이 가볍게, 2026-11-30)
     if (path === '/api/shop-save') { const nm = str(b.name, 30).trim(), price = Math.floor(+b.price), qty = Math.floor(+b.qty);
       if (!nm) return json({ ok: false, error: '물건 이름을 넣어 주세요' }); if (!(price >= 100 && price <= 1000000)) return json({ ok: false, error: '가격을 100원 이상으로 넣어 주세요' }); if (!(qty >= 0 && qty <= 999)) return json({ ok: false, error: '재고를 0~999개로 넣어 주세요' });
       const img = typeof b.img === 'string' && (b.img === '' || /^data:image\/(jpeg|png|webp);base64,/.test(b.img)) && b.img.length < 300000 ? b.img : null, cat = str(b.cat, 12).trim(), info = str(b.info, 300).trim();
