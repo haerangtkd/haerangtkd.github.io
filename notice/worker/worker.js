@@ -641,7 +641,7 @@ async function route(path, req, env) {
     if (!env.SYNC_KEY || !(await sameText(req.headers.get('X-Sync-Key') || '', env.SYNC_KEY))) return json({ ok: false, error: 'sync key' }, 401);
     const today = kstDay(new Date()), day = String(b.day || '');
     if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return json({ ok: false, error: '날짜를 확인해 주세요' });
-    if (path === '/sync/kday-get') { const map = {}; for (const n of cleanNames(Array.isArray(b.names) ? b.names.slice(0, 300) : [])) { const d = (await kvj(env, 'kday:' + n)) || {}; if (d[day]) map[n] = d[day]; } return json({ ok: true, map }); }
+    if (path === '/sync/kday-get') { const map = {}; for (const n of cleanNames(Array.isArray(b.names) ? b.names.slice(0, 300) : [], 300)) { const d = (await kvj(env, 'kday:' + n)) || {}; if (d[day]) map[n] = d[day]; } return json({ ok: true, map }); }
     const k = String(b.k || ''), name = cleanNames([b.name])[0];
     if (day > today || !['p', 'm'].includes(k) || !name) return json({ ok: false, error: '체크할 수 없는 날이에요' });
     const d = (await kvj(env, 'kday:' + name)) || {}, x = Object.assign({}, d[day] || {}); if (b.on) x[k] = 1; else delete x[k];
@@ -1379,8 +1379,8 @@ async function send(env, b) {
   const body = String(b.body || '').slice(0, 300).trim();
   if (!title) return { ok: false, error: '제목이 비어 있습니다' };
   const st = await kidStatus(env), gone = c => st[c] === '퇴관';
-  const targets = cleanNames(b.children).filter(c => !gone(c));
-  if (b.children && cleanNames(b.children).length && !targets.length) return { ok: true, total: 0, sent: 0, failed: 0, removed: 0, next: null, left: true }; // 퇴관한 아이에게만 보내는 알림
+  const targets = cleanNames(b.children, 300).filter(c => !gone(c));
+  if (b.children && cleanNames(b.children, 300).length && !targets.length) return { ok: true, total: 0, sent: 0, failed: 0, removed: 0, next: null, left: true }; // 퇴관한 아이에게만 보내는 알림
   const offset = Math.max(0, b.offset | 0);
   let subs = await all(env, 'SELECT id, kids, ok, ep, p256, auth FROM parents WHERE ep IS NOT NULL ORDER BY id');
   subs = subs.filter(s => { const k = J(s.kids, []); return !k.length || k.some(c => !gone(c)); }); // 아이가 모두 퇴관인 보호자는 빼기
@@ -1467,11 +1467,11 @@ async function checkInvite(env, req, raw) {
   return { ok: true, inv, left: inv.max - used };
 }
 
-function cleanNames(arr) {
+function cleanNames(arr, max) { // max: 몇 명까지 (기본 6) — 여러 제자에게 보내는 알림은 300 (2026-11-30: 심사 결과가 6가정에만 가던 문제)
   if (!Array.isArray(arr)) return [];
   const seen = new Set();
   for (const x of arr) { const n = String(x || '').replace(/\s+/g, '').slice(0, 20); if (n) seen.add(n); }
-  return [...seen].slice(0, 6);
+  return [...seen].slice(0, max || 6);
 }
 function sameList(a, b) { return JSON.stringify([...(a || [])].sort()) === JSON.stringify([...(b || [])].sort()); }
 async function sameText(a, b) {
