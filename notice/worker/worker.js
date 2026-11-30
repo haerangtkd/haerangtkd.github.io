@@ -957,7 +957,7 @@ async function route(path, req, env) {
       if (res && pid) await run(env, 'UPDATE posts SET pubat = ?, pnotify = ? WHERE id = ?', res, b.notify ? 1 : 0, pid);
       if (envl) return json({ ok: true, id: pid, envEv, evError: envErr || undefined });
       if (type === 'schedule' && b.mkEv && pid) { // 🎟 신청표도 만들기 (2026-11-13 사용자 결정: 도장 일정은 알림 관리에서, 신청표는 여기서 같이)
-        const e = await teamSync(env, '/sync/ev-from-sched', { sp: pid, title, date, body: String(b.body || '').slice(0, 1000), elig: b.elig || null, who: (ses && ses.name) || '', openAt: res ? kstDay(new Date(res)) : '' }); // 예약이면 신청도 발행하는 날부터
+        const e = await teamSync(env, '/sync/ev-from-sched', { sp: pid, title, date, body: String(b.body || '').slice(0, 1000), elig: b.elig || null, who: (ses && ses.name) || '', ...evWin(b, res) }); // 예약이면 신청도 발행하는 날부터
         if (e.ok && e.id) { await run(env, 'UPDATE posts SET ev = ? WHERE id = ?', String(e.id).slice(0, 40), pid); return json({ ok: true, id: pid, ev: e.id }); }
         return json({ ok: true, id: pid, evError: e.error || '업무 앱에 신청표를 만들지 못했어요' });
       }
@@ -977,7 +977,7 @@ async function route(path, req, env) {
         else { await run(env, 'UPDATE posts SET pubat = NULL, pnotify = 0, created = ? WHERE id = ?', Date.now(), p.id); out.pub = true; }
       }
       if (p.ev && (p.title !== title || p.date !== date)) { const e = await teamSync(env, '/sync/ev-sched-upd', { ev: p.ev, title, date, who: (ses && ses.name) || '' }); if (!e.ok) out.evError = e.error || '연결된 신청표를 바꾸지 못했어요'; }
-      if (!p.ev && b.mkEv) { const e = await teamSync(env, '/sync/ev-from-sched', { sp: p.id, title, date, body: body.slice(0, 1000), elig: b.elig || null, who: (ses && ses.name) || '' }); if (e.ok && e.id) { await run(env, 'UPDATE posts SET ev = ? WHERE id = ?', String(e.id).slice(0, 40), p.id); out.ev = e.id; } else out.evError = e.error || '업무 앱에 신청표를 만들지 못했어요'; }
+      if (!p.ev && b.mkEv) { const e = await teamSync(env, '/sync/ev-from-sched', { sp: p.id, title, date, body: body.slice(0, 1000), elig: b.elig || null, who: (ses && ses.name) || '', ...evWin(b, out.res || 0) }); if (e.ok && e.id) { await run(env, 'UPDATE posts SET ev = ? WHERE id = ?', String(e.id).slice(0, 40), p.id); out.ev = e.id; } else out.evError = e.error || '업무 앱에 신청표를 만들지 못했어요'; }
       if (b.notify && out.pub) out.notify = { title: '[일정] ' + title, body: (+date.slice(5, 7)) + '/' + (+date.slice(8)) + (body ? ' · ' + body.slice(0, 100) : '') };
       else if (b.notify) { const md = d => (+d.slice(5, 7)) + '/' + (+d.slice(8)); out.notify = { title: '[일정 변경] ' + title, body: (p.date !== date ? md(p.date) + ' → ' + md(date) + ' · ' : '') + (body || '일정이 바뀌었어요').slice(0, 100) }; } // 보내기는 화면이 pushAll로 나눠서
       return json(out);
@@ -1179,6 +1179,10 @@ async function withAcks(env, items, parentId, myKids) { // 학부모 화면: 내
 }
 // 수련 계획 (kv 'plan'): { weekday: {월:[…]…}, focus: [{date, end, title}], months: [{month, notices:[…]}] } — 없으면 null (홈페이지 data.json을 씀)
 async function getPlan(env) { const r = await one(env, "SELECT v FROM kv WHERE k = 'plan'"); return r ? J(r.v, null) : null; }
+function evWin(b, res) { // 🎟 신청 받는 기간 (2026-12-01): 시작일은 일정이 올라가는 날보다 빠를 수 없음
+  const D = v => /^\d{4}-\d{2}-\d{2}$/.test(v || '') ? v : '', r = res ? kstDay(new Date(res)) : ''; let o = D(b.evOpen); if (r && (!o || o < r)) o = r;
+  return { openAt: o, closeAt: D(b.evClose) };
+}
 async function getPlanRes(env) { const r = await one(env, "SELECT v FROM kv WHERE k = 'planRes'"); const L = r ? J(r.v, []) : []; return Array.isArray(L) ? L : []; } // ⏰ 예약된 달 계획 [{month, at, notify, focus, notices}]
 function cleanPlan(p) {
   if (!p || typeof p !== 'object') return null;
