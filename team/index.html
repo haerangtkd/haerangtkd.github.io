@@ -1232,6 +1232,16 @@ async function loadCneed() { // 대시보드를 보는 동안 20초마다 (출�
   if (S.cnAt && Date.now() - S.cnAt < 20000) return; S.cnAt = Date.now();
   const j = await api('/api/cneed'); if (!j.ok) return; const v = JSON.stringify(j.list); if (v !== JSON.stringify(S.cneed || [])) { S.cneed = j.list; if (S.tab === 'home') render(); }
 }
+// 🛍 금요일 포인트 샵 전달 (2026-11-30 사용자: 주문이 있으면 금요일에 학부모 연락처럼 대시보드에 띄움)
+async function loadShopWait() { if (S.swAt && Date.now() - S.swAt < 60000) return; S.swAt = Date.now(); const j = await api('/api/shop-wait'); if (j && j.ok) { const k = JSON.stringify(j.wait || []); if (k !== S._sw) { S._sw = k; S.shopWait = j.wait || []; if (S.tab === 'home') render(); } } }
+function shopFriCard() {
+  if (wd(today()) !== '금') return ''; loadShopWait();
+  const W = S.shopWait || []; if (!W.length) return '';
+  const by = {}; W.forEach(o => { (by[o.name] = by[o.name] || []).push(o); });
+  return '<div class="sec blink" id="swSec"><div class="sh"><h2>🛍 오늘 전달할 포인트 샵 주문 <em style="color:var(--no);font-style:normal">' + W.length + '</em></h2></div>' +
+    Object.entries(by).map(([n, L]) => '<div class="kh" style="display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)"><div style="flex:1;min-width:0"><b>' + esc(n) + '</b><br><small>' + L.map(o => esc((o.emoji || '') + ' ' + o.iname)).join(', ') + '</small></div><button class="btn g" data-shd="' + esc(n) + '">전달했어요</button></div>').join('') +
+    '<p class="hint">물건을 주고 \'전달했어요\'를 누르면 제자 앱에 알림이 가요</p></div>';
+}
 function cneedCard() {
   loadCneed();
   const L = S.cneed || []; if (!L.length) return '';
@@ -1451,7 +1461,7 @@ function renderHome() {
       kpi('c2 nog' + (pkLate() ? ' blink' : ''), '', '등원·픽업', kidsD) +
       kpi('c3', 'data-kgo="ev"', '행사 신청', evN.length ? evN.slice(0, 3).join('<i>|</i>') + (evN.length > 3 ? '<i>…</i>' : '') : 0) +
       kpi('c4' + (todayT.some(isLate) || clLate ? ' blink' : ''), 'data-kgo="task"', '할일·청소', left) + '</div>' +
-    cneedCard() + checkCard() + twCard() + outReqCard() + delReqCard() + docCard() +
+    cneedCard() + shopFriCard() + checkCard() + twCard() + outReqCard() + delReqCard() + docCard() +
     '<div class="attl"><button data-kh="1"><b>오늘 출석</b><span>' + (ks ? '출석 ' + ks.here.length + ' · 결석 ' + ks.absent.length + ' · <em' + (ks.notYet.length ? ' class="r"' : '') + '>미확인 ' + ks.notYet.length + '</em>' : '불러오는 중…') + '</span></button><button class="lbtn" data-app="appAtt">출석부 ›</button></div>' +
     pickupCard() +
     '<div class="sec' + (clLate ? ' blink' : '') + '" id="tdSec"><div class="sh"><h2>오늘 할 일 · 청소</h2>' + (left ? '<em class="lft">' + left + '개 남음</em>' : '') + '<button class="more" data-go="task">전체 보기 ›</button></div>' +
@@ -1490,6 +1500,7 @@ function pkToggle(n) { // 등원·픽업 결석 표시 (꾹 누르기, 2026-11-1
   document.addEventListener('contextmenu', e => { if (e.target.closest('#pkL')) e.preventDefault(); });
 }
 $('v-home').onclick = async e => {
+  { const sd = e.target.closest('[data-shd]'); if (sd) { const n = sd.dataset.shd; if (!confirm(n + ' 주문 물건을 전달했나요?')) return; sd.disabled = true; const j = await api('/api/shop-done', { name: n }); if (!j.ok) { sd.disabled = false; return toast(j.error || '안 됐어요'); } toast(n + ' 전달 완료'); S.swAt = 0; S.shopWait = (S.shopWait || []).filter(o => o.name !== n); S._sw = ''; render(); return; } } // 🛍 금요일 전달
   if (await onHomeExtra(e)) return;
   if (e.target.id === 'pushOn') return enablePush();
   if (e.target.id === 'testOff') { if (!confirm('시험 모드를 끌까요? 다시 모든 직원에게 알림이 가요.')) return; const r = await api('/api/test-push', { mid: '' }); if (!r.ok) return toast(r.error || '끄지 못했어요'); S.testOnly = null; toast('시험 모드를 껐어요'); return render(); }
