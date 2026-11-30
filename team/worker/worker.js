@@ -671,9 +671,10 @@ async function route(path, req, env, ctx) {
       const ym = (+month.slice(5)) + '월';
       if (path === '/api/exam-close') {
         if (meta.closed) return json({ ok: false, error: '이미 마감했어요' });
-        const today = !!b.today, td = kstDay(); // 오늘만 마감 (2026-11-16 사용자 결정): 오늘 채점한 제자만 결과 확정(띠·알림), 나머지는 그 달 안에 계속 채점
+        const done = !!b.done, today = !!b.today || done, td = kstDay(); // 채점 끝난 제자만 (2026-11-30 사용자 결정): 합격·불합격을 고른 제자만 확정·알림, 안 본 제자는 나중에 채점해서 따로 보냄 // 오늘만 마감 (2026-11-16 사용자 결정): 오늘 채점한 제자만 결과 확정(띠·알림), 나머지는 그 달 안에 계속 채점
         let rows = await all(env, 'SELECT sid, name, data, upd FROM exam WHERE month = ?', month); const applied = [], miss = [];
-        if (today) { rows = rows.filter(r => { const d = J(r.data, {}); return !d.fin && !d.absent && Object.keys(d.sc || {}).length && kstDay(new Date(r.upd)) === td; }); if (!rows.length) return json({ ok: false, error: '오늘 채점한 제자가 없어요' }); }
+        if (done) { rows = rows.filter(r => { const d = J(r.data, {}); return !d.fin && !d.absent && (d.pass === true || d.pass === false); }); if (!rows.length) return json({ ok: false, error: '새로 채점을 끝낸 제자가 없어요' }); }
+        else if (today) { rows = rows.filter(r => { const d = J(r.data, {}); return !d.fin && !d.absent && Object.keys(d.sc || {}).length && kstDay(new Date(r.upd)) === td; }); if (!rows.length) return json({ ok: false, error: '오늘 채점한 제자가 없어요' }); }
         else rows = rows.filter(r => !J(r.data, {}).fin); // 이미 확정한 제자는 띠·알림을 다시 하지 않음
         { const und = rows.filter(r => { const d = J(r.data, {}); return !d.absent && d.pass !== true && d.pass !== false && d.v === 2; }); if (und.length) return json({ ok: false, error: '합격·불합격을 안 고른 제자가 ' + und.length + '명 있어요: ' + und.slice(0, 5).map(r => r.name).join(', ') }); }
         rows.forEach(r => { const d = J(r.data, {}); if (d.absent || d.pass !== true || !d.nb) return; const k = bySid[r.sid], id = k ? k.name + '|' + k.birth : '';
@@ -685,7 +686,7 @@ async function route(path, req, env, ctx) {
         if (today) { const now = Date.now();
           await env.DB.batch(rows.map(r => { const d = J(r.data, {}); d.fin = now; return q(env, 'UPDATE exam SET data = ? WHERE month = ? AND sid = ?', JSON.stringify(d), month, r.sid); }));
           (meta.parts = meta.parts || []).push({ at: now, by: me.name, applied, miss, sids: rows.map(r => r.sid) }); meta.topicAt = topicOf(cfg, month, meta); await ks(mk, meta);
-          await addLog(env, me.id, 'exam', ym + ' 승급 심사 · 오늘 본 제자 ' + rows.length + '명 결과 확정 · 띠 바뀐 제자 ' + applied.length + '명', month).catch(() => {}); }
+          await addLog(env, me.id, 'exam', ym + ' 승급 심사 · ' + (done ? '채점 끝낸' : '오늘 본') + ' 제자 ' + rows.length + '명 결과 확정 · 띠 바뀐 제자 ' + applied.length + '명', month).catch(() => {}); }
         else { const PA = (meta.parts || []).flatMap(x => x.applied || []);
           meta.closed = { at: Date.now(), by: me.name, applied: PA.concat(applied), miss: (meta.parts || []).flatMap(x => x.miss || []).concat(miss) }; meta.topicAt = topicOf(cfg, month, meta); await ks(mk, meta);
           await addLog(env, me.id, 'exam', ym + ' 승급 심사를 마감했어요 · 띠 바뀐 제자 ' + applied.length + '명', month).catch(() => {}); }
