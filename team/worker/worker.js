@@ -286,6 +286,14 @@ async function route(path, req, env, ctx) {
       await addLog(env, '', 'event', path === '/sync/ev-sched-del' ? '📣 알림 관리에서 \'' + str(b.title, 60) + '\' 일정을 지웠어요 (신청표는 그대로)' : '📣 알림 관리에서 일정을 고쳐 신청표도 바뀜: ' + old + ' → ' + d.title + ' ' + (d.date || ''), str(b.ev, 40));
       return json({ ok: true });
     }
+    if (path === '/sync/shop-wish') { // 💡 스토어에 없는 물건 건의 (2026-11-30 사용자: 10자 이내) — 하루 3번까지
+      const name = str(b.name, 20), t = String(b.text || '').replace(/\s+/g, ' ').trim().slice(0, 10); if (!name) return json({ ok: false, error: '제자를 찾지 못했어요' }); if (!t) return json({ ok: false, error: '건의할 물건을 적어 주세요' });
+      const L = J((await one(env, "SELECT v FROM kv WHERE k = 'shopwish'") || {}).v, []), d = kstDay();
+      if (L.filter(x => x.name === name && kstDay(new Date(x.at)) === d).length >= 3) return json({ ok: false, error: '건의는 하루에 3번까지 할 수 있어요' });
+      L.unshift({ id: Date.now(), name, t, at: Date.now() });
+      await run(env, "INSERT INTO kv (k, v) VALUES ('shopwish', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v", JSON.stringify(L.slice(0, 200)));
+      await addLog(env, '', 'mile', '💡 ' + name + ' 스토어 건의: ' + t, ''); return json({ ok: true });
+    }
     if (path === '/sync/shop-list' || path === '/sync/shop-order' || path === '/sync/shop-cancel') { // 🛍 제자 앱 포인트 상점 (2026-11-27)
       const name = str(b.name, 20); if (!name) return json({ ok: false, error: '제자를 찾지 못했어요' });
       if (path === '/sync/shop-order') { // 2026-11-28: 날짜 막기 뺌 — 제자 앱에서 '준비 중' 열쇠로 막음
@@ -1025,7 +1033,8 @@ async function route(path, req, env, ctx) {
     if (path === '/api/shop-cancel') { const o = await one(env, "SELECT * FROM shop_ord WHERE id = ? AND status = 'wait'", +b.id || 0); if (!o) return json({ ok: false, error: '이미 전달했거나 취소된 주문이에요' });
       await shopCancel(env, o, me.name); await addLog(env, me.id, 'mile', '🛍 ' + o.name + ' 주문 취소(포인트 돌려줌): ' + o.iname, '');
       ctx.waitUntil(noticeSync(env, '/sync/kid-push', { name: o.name, title: '🛍 주문이 취소됐어요', body: o.iname + ' · ' + o.price.toLocaleString() + '원을 돌려받았어요' }).catch(() => {})); }
-    return json({ ok: true, items: await shopItems(env, true), wait: await all(env, "SELECT id, iname, emoji, price, name, at FROM shop_ord WHERE status = 'wait' ORDER BY name, id"), done: await all(env, "SELECT id, iname, emoji, price, name, status, at, done_at, by FROM shop_ord WHERE status != 'wait' ORDER BY id DESC LIMIT 30") });
+    if (path === '/api/shop-wish-del') { const L = J((await one(env, "SELECT v FROM kv WHERE k = 'shopwish'") || {}).v, []); await run(env, "INSERT INTO kv (k, v) VALUES ('shopwish', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v", JSON.stringify(L.filter(x => x.id !== (+b.id || 0)))); }
+    return json({ ok: true, wishes: J((await one(env, "SELECT v FROM kv WHERE k = 'shopwish'") || {}).v, []), items: await shopItems(env, true), wait: await all(env, "SELECT id, iname, emoji, price, name, at FROM shop_ord WHERE status = 'wait' ORDER BY name, id"), done: await all(env, "SELECT id, iname, emoji, price, name, status, at, done_at, by FROM shop_ord WHERE status != 'wait' ORDER BY id DESC LIMIT 30") });
   }
   if (path.startsWith('/api/mile-')) { // 💰 마일리지 (2026-11-15 사용자 결정: 직원이 상점 개수를 넣으면 ×100원, 쓸 때도 제자 QR 찍고 금액 빼기)
     let name = str(b.name, 20);
