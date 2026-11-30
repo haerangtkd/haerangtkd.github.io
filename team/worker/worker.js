@@ -253,7 +253,13 @@ async function route(path, req, env, ctx) {
       const title = str(b.title, 100).trim(), date = isDay(b.date) ? b.date : ''; if (!title) return json({ ok: false, error: '제목이 없어요' });
       const had = (await all(env, "SELECT id, data FROM items WHERE type = 'event' AND del = 0")).find(r => J(r.data, {}).sp === (b.sp | 0)); if (had) return json({ ok: true, id: had.id });
       const el = b.elig || {}, e = el.mode === 'age' ? { mode: 'age', from: +el.from || 0, to: +el.to || 0 } : el.mode === 'grp' ? { mode: 'grp', grps: (Array.isArray(el.grps) ? el.grps : []).map(x => str(x, 20)).slice(0, 10) } : el.mode === 'kids' ? { mode: 'kids', kids: [...new Set((Array.isArray(el.kids) ? el.kids : []).map(x => str(x, 20)).filter(Boolean))].slice(0, 200) } : null;
-      const r = itemStmt(env, { type: 'event', kind: '', title, date, base: 0, products: [], options: [], checks: [], van: false, rows: [], pub: true, openAt: isDay(b.openAt) ? b.openAt : kstDay(), closeAt: isDay(b.closeAt) ? b.closeAt : '', desc: str(b.body, 1000), elig: e, sp: b.sp | 0 }, { id: '' });
+      // 2026-12-01: 알림 관리 한 번에 적기에서 신청 양식(금액·품목·선택 항목·체크 칸·하원차 등)을 같이 정해서 보냄
+      const f = b.form && typeof b.form === 'object' ? b.form : {}, num = v => Math.max(0, Math.min(10000000, Math.round(+String(v == null ? '' : v).replace(/[^\d]/g, '') || 0))), arr = v => Array.isArray(v) ? v : [];
+      const fo = { base: num(f.base), gbase: f.gbase === '' || f.gbase == null ? '' : num(f.gbase), products: arr(f.products).map(p => ({ n: str(p && p.n, 30).trim(), p: num(p && p.p) })).filter(p => p.n).slice(0, 20),
+        options: arr(f.options).map(o => ({ n: str(o && o.n, 20).trim(), c: [...new Set(arr(o && o.c).map(x => str(x, 20).trim()).filter(Boolean))].slice(0, 30) })).filter(o => o.n).slice(0, 10),
+        checks: [...new Set(arr(f.checks).map(x => str(x, 20).trim()).filter(Boolean))].slice(0, 15), van: !!f.van, free: !!f.free, give: !!f.give, prep: str(f.prep, 300).trim(), ...(f.comp != null ? { comp: !!f.comp } : {}) };
+      const tm = str(b.tm, 40).trim(), desc = str(f.desc, 1000).trim() || str(b.body, 1000);
+      const r = itemStmt(env, { type: 'event', kind: '', title, date, ...fo, rows: [], pub: true, openAt: isDay(b.openAt) ? b.openAt : kstDay(), closeAt: isDay(b.closeAt) ? b.closeAt : '', desc: tm && !desc.includes(tm) ? ('🕐 ' + tm + (desc ? '\n' + desc : '')) : desc, elig: e, sp: b.sp | 0, ...(tm ? { tm } : {}) }, { id: '' });
       await r.stmt.run();
       await addLog(env, '', 'event', '🎟 행사 신청표 만듦 (알림 관리 일정표' + (b.who ? ' · ' + str(b.who, 12) : '') + '): ' + title, r.id);
       return json({ ok: true, id: r.id });
