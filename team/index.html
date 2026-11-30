@@ -1214,7 +1214,7 @@ function noteSheet(id, pre) { // pre: 학부모 연락에서 넣을 때 미리 �
 }
 function openApp(k) { try { sessionStorage.setItem('haerang-from-team', '1'); } catch (_) {} location.href = APPS[k][2]; }
 const appsRow = () => '<div class="apps">' + Object.entries(APPS).map(([k, [e, n]]) => '<button data-app="' + k + '"><span>' + e + '</span>' + n + '<em>›</em></button>').join('') + '</div>';
-const SHORT = [['kids', '🥋', '원생'], ['kcode', '🔑', '제자 코드'], ['docs', '📝', '등록 서류'], ['hw', '🎯', '미션'], ['sun', '⭐', '도장 찍기'], ['mile', '💰', '포인트'], ['shop', '🛍', '포인트 상점'], ['widget', '📱', '위젯'], ['table', '🎟', '행사·구매'], ['cal', '📅', '달력'], ['mine', '☑', '내 업무'], ['notice', '📢', '공지'], ['photo', '🖼', '사진'], ['log', '🔔', '알림 기록'], ['backup', '📦', '백업']]; // 2026-11-13: 대시보드에 있는 출석부·알림 관리·성장·등원·픽업은 더보기에서 뺌
+const SHORT = [['kids', '🥋', '원생'], ['kcode', '🔑', '제자 코드'], ['docs', '📝', '등록 서류'], ['hw', '🎯', '미션'], ['sun', '⭐', '도장 찍기'], ['mile', '💰', '포인트'], ['shop', '🛍', '포인트 샵'], ['widget', '📱', '위젯'], ['table', '🎟', '행사·구매'], ['cal', '📅', '달력'], ['mine', '☑', '내 업무'], ['notice', '📢', '공지'], ['photo', '🖼', '사진'], ['log', '🔔', '알림 기록'], ['backup', '📦', '백업']]; // 2026-11-13: 대시보드에 있는 출석부·알림 관리·성장·등원·픽업은 더보기에서 뺌
 // 등원·픽업 칸 (대시보드)
 const tmKo = t => { const [h, m] = t.split(':').map(Number); return ((h % 12) || 12) + ':' + String(m).padStart(2, '0'); };
 function pickupCard() {
@@ -1531,7 +1531,7 @@ const attAbsOf = day => ((S.attAbs || new Map()).get(day) || {}).names || [];
 // 더보기 = 지도 (2026-11-18 사용자: 헤매지 않게 영역별로 — 기능은 지우지 않고 4개 영역으로 나눔)
 const MORE_MAP = [ // 2026-11-19 사용자: ① 제자 관리 맨 앞에 제자 코드, 학부모님 연락
   ['① 제자 관리', '제자 코드 · 학부모님 연락 · 원생 정보 · 요일 · 중요사항 · 서류', [['kcode', '🔑', '제자 코드'], ['pcon', '💬', '학부모님 연락'], ['kids', '🥋', '원생'], ['note', '📌', '중요사항'], ['days', '📅', '요일 변경'], ['temp', '🗓', '임시변경'], ['pqr', '📱', '학부모 앱 QR'], ['docs', '📝', '등록 서류']]],
-  ['② 수련 · 성장', '출석 · 심사 · 기록 · 제자 앱', [['appAtt', '📋', '출석부'], ['appExam', '🏅', '심사'], ['appRec', '🏆', '기네스'], ['tword', '✍', '사범님 한마디'], ['hw', '🎯', '미션'], ['sun', '⭐', '도장 찍기'], ['kday', '🎒', '정리 체크'], ['mile', '💰', '포인트'], ['shop', '🛍', '포인트 상점'], ['kpush', '📣', '제자 앱 알림'], ['kapp', '🎽', '제자 앱 열기']]],
+  ['② 수련 · 성장', '출석 · 심사 · 기록 · 제자 앱', [['appAtt', '📋', '출석부'], ['appExam', '🏅', '심사'], ['appRec', '🏆', '기네스'], ['tword', '✍', '사범님 한마디'], ['hw', '🎯', '미션'], ['sun', '⭐', '도장 찍기'], ['kday', '🎒', '정리 체크'], ['mile', '💰', '포인트'], ['shop', '🛍', '포인트 샵'], ['kpush', '📣', '제자 앱 알림'], ['kapp', '🎽', '제자 앱 열기']]],
   ['③ 도장 운영', '학부모 앱 · 행사 · 소식', [['appNtc', '📣', '알림 관리'], ['table', '🎟', '행사·구매'], ['notice', '📢', '공지'], ['photo', '🖼', '사진']]],
   ['④ 업무 앱 · 시스템', '내 업무 · 기록 · 설정', [['cal', '📅', '달력'], ['mine', '☑', '내 업무'], ['log', '🔔', '알림 기록'], ['widget', '📱', '위젯'], ['backup', '📦', '백업'], ['settings', '⚙', '설정']]],
 ];
@@ -2530,7 +2530,7 @@ function mileSheet() {
 // 🛍 포인트 상점 (2026-11-27 사용자 결정): 제자는 언제든 주문(포인트 바로 빠짐), 금요일에 한꺼번에 전달, 재고는 한 달 개수 — 매달 1일 다시 채워짐
 function shopSheet() {
   let D = null, edit = null;
-  sheet('<div class="shead"><button class="btn" data-close>‹</button><h2>🛍 포인트 상점</h2></div><p class="help">제자는 제자 앱에서 언제든 주문하고, 금요일에 한꺼번에 전달해요. 재고는 한 달 개수이고 매달 1일에 다시 채워져요.</p><div id="shB"><p class="empty">불러오는 중…</p></div>', ov => {
+  sheet('<div class="shead"><button class="btn" data-close>‹</button><h2>🛍 포인트 샵</h2></div><p class="help">제자는 제자 앱에서 언제든 주문하고, 금요일에 한꺼번에 전달해요. 재고는 한 달 개수이고 매달 1일에 다시 채워져요.</p><div id="shB"><p class="empty">불러오는 중…</p></div>', ov => {
     ov.closest('.ov') && ov.classList.add('full');
     const won = n => (+n).toLocaleString() + '원';
     const draw = () => { if (!D) return; const by = {}; D.wait.forEach(o => { (by[o.name] = by[o.name] || []).push(o); });
