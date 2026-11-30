@@ -1095,34 +1095,29 @@ const bandG = new THREE.Group(); head.add(bandG); bandG.visible = false;
 const faceT = textTex(512, 440, ()=>{});
 const faceM = new THREE.Mesh(new THREE.SphereGeometry(.455, 36, 24, Math.PI/2 - .7, 1.4, Math.PI/2 - .6, 1.2), new THREE.MeshLambertMaterial({map:faceT.tex, transparent:true, depthWrite:false}));
 faceM.renderOrder = 2; head.add(faceM);
-function drawFace(ex, fem){
-  const g = faceT.g, W = 512, H = 440, E = [[130, 215], [382, 215]];
+function drawFace(ex, fem){ /* 2026-11-30 사용자: 얼굴은 예전 스타일(까만 동그란 눈·분홍 볼·작은 웃는 입)로 — 표정은 같은 느낌으로 */
+  const g = faceT.g, W = 512, H = 440, E = [[166, 250], [346, 250]], R = 44, MY = 322;
   g.clearRect(0, 0, W, H); g.lineCap = 'round'; g.lineJoin = 'round';
-  const dark = '#2b2420', lip = fem ? '#d0485a' : '#9c4038';
-  /* 볼 */
-  [[70, 300], [442, 300]].forEach(([x, y]) => { const r = g.createRadialGradient(x, y, 4, x, y, 44); r.addColorStop(0, 'rgba(246,140,130,.55)'); r.addColorStop(1, 'rgba(246,140,130,0)'); g.fillStyle = r; g.fillRect(x - 46, y - 46, 92, 92); });
-  /* 눈썹 */
-  const brow = (dy, tilt) => { g.strokeStyle = '#4a3628'; g.lineWidth = fem ? 9 : 13; E.forEach(([x, y], i) => { const s = i ? 1 : -1; g.beginPath(); g.moveTo(x - s*38, y - 88 + dy - tilt*s*0); g.quadraticCurveTo(x, y - 100 + dy - tilt*.3, x + s*38, y - 92 + dy + tilt); g.stroke(); }); };
-  const eyeO = (x, y, rx, ry) => { g.fillStyle = dark; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(x + rx*.35, y - ry*.35, rx*.36, 0, 7); g.fill(); g.beginPath(); g.arc(x - rx*.3, y + ry*.35, rx*.16, 0, 7); g.fill(); };
-  const eyeArc = (x, y) => { g.strokeStyle = dark; g.lineWidth = 11; g.beginPath(); g.arc(x, y + 14, 26, Math.PI*1.15, Math.PI*1.85); g.stroke(); };
-  const lash = (x, y, ry, i) => { if(!fem) return; const s = i ? 1 : -1; g.strokeStyle = dark; g.lineWidth = 6; for(let k = 0; k < 3; k++){ g.beginPath(); g.moveTo(x + s*(14 + k*6), y - ry + 6 + k*7); g.lineTo(x + s*(30 + k*8), y - ry - 6 + k*9); g.stroke(); } };
+  const dark = '#2b2420', lip = '#b5534a';
+  /* 볼 (예전처럼 또렷한 분홍 동그라미) */
+  [[92, 318], [420, 318]].forEach(([x, y]) => { g.fillStyle = 'rgba(244,150,140,.85)'; g.beginPath(); g.ellipse(x, y, 36, 32, 0, 0, 7); g.fill(); });
+  const eyeO = (x, y, r) => { g.fillStyle = dark; g.beginPath(); g.arc(x, y, r || R, 0, 7); g.fill(); };
+  const eyeArc = (x, y) => { g.strokeStyle = dark; g.lineWidth = 13; g.beginPath(); g.arc(x, y + 16, 28, Math.PI*1.15, Math.PI*1.85); g.stroke(); };
   const star = (x, y, r, c) => { g.fillStyle = c; g.strokeStyle = dark; g.lineWidth = 5; g.beginPath(); for(let k = 0; k < 10; k++){ const a = -Math.PI/2 + k*Math.PI/5, rr = k % 2 ? r*.45 : r; g.lineTo(x + Math.cos(a)*rr, y + Math.sin(a)*rr); } g.closePath(); g.fill(); g.stroke(); };
-  const heart = (x, y, r, c) => { g.fillStyle = c; g.beginPath(); g.moveTo(x, y + r*.9); g.bezierCurveTo(x - r*1.5, y - r*.2, x - r*.6, y - r*1.3, x, y - r*.45); g.bezierCurveTo(x + r*.6, y - r*1.3, x + r*1.5, y - r*.2, x, y + r*.9); g.fill(); g.fillStyle = 'rgba(255,255,255,.8)'; g.beginPath(); g.arc(x - r*.45, y - r*.35, r*.18, 0, 7); g.fill(); };
-  const smile = (w, th) => { g.strokeStyle = lip; g.lineWidth = th || 9; g.beginPath(); g.arc(256, 300, w || 36, Math.PI*.18, Math.PI*.82); g.stroke(); };
-  const open = (w, tongue) => { g.fillStyle = '#7a2424'; g.beginPath(); g.moveTo(256 - w, 318); g.lineTo(256 + w, 318); g.quadraticCurveTo(256 + w, 318 + w*1.3, 256, 318 + w*1.3); g.quadraticCurveTo(256 - w, 318 + w*1.3, 256 - w, 318); g.fill();
-    if(tongue){ g.save(); g.clip(); g.fillStyle = '#ef7d7d'; g.beginPath(); g.ellipse(256, 318 + w*1.2, w*.7, w*.55, 0, 0, 7); g.fill(); g.restore(); } };
-  g.save(); g.translate(256, 250); g.scale(1.28, 1.28); g.translate(-256, -250); /* 눈·입을 조금 크게 (휴대폰에서 잘 보이게) */
-  g.fillStyle = 'rgba(214,140,110,.55)'; g.beginPath(); g.ellipse(256, 262, 7, 5, 0, 0, 7); g.fill(); /* 코 */
-  if(ex === 'fSmile'){ brow(-4, 0); E.forEach(([x, y], i) => { eyeArc(x, y); lash(x, y + 10, 26, i); }); open(46, true); }
-  else if(ex === 'fWink'){ brow(0, 0); eyeO(E[0][0], E[0][1], 26, 34); lash(E[0][0], E[0][1], 34, 0); eyeArc(E[1][0], E[1][1]); smile(34); g.fillStyle = '#ef7d7d'; g.beginPath(); g.ellipse(276, 334, 13, 11, .3, 0, 7); g.fill(); }
-  else if(ex === 'fFire'){ g.strokeStyle = '#4a3628'; g.lineWidth = fem ? 11 : 15; E.forEach(([x, y], i) => { const s = i ? 1 : -1; g.beginPath(); g.moveTo(x + s*40, y - 92); g.lineTo(x - s*30, y - 64); g.stroke(); }); E.forEach(([x, y], i) => { eyeO(x, y + 4, 25, 28); lash(x, y + 4, 28, i); });
-    g.fillStyle = '#fff'; g.strokeStyle = lip; g.lineWidth = 7; g.beginPath(); g.roundRect ? g.roundRect(218, 312, 76, 30, 12) : g.rect(218, 312, 76, 30); g.fill(); g.stroke(); g.beginPath(); g.moveTo(218, 327); g.lineTo(294, 327); g.lineWidth = 3; g.stroke(); }
-  else if(ex === 'fWow'){ brow(-22, 0); E.forEach(([x, y], i) => { eyeO(x, y, 32, 36); lash(x, y, 36, i); }); g.fillStyle = '#7a2424'; g.beginPath(); g.ellipse(256, 336, 18, 24, 0, 0, 7); g.fill(); }
-  else if(ex === 'fTongue'){ brow(0, 0); E.forEach(([x, y], i) => { eyeArc(x, y); lash(x, y + 10, 26, i); }); smile(34); g.fillStyle = '#ef7d7d'; g.strokeStyle = '#c95a5a'; g.lineWidth = 4; g.beginPath(); g.ellipse(262, 350, 20, 26, .1, 0, 7); g.fill(); g.stroke(); g.beginPath(); g.moveTo(262, 334); g.lineTo(262, 362); g.stroke(); }
-  else if(ex === 'fStar'){ brow(-8, 0); E.forEach(([x, y]) => star(x, y, 40, '#f6c21c')); open(40, true); }
-  else if(ex === 'fHeart'){ brow(-8, 0); E.forEach(([x, y]) => heart(x, y + 4, 34, '#e5484d')); smile(40, 10); }
-  else { brow(0, 0); E.forEach(([x, y], i) => { eyeO(x, y, 26, 34); lash(x, y, 34, i); }); smile(); }
-  g.restore(); faceT.tex.needsUpdate = true;
+  const heart = (x, y, r, c) => { g.fillStyle = c; g.beginPath(); g.moveTo(x, y + r*.9); g.bezierCurveTo(x - r*1.5, y - r*.2, x - r*.6, y - r*1.3, x, y - r*.45); g.bezierCurveTo(x + r*.6, y - r*1.3, x + r*1.5, y - r*.2, x, y + r*.9); g.fill(); };
+  const smile = (w) => { g.strokeStyle = lip; g.lineWidth = 11; g.beginPath(); g.arc(256, MY - 10, w || 30, Math.PI*.1, Math.PI*.9); g.stroke(); };
+  const open = (w, tongue) => { g.fillStyle = '#7a2424'; g.beginPath(); g.moveTo(256 - w, MY - 8); g.lineTo(256 + w, MY - 8); g.quadraticCurveTo(256 + w, MY - 8 + w*1.2, 256, MY - 8 + w*1.2); g.quadraticCurveTo(256 - w, MY - 8 + w*1.2, 256 - w, MY - 8); g.fill();
+    if(tongue){ g.save(); g.clip(); g.fillStyle = '#ef7d7d'; g.beginPath(); g.ellipse(256, MY - 8 + w*1.1, w*.7, w*.5, 0, 0, 7); g.fill(); g.restore(); } };
+  if(ex === 'fSmile'){ E.forEach(([x, y]) => eyeArc(x, y)); open(36, true); }
+  else if(ex === 'fWink'){ eyeO(E[0][0], E[0][1]); eyeArc(E[1][0], E[1][1]); smile(32); g.fillStyle = '#ef7d7d'; g.beginPath(); g.ellipse(270, MY + 26, 11, 9, .3, 0, 7); g.fill(); }
+  else if(ex === 'fFire'){ g.strokeStyle = dark; g.lineWidth = 12; E.forEach(([x, y], i) => { const s = i ? 1 : -1; g.beginPath(); g.moveTo(x + s*40, y - 74); g.lineTo(x - s*26, y - 50); g.stroke(); }); E.forEach(([x, y]) => eyeO(x, y + 4, 32));
+    g.strokeStyle = lip; g.lineWidth = 10; g.beginPath(); g.moveTo(226, MY + 8); g.lineTo(286, MY + 8); g.stroke(); }
+  else if(ex === 'fWow'){ E.forEach(([x, y]) => eyeO(x, y, 40)); g.fillStyle = '#7a2424'; g.beginPath(); g.ellipse(256, MY + 10, 16, 22, 0, 0, 7); g.fill(); }
+  else if(ex === 'fTongue'){ E.forEach(([x, y]) => eyeArc(x, y)); smile(32); g.fillStyle = '#ef7d7d'; g.strokeStyle = '#c95a5a'; g.lineWidth = 4; g.beginPath(); g.ellipse(262, MY + 34, 17, 22, .1, 0, 7); g.fill(); g.stroke(); }
+  else if(ex === 'fStar'){ E.forEach(([x, y]) => star(x, y, 42, '#f6c21c')); open(32, true); }
+  else if(ex === 'fHeart'){ E.forEach(([x, y]) => heart(x, y + 4, 36, '#e5484d')); smile(34); }
+  else { E.forEach(([x, y]) => eyeO(x, y)); smile(); }
+  faceT.tex.needsUpdate = true;
 }
 
 /* 이름표 */
