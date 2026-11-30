@@ -283,7 +283,7 @@ function drawList() {
     '<p class="help">' + (examDates(meta).length ? '심사일 ' + examDates(meta).map(x => esc(x.slice(5).replace('-', '/'))).join(' · ') + ' · ' : '') + '웅변 주제 · ' + esc(S.topic) + '</p>' + closeBox(L) + '</div>';
   if (noBelt) h += '<div class="banner warn">띠를 모르는 제자 ' + noBelt + '명 · 업무 앱 원생 정보에서 띠를 넣어 주세요.</div>';
   h += '<input class="inp" id="q" placeholder="이름 검색" autocomplete="off" value="' + esc(S.q) + '">';
-  h += '<div class="chips" id="fc">' + [['all', '전체'], ['todo', '아직'], ['half', '하는 중'], ['done', '끝남'], ['abs', '안 봄']].map(([k, t]) => '<button data-f="' + k + '" class="' + (S.f === k ? 'on' : '') + '">' + t + '</button>').join('') + '</div>';
+  h += '<div class="chips" id="fc">' + [['all', '전체'], ['todo', '아직'], ['half', '하는 중'], ['done', '끝남']].concat(abs ? [['abs', '안 봄']] : []).map(([k, t]) => '<button data-f="' + k + '" class="' + (S.f === k ? 'on' : '') + '">' + t + '</button>').join('') + '</div>';
   h += '<div class="chips" id="gc"><button data-g="" class="' + (!S.g ? 'on' : '') + '">모두</button>' + GROUPS.filter(g => L.some(k => k.group === g)).map(g => '<button data-g="' + g + '" class="' + (S.g === g ? 'on' : '') + '">' + g + '</button>').join('') + '</div>';
   h += '<div class="chips" id="rc">' + [['', '모두'], ['pass', '합격'], ['fail', '불합격'], ['unk', '미확인']].map(([k, t]) => '<button data-r="' + k + '" class="' + ((S.r || '') === k ? 'on' : '') + (k ? ' r-' + k : '') + '">' + t + ' ' + L.filter(x => !k || resOf(x) === k).length + '</button>').join('') + '</div>';
   const V = visible(L);
@@ -359,7 +359,7 @@ function colHTML(k) {
     h += '<label class="kuk"><input type="checkbox" class="kukc"' + (d.nb === up ? ' checked' : '') + dis + '><span>공인단 심사 합격했어요 <small>(체크하면 ' + esc(cur) + ' → ' + esc(up) + ')</small></span></label>'; }
   if (d.pass !== false) h += '<p class="help">' + (manual ? (d.nb && d.nb !== cur ? '마감하면 ' + esc(d.nb) + '로 바뀌어요.' : '빨간띠·품띠는 공인단 심사에 합격했을 때만 올라가요. 위 칸을 체크해 주세요.') : !cur ? '지금 띠를 몰라서 새 띠를 직접 골라 주세요.' : auto === cur ? '최고 띠라 그대로예요.' : '합격하면 ' + esc(auto) + '로 올라가요. 다르면 바꿔 주세요.') + '</p>';
   h += '<input class="inp memo" style="margin-top:12px" maxlength="300" placeholder="메모 (직원만 보여요)" value="' + esc(d.memo || '') + '"' + dis + '>';
-  h += '<div style="display:flex;align-items:center;gap:8px;margin-top:12px"><button class="abs absb' + (d.absent ? ' on' : '') + '"' + dis + '>' + (d.absent ? '✓ 이번 달 안 봄' : '이번 달 안 봄 (결석)') + '</button><span style="flex:1"></span><div class="saved">' + (by ? esc(by) + '님이 채점' : '') + '</div></div>';
+  h += '<div style="display:flex;align-items:center;gap:8px;margin-top:12px">' + (d.absent ? '<button class="abs absb on"' + dis + '>안 봄 풀기 (아직으로)</button>' : '') + '<span style="flex:1"></span><div class="saved">' + (by ? esc(by) + '님이 채점' : '') + '</div></div>';
   return h + '</div>';
 }
 function renderCol(sid) {
@@ -385,7 +385,7 @@ function bindCol(col, k) {
     if (cb.checked && i < 0) L.push(w); if (!cb.checked && i >= 0) L.splice(i, 1);
     d.tx.eng = L.join(', ').slice(0, 200); if (!d.tx.eng) delete d.tx.eng; const inp = col.querySelector('.tx[data-t="eng"]'); if (inp) inp.value = d.tx.eng || '';
     const sm = ed && ed.querySelector('summary'), n = engSaid(d.tx.eng).length; if (sm) sm.textContent = '🔤 제자 앱 영어 펼치기' + (n ? ' · ' + n + '개' : ''); save(k, d); });
-  col.querySelector('.absb').onclick = () => { d.absent = !d.absent; upd(); };
+  if (col.querySelector('.absb')) col.querySelector('.absb').onclick = () => { d.absent = !d.absent; upd(); };
 }
 function drawMvHead() { const n = S.sel.filter(kidBy).length;
   $('#mvh').innerHTML = '<span style="flex:1;overflow:hidden;text-overflow:ellipsis">' + n + '명 채점 중 · 누르면 바로 저장돼요 · 학부모님께는 목록에서 마감해야 알림이 가요</span><button class="btn" data-mvs="-1" aria-label="왼쪽 제자">‹ 왼쪽</button><button class="btn" data-mvs="1" aria-label="오른쪽 제자">오른쪽 ›</button>';
@@ -442,7 +442,7 @@ function rowHTML(k, cols) {
   h += '<td class="rs">' + (d.absent ? '<button class="pfb ab" disabled>안 봄</button>' : '<div class="pf2"><button class="pb' + (d.pass === true ? ' on ok' : '') + '" data-pf="1"' + dis + '>' + (rtN && d.pass === true ? '재도전 합격' : '합격') + '</button><button class="pb' + (fail ? ' on no' : '') + '" data-pf="0"' + dis + '>' + (rtN && fail ? '다시 도전' : '불합격') + '</button></div>') + (rtN ? '<small class="rtn">재도전 ' + rtN + '번</small>' : '') + (canRt ? '<button class="btn rtb" style="width:100%;margin-top:6px;padding:7px">🔁 재도전 채점</button>' : '') +
     (d.pass === true && !d.absent ? '<select class="nbs tx"' + dis + '><option value="">띠 그대로</option>' + opts.map(b => '<option' + (b === d.nb && d.nb !== cur ? ' selected' : '') + '>' + b + '</option>').join('') + '</select>' +
       (manual && up ? '<label class="kk"><input type="checkbox" class="kukc"' + (d.nb === up ? ' checked' : '') + dis + '> 공인단 합격 (→ ' + esc(up) + ')</label>' : '') : '') + '</td>';
-  h += '<td class="ms"><input class="tx memo" maxlength="300" placeholder="메모 (직원만)" value="' + esc(d.memo || '') + '"' + dis + '><button class="abt' + (d.absent ? ' on' : '') + '"' + dis + '>' + (d.absent ? '✓ 안 봄' : '안 봄') + '</button></td>';
+  h += '<td class="ms"><input class="tx memo" maxlength="300" placeholder="메모 (직원만)" value="' + esc(d.memo || '') + '"' + dis + '>' + (d.absent ? '<button class="abt on"' + dis + '>안 봄 풀기</button>' : '') + '</td>';
   return h;
 }
 function renderRow(sid, cols) {
@@ -474,7 +474,7 @@ function bindRow(tr, k, cols) {
   const nb = tr.querySelector('.nbs'); if (nb) nb.onchange = e => { d.nb = e.target.value || (cur || ''); upd(); };
   const kc = tr.querySelector('.kukc'); if (kc) kc.onchange = () => { d.nb = kc.checked ? BELTS[BELTS.indexOf(cur) + 1] : cur; upd(); };
   tr.querySelector('.memo').onchange = e => { d.memo = e.target.value; save(k, d); };
-  tr.querySelector('.abt').onclick = () => { d.absent = !d.absent; upd(); };
+  if (tr.querySelector('.abt')) tr.querySelector('.abt').onclick = () => { d.absent = !d.absent; upd(); };
   tr.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { d.care = d.care || {}; const v = +b.dataset.v; if (d.care[b.dataset.c] === v) delete d.care[b.dataset.c]; else d.care[b.dataset.c] = v; upd(); });
   const eb = tr.querySelector('[data-eng]'); if (eb) eb.onclick = () => engPick(k, d, tr);
 }
