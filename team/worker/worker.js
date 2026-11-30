@@ -292,7 +292,7 @@ async function route(path, req, env, ctx) {
       if (L.filter(x => x.name === name && kstDay(new Date(x.at)) === d).length >= 3) return json({ ok: false, error: '건의는 하루에 3번까지 할 수 있어요' });
       L.unshift({ id: Date.now(), name, t, at: Date.now() });
       await run(env, "INSERT INTO kv (k, v) VALUES ('shopwish', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v", JSON.stringify(L.slice(0, 200)));
-      await addLog(env, '', 'mile', '💡 ' + name + ' 스토어 건의: ' + t, ''); return json({ ok: true });
+      await addLog(env, '', 'mile', '💡 ' + name + ' 스토어 건의: ' + t, ''); ctx.waitUntil(pushAll(env, '', '💡 포인트 샵 건의', name + ' · ' + t, 'home').catch(() => {})); return json({ ok: true });
     }
     if (path === '/sync/shop-list' || path === '/sync/shop-order' || path === '/sync/shop-cancel') { // 🛍 제자 앱 포인트 상점 (2026-11-27)
       const name = str(b.name, 20); if (!name) return json({ ok: false, error: '제자를 찾지 못했어요' });
@@ -303,9 +303,10 @@ async function route(path, req, env, ctx) {
         await run(env, 'INSERT INTO shop_ord (item, iname, emoji, price, name, month, status, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', it.id, it.name, it.emoji, it.price, name, kstDay().slice(0, 7), 'wait', Date.now());
         await run(env, 'INSERT INTO mile (name, sid, kind, n, amt, memo, by, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', name, '', 'shop', 0, -it.price, '🛍 ' + it.name, '제자 앱', Date.now());
         await addLog(env, '', 'mile', '🛍 ' + name + ' 포인트 상점 주문: ' + it.emoji + ' ' + it.name + ' ' + it.price.toLocaleString() + '원 (금요일 전달)', '');
+        ctx.waitUntil(pushAll(env, '', '🛍 포인트 샵 주문', name + ' · ' + it.name + ' ' + it.price.toLocaleString() + '원 (금요일 전달)', 'home').catch(() => {})); // 2026-11-30 사용자: 주문하면 직원 휴대폰 알림
       }
       if (path === '/sync/shop-cancel') { const o = await one(env, "SELECT * FROM shop_ord WHERE id = ? AND name = ? AND status = 'wait'", +b.id || 0, name); if (!o) return json({ ok: false, error: '이미 받았거나 취소된 주문이에요' });
-        await shopCancel(env, o, '제자 앱'); await addLog(env, '', 'mile', '🛍 ' + name + ' 주문 취소: ' + o.iname, ''); }
+        await shopCancel(env, o, '제자 앱'); await addLog(env, '', 'mile', '🛍 ' + name + ' 주문 취소: ' + o.iname, ''); ctx.waitUntil(pushAll(env, '', '🛍 포인트 샵 주문 취소', name + ' · ' + o.iname, 'home').catch(() => {})); }
       return json({ ok: true, bal: await mileBal(env, name), items: await shopItems(env), orders: await all(env, 'SELECT id, item, iname, emoji, price, status, at, done_at FROM shop_ord WHERE name = ? ORDER BY id DESC LIMIT 20', name) });
     }
     if (path === '/sync/mile-list') { // 제자 앱 '나의 마일리지' (2026-11-15): 잔액 · 누적 적립 · 누적 사용 · 기록 (넣은 직원 이름은 안 보냄)
