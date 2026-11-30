@@ -699,6 +699,17 @@ async function route(path, req, env) {
   if (path === '/sync/sched-due') {
     if (!env.SYNC_KEY || !(await sameText(req.headers.get('X-Sync-Key') || '', env.SYNC_KEY))) return json({ ok: false, error: 'sync key' }, 401);
     let job = J((await one(env, "SELECT v FROM kv WHERE k = 'schedPush'") || {}).v, null);
+    { // ⏰ 예약된 '이 달 계획'(수련 주제·이달의 공지)이 시각이 되면 수련 계획에 넣음 (2026-11-30)
+      const PR = await getPlanRes(env), now = Date.now(), dueP = PR.filter(x => x.at <= now);
+      if (dueP.length) {
+        const pl = (await getPlan(env)) || { weekday: {}, focus: [], months: [] };
+        for (const x of dueP) { pl.focus = [...(pl.focus || []).filter(f => String(f.date || '').slice(0, 7) !== x.month), ...(x.focus || [])]; pl.months = [...(pl.months || []).filter(m => m.month !== x.month), ...((x.notices || []).length ? [{ month: x.month, notices: x.notices }] : [])]; }
+        const p = cleanPlan(pl); if (p) await run(env, "INSERT INTO kv (k, v) VALUES ('plan', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v", JSON.stringify(p));
+        await run(env, "INSERT INTO kv (k, v) VALUES ('planRes', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v", JSON.stringify(PR.filter(x => x.at > now)));
+        const N = dueP.filter(x => x.notify); // 같이 예약한 일정이 없을 때만 여기서 알림 (일정이 있으면 일정 알림으로 한 번에 감)
+        if (N.length && !job) { job = { title: '[일정] ' + (+N[0].month.slice(5)) + '월 일정이 올라왔어요', body: N.flatMap(x => (x.focus || []).map(f => (+f.date.slice(8)) + '일 ' + f.title)).join(' · ').slice(0, 150) || '이달의 수련 계획이 올라왔어요', off: 0 }; }
+      }
+    }
     if (!job) {
       const due = await all(env, "SELECT id, title, body, date, pubat, pnotify FROM posts WHERE type = 'schedule' AND pubat IS NOT NULL AND pubat <= ? ORDER BY date LIMIT 100", Date.now());
       if (!due.length) return json({ ok: true, released: 0, next: null });
@@ -1027,7 +1038,22 @@ async function route(path, req, env) {
     if (path === '/admin/ksb-photo-get') return json({ ok: true, data: (await kvj(env, 'ksbph:' + String(b.name || '').slice(0, 20))) || '' });
     if (path === '/admin/kposts') return json({ ok: true, posts: await all(env, 'SELECT id, name, body, at FROM kposts WHERE del = 0 ORDER BY id DESC LIMIT 100') });
     if (path === '/admin/kpost-del') { await run(env, 'UPDATE kposts SET del = 1 WHERE id = ?', b.id | 0); return json({ ok: true }); }
-    if (path === '/admin/plan-get') return json({ ok: true, plan: await getPlan(env) });
+    if (path === '/admin/plan-get') return json({ ok: true, plan: await getPlan(env), res: await getPlanRes(env) });
+    if (path === '/admin/plan-res') { // ⏰ '이 달 계획 한 번에 적기' 예약 발행 (2026-11-30): 그 달 수련 주제·이달의 공지를 정한 때 올림
+      const month = /^\d{4}-\d{2}$/.test(b.month || '') ? b.month : '', at = Math.round(Number(b.at) || 0);
+      if (!month) return json({ ok: false, error: '달이 이상해요' });
+      if (!(at > Date.now() + 30e3)) return json({ ok: false, error: '예약 시각이 지났어요' });
+      const c = cleanPlan({ weekday: {}, focus: (Array.isArray(b.focus) ? b.focus : []).filter(x => x && String(x.date || '').slice(0, 7) === month), months: [{ month, notices: b.notices }] });
+      const L = (await getPlanRes(env)).filter(x => x.month !== month);
+      L.push({ month, at, notify: !!b.notify, focus: c.focus, notices: (c.months[0] || {}).notices || [] });
+      await run(env, "INSERT INTO kv (k, v) VALUES ('planRes', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v", JSON.stringify(L));
+      return json({ ok: true, res: L });
+    }
+    if (path === '/admin/plan-res-del') { // 예약 취소 (아직 안 올라간 그 달 수련 주제·공지만 지움)
+      const L = (await getPlanRes(env)).filter(x => x.month !== b.month);
+      await run(env, "INSERT INTO kv (k, v) VALUES ('planRes', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v", JSON.stringify(L));
+      return json({ ok: true, res: L });
+    }
     if (path === '/admin/plan-save') { // 수련 계획 저장 (2026-11-14: 홈페이지 data.json → 알림 관리에서 관리)
       const p = cleanPlan(b.plan); if (!p) return json({ ok: false, error: '저장할 내용이 이상해요' });
       await run(env, "INSERT INTO kv (k, v) VALUES ('plan', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v", JSON.stringify(p));
@@ -1153,6 +1179,7 @@ async function withAcks(env, items, parentId, myKids) { // 학부모 화면: 내
 }
 // 수련 계획 (kv 'plan'): { weekday: {월:[…]…}, focus: [{date, end, title}], months: [{month, notices:[…]}] } — 없으면 null (홈페이지 data.json을 씀)
 async function getPlan(env) { const r = await one(env, "SELECT v FROM kv WHERE k = 'plan'"); return r ? J(r.v, null) : null; }
+async function getPlanRes(env) { const r = await one(env, "SELECT v FROM kv WHERE k = 'planRes'"); const L = r ? J(r.v, []) : []; return Array.isArray(L) ? L : []; } // ⏰ 예약된 달 계획 [{month, at, notify, focus, notices}]
 function cleanPlan(p) {
   if (!p || typeof p !== 'object') return null;
   const D = v => /^\d{4}-\d{2}-\d{2}$/.test(v || '') ? v : '', T = (v, n) => String(v == null ? '' : v).trim().slice(0, n), wd = {};
