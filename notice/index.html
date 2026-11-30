@@ -1113,7 +1113,7 @@
   }
   function upSection() {
     const up = (home && home.counts && home.counts.schedule) || [], used = new Set(), s = me() || {};
-    const rows = up.map(x => { const ev = s.approved ? evOfSched(x) : null; if (ev) used.add(ev.id); return { date: x.date, end: x.end, title: x.title, kind: x.kind, ev }; });
+    const rows = up.map(x => { const ev = s.approved ? evOfSched(x) : null; if (ev) used.add(ev.id); return { date: x.date, end: x.end, title: (x.tm ? x.tm + ' ' : '') + x.title, kind: x.kind, ev }; });
     if (s.approved) (evs || []).filter(ev => !used.has(ev.id) && myKids().some(kk => !ev.elig || ev.elig.includes(kk))).forEach(ev => rows.push({ date: ev.date || '', title: ev.title, kind: '행사', ev }));
     rows.sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999'));
     return '<section class="sec"><h2>다가오는 일정<button data-go-tab="schedule">수련 계획 보기 ›</button></h2>' + (rows.length
@@ -1871,8 +1871,8 @@
     if (sh('일정')) {
       if (!j || !j.ok) h += '<div class="empty">수련 계획을 불러오지 못했어요</div>';
       else {
-        const mine = j.items.map(x => ({ date: x.date, end: x.end || '', title: x.title, kind: x.kind || '', body: x.body || '' }));
-        const have = new Set(mine.map(x => x.date + '|' + x.title.replace(/\s/g, '')));
+        const mine = j.items.map(x => ({ date: x.date, end: x.end || '', title: (x.tm ? x.tm + ' ' : '') + x.title, t0: x.title, kind: x.kind || '', body: x.body || '' })); // 🕐 시간이 있으면 제목 앞에 (2026-12-01)
+        const have = new Set(mine.map(x => x.date + '|' + x.t0.replace(/\s/g, '')));
         const items = [...mine, ...siteItems(month).filter(x => !have.has(x.date + '|' + x.title.replace(/\s/g, '')))].sort((p, q) => p.date.localeCompare(q.date) || (p.kind === '수련') - (q.kind === '수련'));
         const by = {};
         items.forEach(x => { let d = x.date; const e = x.end && x.end > d ? x.end : d; for (let i = 0; i < 40 && d <= e; i++) { if (d.slice(0, 7) === month) (by[d] = by[d] || []).push(x); d = new Date(Date.parse(d) + 864e5).toISOString().slice(0, 10); } });
