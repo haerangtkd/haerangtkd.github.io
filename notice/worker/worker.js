@@ -257,6 +257,18 @@ async function route(path, req, env) {
         pins: (Array.isArray(b.pins) ? b.pins : old.pins || []).map(x => T(x, 20)).slice(0, 3), seen: Array.isArray(b.seen) ? b.seen.map(x => T(x, 20)).slice(0, 150) : old.seen }; // seen 이 없으면 '처음' (뱃지 축하 없이 기억만)
       await run(env, 'INSERT INTO kv (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v', 'kprof:' + name, JSON.stringify(v)); return json({ ok: true, prof: v });
     }
+    if (path === '/k/tier') { // 🏅 티어 순위 (2026-11-30 사용자): 폰에서 계산한 티어·별·뱃지 수를 서버에도 (별·뱃지는 폰에서 셈)
+      const t = String(b.t || ''); if (!['imm', 'tra', 'dia', 'pla', 'gol', 'sil', 'bro', 'beg'].includes(t)) return json({ ok: false, error: '티어를 확인해 주세요' });
+      const st = Math.max(0, Math.min(1e6, Math.floor(+b.st || 0))), bd = Math.max(0, Math.min(500, Math.floor(+b.bd || 0)));
+      await run(env, 'INSERT INTO kv (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v', 'ktier:' + name, JSON.stringify({ t, st, bd, at: Date.now() })); return json({ ok: true });
+    }
+    if (path === '/k/tier-rank') { // 재원 제자만 ('테스트' 이름 빼고), 꾸민 얼굴·띠 같이
+      const r = await attSync(env, '/sync/roster', {}).catch(() => null), R = ((r && r.students) || []).filter(x => x.status === '재원' && !/테스트/.test(x.name)), belt = Object.fromEntries(R.map(x => [x.name, x.belt || '']));
+      const pr = Object.fromEntries((await all(env, "SELECT k, v FROM kv WHERE k LIKE 'kprof:%'")).map(x => [String(x.k).slice(6), J(x.v, {}) || {}]));
+      const list = (await all(env, "SELECT k, v FROM kv WHERE k LIKE 'ktier:%'")).map(x => ({ n: String(x.k).slice(6), ...(J(x.v, {}) || {}) })).filter(x => x.n in belt)
+        .map(x => ({ n: x.n, t: x.t, st: x.st | 0, bd: x.bd | 0, av: (pr[x.n] || {}).av || '', bg: (pr[x.n] || {}).bg || '', belt: belt[x.n] }));
+      return json({ ok: true, me: name, list });
+    }
     if (path === '/k/day') return json({ ok: false, error: '사범님이 업무 앱에서 체크해요' }); // 2026-11-29 사용자: 점퍼·가방 정리 · 도복 접어 넣기는 사범님이 체크 (제자는 보기만)
     if (path === '/k/day-old') { // 예전: 제자가 직접 체크 (오늘·어제만, 400일 보관)
       const today = kstDay(new Date()), day = String(b.day || ''), k = String(b.k || '');
