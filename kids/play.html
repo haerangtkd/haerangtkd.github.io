@@ -503,6 +503,7 @@ const SHOP = [
   {cat:'hstyle', id:'', n:'동글 머리', p:0, ic:'🙂', fn:'단발 머리', fic:'👧'},
   {cat:'hstyle', id:'sBuzz', n:'짧은 머리', p:0, ic:'👦', g:'m'},
   {cat:'hstyle', id:'sBangs', n:'앞머리', p:15, ic:'💇'},
+  {cat:'hstyle', id:'sPin', n:'삔 꽂은 머리', p:15, ic:'📌', g:'f'}, /* 2026-11-30 사용자: 삔도 머리 모양으로 (전엔 여자 머리에 늘 달려 있었음) */
   {cat:'hstyle', id:'sBun', n:'똥머리', p:20, ic:'🍡', g:'f'},
   {cat:'hstyle', id:'sPony', n:'포니테일', p:20, ic:'🎀', g:'f'},
   {cat:'hstyle', id:'sPig', n:'양갈래', p:25, ic:'👧', g:'f'},
@@ -1064,7 +1065,8 @@ function hsBall(r, x, y, z, sx, sy, sz){ return hs(new THREE.SphereGeometry(r,16
 function hsCone(dir, r, h, out){ const d = dir.clone().normalize(); const p = HC.clone().add(d.clone().multiplyScalar(out || .44)); const m = hs(new THREE.ConeGeometry(r, h, 8), p.x, p.y, p.z); m.quaternion.setFromUnitVectors(UPV, d); m.position.add(d.clone().multiplyScalar(h/2 - .05)); return m; }
 function femTouch(id){ /* 여자 머리 표시 (2026-11-29 사용자: 남녀 머리 구분) — 얼굴 옆 잔머리 + 빨간 머리핀 */
   if(!isFem() || ['sBuzz','sMohawk','sSpike','sAfro'].includes(id)) return;
-  if(id !== 'sLong' && id) [-1,1].forEach(s => hsBall(.1, s*.43,-.18,.07, .6,1.9,.7));
+  if(id !== 'sLong' && id !== 'sPin' && id) [-1,1].forEach(s => hsBall(.1, s*.43,-.18,.07, .6,1.9,.7));
+  if(id !== 'sPin') return; /* 삔은 '삔 꽂은 머리'를 골랐을 때만 */
   const pin = new THREE.Mesh(new THREE.BoxGeometry(.16,.05,.05), M('#e5484d')); pin.position.set(.3,.3,.3); pin.rotation.set(0,.55,.5); styleG.add(pin);
   const dot = new THREE.Mesh(new THREE.SphereGeometry(.045,10,8), M('#ffd84d')); dot.position.set(.25,.27,.35); styleG.add(dot);
 }
@@ -1097,11 +1099,11 @@ const faceT = textTex(512, 440, ()=>{});
 const faceM = new THREE.Mesh(new THREE.SphereGeometry(.455, 36, 24, Math.PI/2 - .7, 1.4, Math.PI/2 - .6, 1.2), new THREE.MeshLambertMaterial({map:faceT.tex, transparent:true, depthWrite:false}));
 faceM.renderOrder = 2; head.add(faceM);
 function drawFace(ex, fem){ /* 2026-11-30 사용자: 얼굴은 예전 스타일(까만 동그란 눈·분홍 볼·작은 웃는 입)로 — 표정은 같은 느낌으로 */
-  const g = faceT.g, W = 512, H = 440, E = [[166, 250], [346, 250]], R = 44, MY = 322;
+  const g = faceT.g, W = 512, H = 440, E = [[136, 250], [376, 250]], R = 44 /* 2026-11-30 사용자: 눈이 몰려 보여 사이를 넓힘 */, MY = 322;
   g.clearRect(0, 0, W, H); g.lineCap = 'round'; g.lineJoin = 'round';
   const dark = '#2b2420', lip = '#b5534a';
   /* 볼 (예전처럼 또렷한 분홍 동그라미) */
-  [[92, 318], [420, 318]].forEach(([x, y]) => { g.fillStyle = 'rgba(244,150,140,.85)'; g.beginPath(); g.ellipse(x, y, 36, 32, 0, 0, 7); g.fill(); });
+  [[78, 322], [434, 322]].forEach(([x, y]) => { g.fillStyle = 'rgba(244,150,140,.85)'; g.beginPath(); g.ellipse(x, y, 32, 30, 0, 0, 7); g.fill(); });
   const eyeO = (x, y, r) => { g.fillStyle = dark; g.beginPath(); g.arc(x, y, r || R, 0, 7); g.fill(); };
   const eyeArc = (x, y) => { g.strokeStyle = dark; g.lineWidth = 13; g.beginPath(); g.arc(x, y + 16, 28, Math.PI*1.15, Math.PI*1.85); g.stroke(); };
   const star = (x, y, r, c) => { g.fillStyle = c; g.strokeStyle = dark; g.lineWidth = 5; g.beginPath(); for(let k = 0; k < 10; k++){ const a = -Math.PI/2 + k*Math.PI/5, rr = k % 2 ? r*.45 : r; g.lineTo(x + Math.cos(a)*rr, y + Math.sin(a)*rr); } g.closePath(); g.fill(); g.stroke(); };
