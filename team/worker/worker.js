@@ -989,6 +989,11 @@ async function route(path, req, env, ctx) {
     await env.DB.batch([q(env, 'INSERT INTO kv (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v', 'wk:' + me.id, JSON.stringify(k)), q(env, 'INSERT INTO kv (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v', 'wkey:' + k, JSON.stringify(me.id))]);
     return json({ ok: true, key: k });
   }
+  if (path === '/api/kday' || path === '/api/kday-set') { // 🎒·🥋 정리 체크 (2026-11-30 사용자: 출석부 대신 업무 앱 대시보드에서) — 알림 서버(제자 앱 수련 로그)에 넣음
+    if (!isDay(b.day)) return json({ ok: false, error: '날짜를 확인해 주세요' });
+    if (path === '/api/kday') return json(await noticeSync(env, '/sync/kday-get', { day: b.day, names: (Array.isArray(b.names) ? b.names : []).slice(0, 300).map(x => str(x, 40)) }));
+    return json(await noticeSync(env, '/sync/kday-set', { day: b.day, name: str(b.name, 40), k: b.k === 'm' ? 'm' : 'p', on: !!b.on, who: me.name }));
+  }
   if (path === '/api/hw-check') { // 도장(사범님 확인)에서 미션 했어요 (2026-11-14, 폰 없는 친구)
     const kid = str(b.kid, 20), id = str(b.hw, 40), day = isDay(b.day) ? b.day : kstDay();
     const h = await one(env, 'SELECT data FROM hw WHERE id = ? AND del = 0', id); if (!h || !kid) return json({ ok: false, error: '지워진 미션이에요' });
