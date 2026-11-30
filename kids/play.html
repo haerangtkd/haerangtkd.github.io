@@ -494,6 +494,7 @@ const SHOP = [
   {cat:'face', id:'', n:'기본 미소', p:0, ic:'🙂'},
   {cat:'face', id:'fSmile', n:'활짝 웃음', p:10, ic:'😆'},
   {cat:'face', id:'fWink', n:'윙크', p:15, ic:'😉'},
+  {cat:'face', id:'fLash', n:'속눈썹', p:15, ic:'👁️'}, /* 2026-11-30 사용자: 속눈썹은 표정으로 */
   {cat:'face', id:'fFire', n:'씩씩', p:15, ic:'😤'},
   {cat:'face', id:'fTongue', n:'메롱', p:20, ic:'😝'},
   {cat:'face', id:'fWow', n:'깜짝', p:20, ic:'😮'},
@@ -1116,6 +1117,7 @@ function drawFace(ex, fem){ /* 2026-11-30 사용자: 얼굴은 예전 스타일(
   else if(ex === 'fTongue'){ E.forEach(([x, y]) => eyeArc(x, y)); smile(32); g.fillStyle = '#ef7d7d'; g.strokeStyle = '#c95a5a'; g.lineWidth = 4; g.beginPath(); g.ellipse(262, MY + 34, 17, 22, .1, 0, 7); g.fill(); g.stroke(); }
   else if(ex === 'fStar'){ E.forEach(([x, y]) => star(x, y, 42, '#f6c21c')); open(32, true); }
   else if(ex === 'fHeart'){ E.forEach(([x, y]) => heart(x, y + 4, 36, '#e5484d')); smile(34); }
+  else if(ex === 'fLash'){ E.forEach(([x, y], i) => { eyeO(x, y); const s = i ? 1 : -1; g.strokeStyle = dark; g.lineWidth = 12; for(let k = 0; k < 3; k++){ g.beginPath(); g.moveTo(x + s*(14 + k*13), y - R + 10 + k*12); g.lineTo(x + s*(40 + k*18), y - R - 18 + k*14); g.stroke(); } }); smile(); }
   else { E.forEach(([x, y]) => eyeO(x, y)); smile(); }
   faceT.tex.needsUpdate = true;
 }
