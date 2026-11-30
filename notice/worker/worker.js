@@ -257,7 +257,7 @@ async function route(path, req, env) {
         pins: (Array.isArray(b.pins) ? b.pins : old.pins || []).map(x => T(x, 20)).slice(0, 3), seen: Array.isArray(b.seen) ? b.seen.map(x => T(x, 20)).slice(0, 150) : old.seen }; // seen 이 없으면 '처음' (뱃지 축하 없이 기억만)
       await run(env, 'INSERT INTO kv (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v', 'kprof:' + name, JSON.stringify(v)); return json({ ok: true, prof: v });
     }
-    if (path === '/k/day') return json({ ok: false, error: '사범님이 출석부에서 체크해요' }); // 2026-11-29 사용자: 점퍼·가방 정리 · 도복 접어 넣기는 사범님이 체크 (제자는 보기만)
+    if (path === '/k/day') return json({ ok: false, error: '사범님이 업무 앱에서 체크해요' }); // 2026-11-29 사용자: 점퍼·가방 정리 · 도복 접어 넣기는 사범님이 체크 (제자는 보기만)
     if (path === '/k/day-old') { // 예전: 제자가 직접 체크 (오늘·어제만, 400일 보관)
       const today = kstDay(new Date()), day = String(b.day || ''), k = String(b.k || '');
       if (![today, kstAdd(today, -1)].includes(day) || !['p', 'm'].includes(k)) return json({ ok: false, error: '오늘과 어제만 체크할 수 있어요' });
@@ -270,6 +270,7 @@ async function route(path, req, env) {
     if (path === '/k/shop') return json(await teamSync(env, '/sync/shop-list', { name })); // 🛍 포인트 상점 (2026-11-27)
     if (path === '/k/shop-order') return json(await teamSync(env, '/sync/shop-order', { name, item: +b.item || 0 }));
     if (path === '/k/shop-cancel') return json(await teamSync(env, '/sync/shop-cancel', { name, id: +b.id || 0 }));
+    if (path === '/k/shop-wish') return json(await teamSync(env, '/sync/shop-wish', { name, text: String(b.text || '').slice(0, 10) })); // 💡 없는 물건 건의 (2026-11-30)
     if (path === '/k/hw-check') return json({ ok: false, error: '미션 체크는 부모님이 학부모 앱에서 해요' }); // 2026-11-16 사용자 결정: 학부모만
     if (path === '/k/hw-check-old') return json(await teamSync(env, '/sync/hw-check', { kids: [name], kid: name, hw: b.hw, day: b.day, on: !!b.on, rel: '본인' }));
     if (path === '/k/sub') { // 제자 앱 알림 켜기 (2026-11-15, 제자 앱 따로) — 코드로 들어온 기기만 (학부모 휴대폰은 안 받음)
