@@ -573,7 +573,7 @@
     Promise.all([loadPlan(), loadSite()]).then(() => { if (D && view !== 'home' && !busyTyping()) draw(); cachePut(); });
     const j = await post('/k/home');
     if (!j.ok) { if (j.out) { store.set(CK, ''); store.set(TK, ''); D = null; return showLogin(); } if (!D) $('body').innerHTML = '<div class="empty">' + esc(j.error || '불러오지 못했어요') + '</div>'; return; }
-    D = j; D.prof = D.prof || {}; if (!busyTyping()) draw(); cachePut(); bdayCheck(); const up = beltUpCheck(); newBadgeCheck(up);
+    D = j; D.prof = D.prof || {}; [...(D.sched || []), ...(D.evs || [])].forEach(x => { if (x.tm && x.t0 == null) { x.t0 = x.title; x.title = x.tm + ' ' + x.title; } }); if (!busyTyping()) draw(); cachePut(); bdayCheck(); const up = beltUpCheck(); newBadgeCheck(up); // 🕐 일정 시간 앞에 붙임 (2026-12-01)
   }
   // 지난 화면 저장 (이 기기에만, 들어온 코드(tok)가 같을 때만 씀)
   const CK = 'haerang-kid-cache', busyTyping = () => { const a = document.activeElement; return !!(a && /^(INPUT|TEXTAREA)$/.test(a.tagName) && $('body').contains(a)); };
@@ -1073,7 +1073,7 @@
   const addDay = (d, n) => { const y = new Date(d + 'T00:00:00Z'); y.setUTCDate(y.getUTCDate() + n); return y.toISOString().slice(0, 10); };
   const ymAdd = (ym, n) => new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5, 7) - 1 + n, 1)).toISOString().slice(0, 7);
   function evItems() { // 도장 일정 + 신청 받는 행사(일정에 없는 것만)
-    const S = (D.sched || []).slice(), T = (D.tev || []).filter(e => e.date && !S.some(x => x.title === e.title && x.date === e.date)).map(e => ({ title: e.title, kind: '행사', date: e.date, dend: '', body: e.desc || '', tev: 1 }));
+    const S = (D.sched || []).slice(), T = (D.tev || []).filter(e => e.date && !S.some(x => (x.t0 || x.title) === e.title && x.date === e.date)).map(e => ({ title: e.title, kind: '행사', date: e.date, dend: '', body: e.desc || '', tev: 1 }));
     return S.concat(T).sort((x, y) => x.date.localeCompare(y.date));
   }
   function evByDay(ym) { const by = {}; evItems().forEach(x => { let d = x.date; const e = x.dend && x.dend > x.date ? x.dend : x.date; for (let i = 0; d <= e && i < 62; i++) { if (d.slice(0, 7) === ym) (by[d] = by[d] || []).push(x); d = addDay(d, 1); } }); return by; }
