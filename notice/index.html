@@ -1148,6 +1148,7 @@
   const nTitle = t => String(t || '').replace(/\s+/g, '');
   function evOfSched(x) { return (evs || []).find(e => (x.ev && e.id === x.ev) || (e.date && e.date === x.date && (nTitle(e.title) === nTitle(x.title) || nTitle(e.title).includes(nTitle(x.title)) || nTitle(x.title).includes(nTitle(e.title))))) || null; }
   function evPills(ev) {
+    if ((me() || {}).staff) return ev.canEdit ? '<span class="evp go" data-ev="' + esc(ev.id) + '">신청표 미리보기</span>' : '<span class="evp c">신청 마감</span>'; // 👩‍🏫 지도진 (2026-12-01)
     const KS = myKids().filter(kk => !ev.elig || ev.elig.includes(kk)), many = myKids().length > 1;
     return KS.map(kk => { const m = (ev.mine || []).find(x => x.kid === kk) || {}, nm = many ? esc(kk) + ' ' : '';
       const [cls, t] = m.hold ? ['c', '보류'] : m.applied ? ['ok', m.okd || m.byStaff ? '접수 완료' : '신청했어요'] : m.cancel && m.staffCx ? ['c', '도장에서 취소'] : !ev.canEdit ? ['c', '신청 마감'] : ['go', m.cancel ? '다시 신청' : '신청하기'];
