@@ -969,7 +969,7 @@
     if (!(me() || {}).approved) return;
     try { const j = await post('/p/events'); if (j.ok) { evs = j.events || []; if (tab === 'home' && !$('v-home').hidden) drawHome(); if (tab === 'schedule' && !$('v-home').hidden) drawSchedule(); if (!$('v-page').hidden && curPg === 'plan') drawPlan(null, true); } } catch (_) {}
   }
-  const evFor = k => (evs || []).filter(ev => !ev.elig || ev.elig.includes(k)); // 신청 대상인 행사만 (2026-11-13)
+  const evFor = k => (me() || {}).staff ? (evs || []) : (evs || []).filter(ev => !ev.elig || ev.elig.includes(k)); // 지도진은 모든 행사를 미리보기 // 신청 대상인 행사만 (2026-11-13)
   // ═════ 📩 봉투 (2026-11-13 사용자 생각: 공인단 심사처럼 도장에서 고른 가정에만 봉투로, 참가·불참 답장) ═════
   const envAll = () => { const L = [...((home && home.envs) || [])]; if (news) ['notice', 'journal'].forEach(t => (news[t] || []).forEach(x => { if (x.env && !L.some(y => y.id === x.id)) L.push(x); })); return L; };
   const ENV_SLOGAN = 'To live a life of confidence in<br>new challenges through Taekwondo.';
@@ -1019,7 +1019,7 @@
       const m = (ev.mine || []).find(x => x.kid === k) || {};
       const st = m.hold ? '<span class="ev-st c">보류 (인원 마감)</span>' : m.applied ? '<span class="ev-st">' + (m.byStaff ? '도장에서 접수했어요' : m.okd ? '도장에서 확인했어요' : '신청했어요 · 확인 중') + '</span>' : m.cancel ? '<span class="ev-st c">' + (m.staffCx ? '도장에서 취소했어요' : '취소했어요') + '</span>' : !ev.canEdit ? '<span class="ev-st c">신청 마감</span>' : '';
       return '<button class="evc" data-ev="' + esc(ev.id) + '"><div class="eh"><b>' + esc(ev.title) + '</b>' + st + '</div><div class="em">' + esc([ev.date ? evDay(ev.date) : '', evPrice(ev), ev.canEdit && ev.close ? evShort(ev.close) + '까지 신청' : ''].filter(Boolean).join(' · ')) + '</div>' + (ev.prep ? '<div class="em">🎒 ' + esc(ev.prep) + '</div>' : '') + (ev.eligText ? '<div class="em">👥 대상 ' + esc(ev.eligText) + '</div>' : '') +
-        (!m.applied && ev.canEdit ? '<span class="ack-btn">' + (m.cancel ? '다시 신청하기' : '신청하기') + '</span>' : '') + '</button>';
+        (!m.applied && ev.canEdit ? '<span class="ack-btn">' + ((me() || {}).staff ? '신청표 미리보기' : m.cancel ? '다시 신청하기' : '신청하기') + '</span>' : '') + '</button>';
     }).join('') + '</section>';
   }
   function evSheet(id, kidArg, chain = [], pre = null) { // chain = 이어서 신청할 형제 · pre = 앞 형제가 고른 것 (2026-12-01)
@@ -1051,7 +1051,8 @@
           if (!sum) return ''; if (R.length === 1) return '<div class="tot"><span>참가비</span><span>' + won(sum) + '</span></div>';
           return R.map((r, i) => '<div style="display:flex;justify-content:space-between;font-size:14.5px;' + (i ? 'padding:6px 4px 0' : 'margin-top:16px;padding:12px 4px 0;border-top:1px solid var(--line)') + '"><span>' + esc(r[0]) + '</span><span>' + won(r[1]) + '</span></div>').join('') + '<div style="display:flex;justify-content:space-between;font-weight:800;font-size:16px;padding:8px 4px 0"><span>합계</span><span>' + won(sum) + '</span></div>'; })() +
         (m.hold ? '<p class="help-l" style="margin-top:14px;color:#B3261E">신청 인원이 마감되어 보류되었습니다. 인원 증가 및 여유 자리가 생길 경우 연락드리겠습니다.</p>' : '') + // 2026-11-18
-        (m.byStaff ? '<p class="help-l" style="margin-top:14px">도장에서 이미 접수했어요. 바꾸실 내용은 도장에 문자로 알려 주세요.</p>'
+        ((me() || {}).staff ? '<p class="help-l" style="margin-top:14px;text-align:center;color:var(--brand);font-weight:700">👩‍🏫 지도진 미리보기예요. 학부모님은 여기서 신청하기 버튼이 보여요</p>'
+          : m.byStaff ? '<p class="help-l" style="margin-top:14px">도장에서 이미 접수했어요. 바꾸실 내용은 도장에 문자로 알려 주세요.</p>'
           : edit ? '<button class="btn" id="evGo">' + (mineApp ? '바꾼 내용 저장' : '신청하기') + '</button>' + (mineApp ? '<button class="cx" id="evCx" style="color:var(--brand)">신청 취소</button>' : '')
           : '<p class="help-l" style="margin-top:14px">신청 기간이 끝났어요. 바꾸실 내용은 도장에 문자로 알려 주세요.</p>') +
         '<button class="cx" id="evClose">닫기</button></div>';
