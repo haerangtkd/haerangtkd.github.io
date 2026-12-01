@@ -400,6 +400,15 @@
         <ul class="list" id="kcList" style="margin-top:8px"></ul>
       </div>
       <div class="card">
+        <h2>🔔 제자 앱 알림 보내기</h2>
+        <p class="hint">제자 앱에서 알림을 켠 기기에만 가요(학부모 휴대폰엔 안 가요). 먼저 <b>시험으로 보내기</b>로 내 휴대폰에서 확인해 주세요.</p>
+        <input type="text" id="kpT" maxlength="60" placeholder="제목" style="width:100%;margin-top:6px">
+        <textarea id="kpB" rows="3" maxlength="200" placeholder="내용" style="width:100%;margin-top:6px"></textarea>
+        <label class="hint" style="display:block;margin-top:6px">누르면 열 화면 <select id="kpH"><option value="#tier">명예의 전당 → 티어</option><option value="">제자 앱 홈</option></select></label>
+        <div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap"><input type="text" id="kpN" list="kNames" placeholder="시험 받을 이름 (제자 앱 이름)" style="flex:1;min-width:160px"><button class="btn" id="kpTest" style="background:#6b625b">시험으로 보내기</button></div>
+        <button class="btn" id="kpAll" style="margin-top:8px;width:100%">제자 앱 모두에게 보내기</button>
+      </div>
+      <div class="card">
         <h2>🏆 이달의 최우수 수련생</h2>
         <div style="display:flex;gap:8px;align-items:center;margin:6px 0"><select id="kbQ"></select><span class="hint">그 달 기네스 1등이 저절로 들어가요 · 다른 제자로 바꿀 때만 이름을 넣어요 (비우면 기네스 1등)</span></div>
         <div id="kbG" class="kbg"></div>
@@ -959,6 +968,16 @@
     $('kbG').innerHTML = (sel.length === 7 ? KG : [...KG, '중고등부 남', '중고등부 여'].filter(k => k !== '중고등부' || g[k])).map(k => '<label>' + k + '<input type="text" list="kNames" data-kg="' + k + '" value="' + esc(g[k] || '') + '"></label>').join('');
   }
   $('kbQ').onchange = drawBest;
+  // 🔔 제자 앱 알림 보내기 (2026-12-01)
+  if (!$('kpT').value) { $('kpT').value = '🏅 현재 나의 티어는?'; $('kpB').value = '누가 먼저 불멸을 얻을지 👀 상점을 포인트로 바꾸고 여러 활동으로 티어를 올려 보세요! [명예의 전당 → 티어]에서 확인할 수 있어요'; }
+  const kpSend = async test => {
+    const title = $('kpT').value.trim(), body = $('kpB').value.trim(), hash = $('kpH').value; if (!title) return toast('제목을 적어 주세요');
+    if (!test && !confirm('제자 앱 알림을 켠 모든 기기에 보낼까요?\n\n' + title + '\n' + body)) return;
+    let sent = 0, total = 0, off = 0; for (let n = 0; n < 60; n++) { const j = await post('/admin/kid-push', { title, body, hash, test, offset: off }); if (!j.ok) return toast(j.error || '보내지 못했어요'); sent += j.sent || 0; total = j.total || 0; if (!j.next) break; off = j.next; }
+    toast(test ? (total ? test + ' 기기 ' + sent + '대에 보냈어요' : test + '님은 제자 앱 알림을 켠 기기가 없어요') : '제자 앱 ' + sent + '대에 보냈어요 (알림 켠 기기 ' + total + '대)');
+  };
+  $('kpTest').onclick = () => { const n = $('kpN').value.trim(); if (!n) return toast('시험 받을 이름을 적어 주세요'); kpSend(n); };
+  $('kpAll').onclick = () => kpSend('');
   $('kbSave').onclick = async () => {
     const q = $('kbQ').value, g = {}; document.querySelectorAll('[data-kg]').forEach(i => { if (i.value.trim()) g[i.dataset.kg] = i.value.trim(); });
     const best = [...(km.best || []).filter(x => x.q !== q), ...(Object.keys(g).length ? [{ q, g }] : [])];
