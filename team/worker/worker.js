@@ -247,7 +247,7 @@ async function route(path, req, env, ctx) {
       if (m.mustpin && !m.shared) return json({ ok: false, mustPin: true, error: '업무 앱에서 처음 받은 PIN을 내 PIN으로 바꾼 뒤에 들어와 주세요' }); // 처음 받은 PIN으로 출석부·알림 관리에 들어가지 않게 (2026-11-16 테스트)
       return json({ ok: true, id: m.id, name: m.name, boss: !!m.boss, shared: !!m.shared });
     }
-    if (path === '/sync/events') return json({ ok: true, events: await openEvents(env, kids) });
+    if (path === '/sync/events') return json({ ok: true, events: await openEvents(env, kids, !!b.preview) }); // preview = 지도진 미리보기 (모든 행사, 2026-12-01)
     // 알림 관리 일정표 → 업무 앱 행사 신청표 (2026-11-13 사용자 결정: 도장 일정은 알림 관리에서, '🎟 신청표도 만들기')
     if (path === '/sync/ev-from-sched') {
       const title = str(b.title, 100).trim(), date = isDay(b.date) ? b.date : ''; if (!title) return json({ ok: false, error: '제목이 없어요' });
@@ -1822,13 +1822,13 @@ async function growData(env, names) {
       const evMap = L => (L || []).map(e => ({ name: e.name, unit: e.unit, lower: !!e.lower, months: e.months, pf: !!e.pf })), eventsY = {}; Object.keys(snaps).forEach(y => { eventsY[y] = evMap(evsOfY(+y)); });
       return { ok: true, year: y0, events: evMap(evs), eventsY, kids };
 }
-async function openEvents(env, kids) {
+async function openEvents(env, kids, preview) {
   const day = kstDay(), rows = await all(env, "SELECT id, data FROM items WHERE type = 'event' AND del = 0");
   const mine = kids.length ? await all(env, 'SELECT ev, kid, data, cancel, state, at FROM esign WHERE kid IN (' + kids.map(() => '?').join(',') + ')', ...kids) : [];
   const out = [], grps = await egrpGet(env), births = rows.some(r => { const e = J(r.data, {}).elig; return e && e.mode && e.mode !== 'all'; }) ? await kidBirths(env, kids) : {};
   for (const r of rows) {
     const d = J(r.data, {}); if (!d.pub || d.closed || d.kind === 'goods') continue;
-    const yr = +(d.date || day).slice(0, 4), okKids = kids.filter(k => eligOk(d.elig, births[k], yr, grps, k)); if (!okKids.length) continue; // 신청 대상이 아닌 가정에는 안 보임 (2026-11-13)
+    const yr = +(d.date || day).slice(0, 4), okKids = kids.filter(k => eligOk(d.elig, births[k], yr, grps, k)); if (!okKids.length && !preview) continue; // 신청 대상이 아닌 가정에는 안 보임 (2026-11-13)
     const w = evWindow(d, day); if (!w.open || (d.date && d.date < day)) continue;
     const staff = new Set((d.rows || []).filter(x => x && !x.guest).map(x => x.name)); // 비회원 줄은 빼고 (회원과 이름이 같아도 '신청됨'으로 안 보이게, 2026-11-16)
     out.push({ id: r.id, title: d.title, date: d.date || '', desc: str(d.desc, 1000), prep: str(d.prep, 300), elig: okKids, eligText: eligText(d.elig, grps), base: +d.base || 0, gbase: d.gbase === '' || d.gbase == null ? null : +d.gbase || 0, products: (d.products || []).map(p => ({ n: p.n, p: +p.p || 0 })), options: (d.options || []).map(o => ({ n: o.n, c: o.c || [] })), van: !!d.van, fr: !!d.fr, close: w.close, canEdit: w.canEdit,
