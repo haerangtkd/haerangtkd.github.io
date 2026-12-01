@@ -3086,7 +3086,7 @@ function ulsanOf(m) {
 function ulsanSharedWith(r) {
   const mem = r.memberId && App.data.members[r.memberId];
   if (!mem || !mem.familyId || !App.data.families[mem.familyId]) return [];
-  return Object.values(App.data.members).filter((x) => x.id !== mem.id && x.familyId === mem.familyId && HL.currentStatus(x, App.today) !== '퇴관' && !ulsanOwn(x) && ulsanOf(x) === r);
+  return Object.values(App.data.members).filter((x) => x.id !== mem.id && x.familyId === mem.familyId && HL.currentStatus(x, App.today) !== '퇴관' && !ulsanOwn(x) && ulsanAllOf(x).includes(r));
 }
 function ulsanCard(r) {
   const c6 = String(r && r.card6 || '');
