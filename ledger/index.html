@@ -2596,7 +2596,7 @@ function renderStaffLookup() {
     const f = m.familyId && App.data.families[m.familyId];
     const st = m.fees && m.fees[ym] ? HL.feeState(m, ym, c.idx, c.today) : null;
     const cur = HL.currentStatus(m, c.today);
-    const bits = [m.birthYear ? `${m.birthYear}년생` : '', cur, (m.days || []).join(','), m.weeklyCount ? `주${m.weeklyCount}회` : '', m.payday ? `결제일 ${m.payday}일` : '', ulsanOf(m) ? `울산페이 ${ulsanOf(m).noName ? '' : ulsanOf(m).parent + ' '}${ulsanCard(ulsanOf(m))}` : '', famLive(f) ? `가족 ${f.name}` : '', st ? `${HL.monthLabel(ym)} ${st.label}` : ''].filter(Boolean);
+    const bits = [m.birthYear ? `${m.birthYear}년생` : '', cur, (m.days || []).join(','), m.weeklyCount ? `주${m.weeklyCount}회` : '', m.payday ? `결제일 ${m.payday}일` : '', ulsanOf(m) ? `울산페이 ${ulsanCardsText(m, true)}` : '', famLive(f) ? `가족 ${f.name}` : '', st ? `${HL.monthLabel(ym)} ${st.label}` : ''].filter(Boolean);
     box.append(h('div', { class: 'li' }, h('div', { class: 'main', html: `<div class="t">${esc(dn(m))}</div><div class="s">${esc(bits.join(' · '))}</div>` })));
   }
 }
@@ -2815,7 +2815,7 @@ function openPaySheet(m, ym, mode) {
   const amount = left > 0 ? left : null;
   const t = HL.payTemplate(m, c, amount);
   const up = ulsanOf(m);
-  if (up && (t.methods || []).some((x) => x.m === '울산페이')) t.note = `${t.note ? t.note + ' ' : ''}울산페이 카드 ${ulsanCard(up)}${up.noName ? '' : ` (학부모 ${up.parent})`}`;
+  if (up && (t.methods || []).some((x) => x.m === '울산페이')) t.note = `${t.note ? t.note + ' ' : ''}울산페이 카드 ${ulsanAllOf(m).length > 1 ? ulsanCardsText(m, true) : `${ulsanCard(up)}${up.noName ? '' : ` (학부모 ${up.parent})`}`}`;
   const card = HL.newCard('fee', { raw: '', src: 'button', memberId: m.id, candidates: [], nameText: m.name, feeMonth: ym, payFor: mode || null, amount, amountAuto: true, methods: t.methods, date: c.today, memo: '', remainder: null, dupChoice: null, note: t.note });
   const title = mode === 'carry' ? `${dn(m)} ${HL.monthLabel(ym)} 청구의 이월분 납부` : ym > HL.ym(c.today) ? `${dn(m)} ${HL.monthLabel(ym)} 회비 선납` : mode === 'cur' ? `${dn(m)} ${HL.monthLabel(ym)} 월회비 납부` : `${dn(m)} ${HL.monthLabel(ym)} 회비 납부`;
   sheetArea(title, '납부 기록', card, true);
@@ -3062,7 +3062,20 @@ function renderMembers() {
 }
 function ulsanOwn(m) {
   const all = Object.values(App.data.ulsanpay || {});
-  return all.find((r) => r.memberId === m.id) || (all.filter((r) => r.student === m.name).length === 1 && Object.values(App.data.members).filter((x) => x.name === m.name).length === 1 ? all.find((r) => r.student === m.name) : null) || null;
+  return all.find((r) => r.memberId === m.id) || (all.filter((r) => r.student === m.name).length >= 1 && all.filter((r) => r.student === m.name).every((r) => !r.memberId || r.memberId === m.id) && Object.values(App.data.members).filter((x) => x.name === m.name).length === 1 ? all.find((r) => r.student === m.name) : null) || null;
+}
+// 한 제자에 카드가 여러 장이면 모두 (본인 카드가 없으면 가족 연동 카드)
+function ulsanAllOf(m) {
+  const one = ulsanOf(m);
+  if (!one) return [];
+  const all = Object.values(App.data.ulsanpay || {});
+  const owner = one.memberId && App.data.members[one.memberId];
+  const list = owner ? all.filter((r) => r.memberId === owner.id) : [one];
+  if (owner && Object.values(App.data.members).filter((x) => x.name === owner.name).length === 1) for (const r of all) if (!r.memberId && r.student === owner.name && !list.includes(r)) list.push(r);
+  return list;
+}
+function ulsanCardsText(m, withParent) {
+  return ulsanAllOf(m).map((r) => `${withParent && !r.noName ? r.parent + ' ' : ''}${ulsanCard(r)}${r.memo ? ` (${r.memo})` : ''}`).join(', ');
 }
 // 본인 명단이 없으면 같은 가족의 명단을 함께 씀 (가족 연동)
 function ulsanOf(m) {
@@ -3186,7 +3199,7 @@ function openMember(id) {
       <dt>결제일</dt><dd>${m.payday ? `${m.payday}일` : '없음'}</dd>
       <dt>현재 회비</dt><dd>${bf.base == null ? '미정' : `${fmt(bf.base)}원`}${m.feeMode === 'custom' ? ` (기타 수강료${m.customFeeMemo ? `: ${esc(m.customFeeMemo)}` : ''})` : ''}</dd>
       <dt>결제방법</dt><dd>${esc(m.payMethod === '기타' ? m.payMethodOther || '기타' : m.payMethod || '-')}</dd>
-      ${ulsanOf(m) ? `<dt>울산페이</dt><dd>${esc(ulsanParent(ulsanOf(m)))} · 카드 ${esc(ulsanCard(ulsanOf(m)))}${ulsanOf(m).memo ? ` · ${esc(ulsanOf(m).memo)}` : ''}</dd>` : (m.payMethod === '울산페이' ? '<dt>울산페이</dt><dd>명단에 없어요 (회원 탭 → 울산페이 명단에서 등록)</dd>' : '')}
+      ${ulsanOf(m) ? `<dt>울산페이</dt><dd>${ulsanAllOf(m).map((r) => `${esc(ulsanParent(r))} · 카드 ${esc(ulsanCard(r))}${r.memo ? ` · ${esc(r.memo)}` : ''}`).join('<br>')}</dd>` : (m.payMethod === '울산페이' ? '<dt>울산페이</dt><dd>명단에 없어요 (회원 탭 → 울산페이 명단에서 등록)</dd>' : '')}
       ${App.mode === 'owner' ? `<dt>현금영수증</dt><dd>${m.receipt === '○' ? `○ 발급${m.receiptNo ? ` · ${esc(HL.receiptNoFmt(m.receiptNo))}` : ' · 번호 없음'}` : m.receipt === '×' ? '× 안 함' : '모름'}</dd>` : ''}
       <dt>가족</dt><dd>${fam && famLive(fam) ? `${esc(fam.name)} (${esc(famMembers)})${fam.decision && fam.decision !== 'auto' ? ` · ${{ keep: '할인 유지', stop: '할인 종료', pending: '결정 대기' }[fam.decision]}` : ''}` : '-'}</dd>
       <dt>가입일</dt><dd>${m.joinDate || '미정'} · 가입비 ${m.joinFeePaid ? '납부' : '미납/모름'}</dd>
