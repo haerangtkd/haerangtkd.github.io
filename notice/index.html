@@ -1037,7 +1037,6 @@
     const st = { prods: d0.prods ? [...d0.prods] : ev.products.map((_, i) => i), opts: { ...(d0.opts || {}) }, van: d0.van == null ? null : d0.van, memo: d0.memo || '', fr: Array.isArray(d0.fr) ? [...d0.fr] : [] };
     if (pre && !m.applied) { st.prods = [...pre.prods]; st.opts = { ...pre.opts }; st.van = pre.van; } // 형제 같이 신청: 앞에서 고른 것을 먼저 채워 둠 (사이즈는 바꿀 수 있어요)
     const total = () => ev.products.length ? st.prods.reduce((a, i) => a + ((ev.products[i] || {}).p || 0), 0) : ev.base;
-    const frFee = () => ev.products.length ? ev.products.reduce((a, p) => a + (+p.p || 0), 0) : (ev.gbase != null ? +ev.gbase : +ev.base || 0); // 👫 친구 한 명 참가비 (비회원 금액이 있으면 그 금액)
     const sh = document.createElement('div'); sh.className = 'sheet ev-sh';
     const draw = () => {
       const edit = ev.canEdit && !m.byStaff;
@@ -1048,7 +1047,7 @@
         (ev.van ? '<label class="f">하원차</label><div class="opts" data-g="van"><button data-v="1" class="' + (st.van === true ? 'on' : '') + '">타요</button><button data-v="0" class="' + (st.van === false ? 'on' : '') + '">안 타요</button></div>' : '') +
         (edit || st.fr.length ? '<label class="f">친구도 같이 신청할게요</label>' + (st.fr.length ? st.fr.map((f, i) => '<div style="display:flex;gap:6px;margin-top:6px"><input class="m" data-fr="' + i + '" maxlength="10" placeholder="친구 이름" value="' + esc(f) + '" style="flex:1;min-width:0">' + (edit ? '<button class="frx" data-frx="' + i + '" style="border:1.5px solid var(--line);background:#fff;border-radius:12px;width:46px;font-size:18px;color:var(--muted)">×</button>' : '') + '</div>').join('') + '<p class="help-l" style="margin:6px 4px 0">친구 이름을 모르시면 빈칸으로 넣어 주세요</p>' : '') + (edit ? '<div class="opts" style="margin-top:8px"><button data-fradd="1">+ 친구 ' + (st.fr.length ? '한 명 더' : '같이 신청하기') + '</button></div>' : '') : '') + // 👫 2026-12-01 사용자 요청
         (edit ? '<label class="f">도장에 남길 말 (안 적어도 돼요)</label><input class="m" id="evMemo" maxlength="100" value="' + esc(st.memo) + '">' : '') +
-        (() => { const R = [...(pre && pre.acc ? [[pre.accN.join('·'), pre.acc]] : []), [k, total()], ...(st.fr.length ? [['친구 ' + st.fr.length + '명' + (st.fr.length > 1 ? ' (' + won(frFee()) + '씩)' : ''), frFee() * st.fr.length]] : [])], sum = R.reduce((a, r) => a + r[1], 0); // 💰 형제·친구 합산 (2026-12-01)
+        (() => { const R = [...(pre && pre.acc ? [[pre.accN.join('·'), pre.acc]] : []), [k, total()]], sum = R.reduce((a, r) => a + r[1], 0); // 💰 형제 같이 신청하면 합산 (친구 참가비는 안 더함, 2026-12-01 사용자)
           if (!sum) return ''; if (R.length === 1) return '<div class="tot"><span>참가비</span><span>' + won(sum) + '</span></div>';
           return R.map((r, i) => '<div style="display:flex;justify-content:space-between;font-size:14.5px;' + (i ? 'padding:6px 4px 0' : 'margin-top:16px;padding:12px 4px 0;border-top:1px solid var(--line)') + '"><span>' + esc(r[0]) + '</span><span>' + won(r[1]) + '</span></div>').join('') + '<div style="display:flex;justify-content:space-between;font-weight:800;font-size:16px;padding:8px 4px 0"><span>합계</span><span>' + won(sum) + '</span></div>'; })() +
         (m.hold ? '<p class="help-l" style="margin-top:14px;color:#B3261E">신청 인원이 마감되어 보류되었습니다. 인원 증가 및 여유 자리가 생길 경우 연락드리겠습니다.</p>' : '') + // 2026-11-18
@@ -1063,7 +1062,7 @@
       try {
         const j = await post('/p/event-apply', { ev: ev.id, kid: k, data: st, cancel });
         if (!j.ok) throw new Error(j.error);
-        sh.remove(); if (!cancel && chain.length) { toast(k + ' 신청했어요. 이어서 ' + chain[0] + ' 신청해요'); return evSheet(id, chain[0], chain.slice(1), { ...st, acc: (pre && pre.acc || 0) + total() + frFee() * st.fr.length, accN: [...(pre && pre.accN || []), k + (st.fr.length ? ' + 친구 ' + st.fr.length + '명' : '')] }); }
+        sh.remove(); if (!cancel && chain.length) { toast(k + ' 신청했어요. 이어서 ' + chain[0] + ' 신청해요'); return evSheet(id, chain[0], chain.slice(1), { ...st, acc: (pre && pre.acc || 0) + total(), accN: [...(pre && pre.accN || []), k] }); }
         toast(cancel ? '신청을 취소했어요' : mineApp ? '바꾼 내용을 도장에 보냈어요' : '신청했어요. 도장에 전해졌어요'); loadEvents();
       } catch (e) { if (btn) btn.disabled = false; toast(e.message || '잠시 후 다시 해 주세요'); }
     };
