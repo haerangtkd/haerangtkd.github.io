@@ -1102,6 +1102,7 @@
       h += secBox(f, 'opt', '선택 항목 (색상·사이즈·시간 등)', '보기를 쉼표로 적으면 고르는 칸이 생겨요', f.opts.map((o, i) => '<div style="display:flex;gap:6px;margin-top:6px">' + inp('opts', i, 'n', o.n, '항목 이름', 96) + inp('opts', i, 'c', o.c, '보기 (쉼표로 구분)') + rowX('opts', i) + '</div>' + (o.auto ? '<p class="hint" style="margin:2px 0 0">시간이 두 개라 저절로 넣었어요</p>' : '')).join('') + '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">' + addB('opt', '+ 항목 추가') + addB('cloth', '+ 옷 사이즈') + addB('shoe', '+ 신발 사이즈') + addB('dobok', '품도복 양식 넣기') + '</div>');
       h += secBox(f, 'chk', '체크 칸', '예: 양말, 신발', f.chks.map((c, i) => '<div style="display:flex;gap:6px;margin-top:6px">' + inp('chks', i, '', c, '체크 칸 이름') + rowX('chks', i) + '</div>').join('') + '<div style="margin-top:8px"><input type="text" id="bkChkNew" placeholder="체크 칸 이름을 다 적은 뒤 &#39;체크 칸 만들기&#39;를 눌러 주세요" style="width:100%;font-size:14px"><div style="margin-top:6px">' + addB('chk', '+ 체크 칸 만들기') + '</div></div>');
       h += secBox(f, 'van', '하원차 칸', '명단에 하원차 칸이 보여요', '');
+      h += secBox(f, 'fr', '👫 친구도 같이 신청 받기', '학부모 앱에 친구 이름 칸이 생겨요 (모르면 빈칸)', '');
       h += secBox(f, 'give', '나눠 줄 것이 있어요', '명단에 지급 칸이 보여요', '');
       if (x.kind === '대회') h += secBox(f, 'comp', '🥇 대회 결과 적기', '명단에 금·은·동 칸', '');
       h += secBox(f, 'prep', '준비물', '학부모 앱 신청 화면에도 보여요', '<input data-fv="prep" value="' + esc(f.prep) + '" placeholder="도복, 물통, 실내화" style="margin-top:6px;width:100%">');
@@ -1164,7 +1165,7 @@
     const wonN = v => +String(v || '').replace(/[^\d]/g, '') || 0; // 금액을 하나도 안 적으면 무료 (2026-12-01)
     const formOut = f => ({ base: f.sec.money ? f.base : 0, gbase: f.sec.money ? f.gbase : '', free: !((f.sec.money && (wonN(f.base) || wonN(f.gbase))) || (f.sec.prod && f.prods.some(p => wonN(p.p)))), products: f.sec.prod ? f.prods.filter(p => String(p.n).trim()).map(p => ({ n: p.n, p: p.p })) : [],
       options: f.sec.opt ? f.opts.filter(o => String(o.n).trim()).map(o => { let c = String(o.c).split(/[,，]/).map(x => x.trim()).filter(Boolean); if (!c.length && /사이즈/.test(o.n)) for (let s = 90; s <= 190; s += 10) c.push(String(s)); return { n: o.n.trim(), c }; }) : [],
-      checks: f.sec.chk ? f.chks.map(x => String(x).trim()).filter(Boolean) : [], van: !!f.sec.van, give: !!f.sec.give, comp: !!f.sec.comp, prep: f.sec.prep ? f.prep : '', desc: f.sec.period ? f.desc : '' });
+      checks: f.sec.chk ? f.chks.map(x => String(x).trim()).filter(Boolean) : [], van: !!f.sec.van, fr: !!f.sec.fr, give: !!f.sec.give, comp: !!f.sec.comp, prep: f.sec.prep ? f.prep : '', desc: f.sec.period ? f.desc : '' });
     const eligOut = f => !f.sec.who || f.who === 'all' ? null : f.who === 'age' ? { mode: 'age', from: +f.ef || 0, to: +f.et || 0 } : { mode: 'grp', grps: f.grps };
     async function publish() {
       const n = total(); L = lines(); E = L.filter(evOK);
