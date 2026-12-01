@@ -433,6 +433,7 @@
   .trk[data-tro]{cursor:pointer}.trk b small.tnow{display:block;font-size:11.5px;font-weight:700;color:var(--muted);white-space:normal;line-height:1.35;margin-top:1px}
   .trw{margin:0 4px 6px 34px;padding:8px 12px;border-radius:10px;background:#1A1A1C;font-size:13.5px}.trw p{margin:3px 0}.trw small{color:var(--muted);font-weight:700}
   .twhy{margin:0 0 12px;padding:12px 14px;border-radius:14px;background:#1A1A1C;border:1px solid #2E2E32;font-size:14.5px}.twhy>b{display:block;font-size:15.5px;margin-bottom:6px}.twhy p{margin:4px 0;color:#FF9CA0;font-weight:800}.twhy p small{color:var(--muted);font-weight:700}.twhy>small{display:block;margin-top:6px;color:var(--muted);font-size:12.5px}
+  .fmgo{margin-left:auto;border:0;background:none;color:#E3B341;font:inherit;font-size:13px;font-weight:800;padding:2px 0;white-space:nowrap}
   .tgo.tgoU{margin:2px 0 6px;border-color:#E3B341}.tgo.tgoR{margin-top:4px}
   /* 🏅 랭킹 티어 (2026-11-29) */
   .tierC{display:flex;align-items:center;gap:12px;width:100%;margin-top:12px;border:1.5px solid var(--t2);border-radius:16px;padding:12px 14px;background:linear-gradient(110deg,color-mix(in srgb,var(--t2) 35%,#151517),#151517 70%);color:var(--ink);font:inherit;text-align:left}
@@ -594,7 +595,7 @@
     // 2026-11-16 사용자: 아래 메뉴 = 홈 · 일정(이벤트 | 수련 계획) · 명예의 전당(가운데, 최우수 수련생 | 선범단) · 즐기기 · 더보기
     const hi = (bg, ic, t, sm) => '<div class="hi"><span class="av" style="background:' + bg + '">' + ic + '</span><div><b>' + t + '</b><small>' + sm + '</small></div></div>';
     const tabs = (L, cur) => '<div class="stab">' + L.map(([k, t]) => '<button data-sub="' + k + '" class="' + (k === cur ? 'on' : '') + '">' + t + '</button>').join('') + '</div>';
-    $('body').innerHTML = view === 'home' ? home() : view === 'sched' ? hi('#2E9E4F', '📅', '일정', '도장 행사 · 대회 · 심사 · 수련 계획') + tabs([['event', '🎉 이벤트'], ['plan', '📅 수련 계획']], schedSub) + (schedSub === 'plan' ? planView() : eventView()) : view === 'fame' ? '<div class="ghd">' + hi('var(--gold)', '🏆', '명예의 전당', '해랑경희의 멋진 제자들') + fameStars() + '</div>' + tabs([['best', '🏆 최우수'], ['sb', '⭐ 선범단'], ['game', '🎮 레크리에이션'], ['tier', '🏅 티어']], fameSub) + (fameSub === 'sb' ? sbView() : fameSub === 'game' ? gameFame() : fameSub === 'tier' ? tierRank() : fame()) : view === 'fun' ? funView() : moreView();
+    $('body').innerHTML = view === 'home' ? home() : view === 'sched' ? hi('#2E9E4F', '📅', '일정', '도장 행사 · 대회 · 심사 · 수련 계획') + tabs([['event', '🎉 이벤트'], ['plan', '📅 수련 계획']], schedSub) + (schedSub === 'plan' ? planView() : eventView()) : view === 'fame' ? '<div class="ghd">' + hi('var(--gold)', '🏆', '명예의 전당', '해랑경희의 멋진 제자들') + fameStars() + '</div>' + tabs([['best', '🏆 최우수'], ['sb', '⭐ 선범단'], ['tier', '🏅 티어'], ['game', '🎮 레크리에이션']], fameSub) + (fameSub === 'sb' ? sbView() : fameSub === 'game' ? gameFame() : fameSub === 'tier' ? tierRank() : fame()) : view === 'fun' ? funView() : moreView();
     document.documentElement.classList.toggle('vfame', view === 'fame'); document.documentElement.classList.toggle('vhome', view === 'home');
     [...$('nav').children].forEach(b => b.classList.toggle('on', b.dataset.v === view)); $('out').hidden = view !== 'more'; if (view === 'home') { newsRun(); tierSend(); }
   }
@@ -1143,7 +1144,7 @@ const prevYm = () => { const d = new Date(Date.UTC(+D.today.slice(0, 4), +D.toda
   function recCard() {
     if (!recTop || Date.now() - recAt > 60000) setTimeout(recLoad, 0);
     // 2026-11-19 사용자: 이 카드는 '지난달 명예의 전당' (이번 달 순위는 레크리에이션 안 명예의 전당)
-  return '<section class="card rec"><h2>🎮 레크리에이션<small>지난달 명예의 전당</small></h2>' +
+  return '<section class="card rec"><h2>🎮 레크리에이션<button class="fmgo" data-fmgo>' + (+prevYm().slice(5)) + '월 명예의 전당 보러 가기 ›</button></h2>' +
       '<a class="playc" href="play.html?b=' + encodeURIComponent(D.belt || '') + '&g=' + encodeURIComponent(D.gender || '') + '"><span class="pi">🎮</span><div><b>레크리에이션 하러 가기</b><small>도장을 걸어 다니며 품새 · 격파 · 줄넘기 · 쉬는 시간 놀이 · 탈의실 꾸미기</small></div><i>›</i></a>' +
       '</section>'; // 2026-11-30 사용자: 지난달 게임 순위는 명예의 전당 '🎮 게임' 탭으로 옮김
   }
@@ -1414,6 +1415,7 @@ const prevYm = () => { const d = new Date(Date.UTC(+D.today.slice(0, 4), +D.toda
     if (e.target.closest('#songP')) { const au = songAu(); if (au.paused) au.play().catch(() => alert('노래를 틀지 못했어요. 무음 모드를 끄고 다시 눌러 주세요')); else au.pause(); return; }
     if (e.target.closest('#songAll')) return songLyrics();
     const rkm = e.target.closest('[data-rkm]'); if (rkm) return recMore(rkm.dataset.rkm);
+    if (e.target.closest('[data-fmgo]')) { view = 'fame'; fameSub = 'game'; scrollTo(0, 0); return draw(); } // 2026-12-01 사용자: 즐기기 → 지난달 레크리에이션 명예의 전당
     if (e.target.closest('#tierB')) return tierSheet();
     { const tro = e.target.closest('[data-tro]'); if (tro) { tierOpen = tierOpen === tro.dataset.tro ? '' : tro.dataset.tro; const el = $('tierRk'); if (el) el.innerHTML = tierRkHtml(); return; } }
     if (e.target.closest('#storeB')) return shopGate(() => shopPage(() => draw()));
