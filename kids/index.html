@@ -433,6 +433,7 @@
   .trk[data-tro]{cursor:pointer}.trk b small.tnow{display:block;font-size:11.5px;font-weight:700;color:var(--muted);white-space:normal;line-height:1.35;margin-top:1px}
   .trw{margin:0 4px 6px 34px;padding:8px 12px;border-radius:10px;background:#1A1A1C;font-size:13.5px}.trw p{margin:3px 0}.trw small{color:var(--muted);font-weight:700}
   .twhy{margin:0 0 12px;padding:12px 14px;border-radius:14px;background:#1A1A1C;border:1px solid #2E2E32;font-size:14.5px}.twhy>b{display:block;font-size:15.5px;margin-bottom:6px}.twhy p{margin:4px 0;color:#FF9CA0;font-weight:800}.twhy p small{color:var(--muted);font-weight:700}.twhy>small{display:block;margin-top:6px;color:var(--muted);font-size:12.5px}
+.trsum{margin:2px 0 6px}.trsum span{white-space:nowrap}
   .fmgo{margin-left:auto;border:0;background:none;color:#E3B341;font:inherit;font-size:13px;font-weight:800;padding:2px 0;white-space:nowrap}
   .tgo.tgoU{margin:2px 0 6px;border-color:#E3B341}.tgo.tgoR{margin-top:4px}
   /* 🏅 랭킹 티어 (2026-11-29) */
@@ -1170,7 +1171,8 @@ const prevYm = () => { const d = new Date(Date.UTC(+D.today.slice(0, 4), +D.toda
       const w = y ? tierWhy(y) : null, open = tierOpen === x.n; if (me && y) t = TIERS.find(z => z.k === y.t) || t;
       return '<div class="trk' + (me ? ' me' : '') + '"' + (me ? ' data-tro="' + esc(x.n) + '"' : '') + '><i>' + (i < 3 ? MEDAL[i] : i + 1) + '</i><span class="rav" style="background:' + esc(x.bg || 'var(--brand)') + '">' + avHtml(x.av || firstName(x.n).slice(0, 1)) + '</span><b>' + esc(x.n) + '<small class="tnow">' + (w ? esc(w.now) : '앱을 다시 열면 자세히 보여요') + '</small></b>' + tierIc(t, 22) + '<em style="color:' + t.c1 + '">' + t.n + '</em></div>' +
         (open && me && w ? '<div class="trw">' + (w.next ? '<p><b style="color:' + w.next.c1 + '">' + iGa(w.next.n) + '</b> 되려면</p>' + (w.miss.length ? w.miss.map(m => '<p>✕ ' + esc(m[0]) + ' <small>' + esc(m[1]) + '</small></p>').join('') : '<p>조건을 다 채웠어요! 앱을 다시 열면 올라가요</p>') : '<p>해랑경희 최고 티어예요 👑</p>') + '</div>' : ''); };
-    return L.slice(0, 30).map(row).join('') + (mi >= 30 ? '<div class="trk gap">⋯</div>' + row(L[mi], mi) : '') + '<p class="sub" style="margin-top:10px">' + L.length + '명 중 ' + (mi >= 0 ? '<b>' + (mi + 1) + '위</b>' : '아직 순위 없음') + ' · 티어가 같으면 뱃지 → 별이 많은 순서예요</p>';
+    // 2026-12-01 사용자: 안내 글씨는 맨 위로 (낱말 중간에서 줄이 안 끊기게)
+    return '<p class="sub trsum"><span>' + L.length + '명 중 ' + (mi >= 0 ? '<b>' + (mi + 1) + '위</b>' : '아직 순위 없음') + '</span> · <span>티어가 같으면 뱃지 → 별이 많은 순서예요</span></p>' + L.slice(0, 30).map(row).join('') + (mi >= 30 ? '<div class="trk gap">⋯</div>' + row(L[mi], mi) : '');
   }
   function tierRank() {
     if (!tierRk || Date.now() - tierRkAt > 60000) setTimeout(tierRkLoad, 0);
