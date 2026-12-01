@@ -1022,28 +1022,30 @@
         (!m.applied && ev.canEdit ? '<span class="ack-btn">' + (m.cancel ? '다시 신청하기' : '신청하기') + '</span>' : '') + '</button>';
     }).join('') + '</section>';
   }
-  function evSheet(id, kidArg) {
+  function evSheet(id, kidArg, chain = [], pre = null) { // chain = 이어서 신청할 형제 · pre = 앞 형제가 고른 것 (2026-12-01)
     const ev = (evs || []).find(x => x.id === id); if (!ev) return;
     seenAdd('ev', [ev.id]); if (tab === 'home' && !$('v-home').hidden) setTimeout(drawHome, 0);
     const KE = myKids().filter(kk => !ev.elig || ev.elig.includes(kk));
     if (!kidArg && KE.length > 1) { // 형제: 누구 신청인지 먼저 (2026-11-19)
       const ps = document.createElement('div'); ps.className = 'sheet ev-sh';
-      ps.innerHTML = '<div class="in"><h3>' + esc(ev.title) + '</h3><p class="help-l">누구 신청인가요?</p>' + KE.map(kk => { const m = (ev.mine || []).find(x => x.kid === kk) || {}; return '<button class="k" data-kk="' + esc(kk) + '"><span class="avatar">' + esc(initial(kk)) + '</span>' + esc(kk) + '<small style="margin-left:auto;color:var(--muted)">' + (m.hold ? '보류' : m.applied ? '신청했어요' : m.cancel ? '취소했어요' : ev.canEdit ? '신청 전' : '마감') + '</small></button>'; }).join('') + '<button class="cx" id="pkX">닫기</button></div>';
-      ps.onclick = e => { const b = e.target.closest('[data-kk]'); if (b) { ps.remove(); return evSheet(id, b.dataset.kk); } if (e.target === ps || e.target.closest('#pkX')) ps.remove(); };
+      ps.innerHTML = '<div class="in"><h3>' + esc(ev.title) + '</h3><p class="help-l">누구 신청인가요?</p>' + KE.map(kk => { const m = (ev.mine || []).find(x => x.kid === kk) || {}; return '<button class="k" data-kk="' + esc(kk) + '"><span class="avatar">' + esc(initial(kk)) + '</span>' + esc(kk) + '<small style="margin-left:auto;color:var(--muted)">' + (m.hold ? '보류' : m.applied ? '신청했어요' : m.cancel ? '취소했어요' : ev.canEdit ? '신청 전' : '마감') + '</small></button>'; }).join('') + (ev.canEdit && KE.filter(kk => !((ev.mine || []).find(x => x.kid === kk) || {}).applied).length > 1 ? '<button class="k" data-kk="*" style="justify-content:center;font-weight:800;color:var(--brand);border-color:var(--brand)">👫 ' + KE.filter(kk => !((ev.mine || []).find(x => x.kid === kk) || {}).applied).map(esc).join('·') + ' 같이 신청하기</button>' : '') + '<button class="cx" id="pkX">닫기</button></div>';
+      ps.onclick = e => { const b = e.target.closest('[data-kk]'); if (b) { ps.remove(); if (b.dataset.kk === '*') { const L = KE.filter(kk => !((ev.mine || []).find(x => x.kid === kk) || {}).applied); return evSheet(id, L[0], L.slice(1)); } return evSheet(id, b.dataset.kk); } if (e.target === ps || e.target.closest('#pkX')) ps.remove(); };
       return document.body.appendChild(ps);
     }
     const k = kidArg || KE[0] || curKid(), m = (ev.mine || []).find(x => x.kid === k) || {}, d0 = (!m.cancel && m.data) || {};
     const mineApp = m.applied && !m.byStaff;
-    const st = { prods: d0.prods ? [...d0.prods] : ev.products.map((_, i) => i), opts: { ...(d0.opts || {}) }, van: d0.van == null ? null : d0.van, memo: d0.memo || '' };
+    const st = { prods: d0.prods ? [...d0.prods] : ev.products.map((_, i) => i), opts: { ...(d0.opts || {}) }, van: d0.van == null ? null : d0.van, memo: d0.memo || '', fr: Array.isArray(d0.fr) ? [...d0.fr] : [] };
+    if (pre && !m.applied) { st.prods = [...pre.prods]; st.opts = { ...pre.opts }; st.van = pre.van; } // 형제 같이 신청: 앞에서 고른 것을 먼저 채워 둠 (사이즈는 바꿀 수 있어요)
     const total = () => ev.products.length ? st.prods.reduce((a, i) => a + ((ev.products[i] || {}).p || 0), 0) : ev.base;
     const sh = document.createElement('div'); sh.className = 'sheet ev-sh';
     const draw = () => {
       const edit = ev.canEdit && !m.byStaff;
-      sh.innerHTML = '<div class="in"><h3>' + esc(ev.title) + '</h3><p class="help-l">' + esc([k, ev.date ? evDay(ev.date) : '', ev.canEdit && ev.close ? evShort(ev.close) + '까지 신청' : ''].filter(Boolean).join(' · ')) + '</p>' +
+      sh.innerHTML = '<div class="in"><h3>' + esc(ev.title) + '</h3><p class="help-l">' + (chain.length || pre ? '<b style="color:var(--brand)">👫 같이 신청 · </b>' : '') + esc([k, ev.date ? evDay(ev.date) : '', ev.canEdit && ev.close ? evShort(ev.close) + '까지 신청' : ''].filter(Boolean).join(' · ')) + '</p>' +
         (ev.desc ? '<p class="d">' + esc(ev.desc) + '</p>' : '') + (ev.prep ? '<p class="d"><b>🎒 준비물</b> ' + esc(ev.prep) + '</p>' : '') +
         (ev.products.length ? '<label class="f">신청할 항목</label><div class="opts" data-g="prod">' + ev.products.map((p, i) => '<button data-v="' + i + '" class="' + (st.prods.includes(i) ? 'on' : '') + '">' + esc(p.n) + (+p.p ? ' ' + won(p.p) : '') + '</button>').join('') + '</div>' : '') +
         ev.options.map(o => '<label class="f">' + esc(o.n) + '</label>' + (o.c.length ? '<div class="opts" data-g="opt" data-o="' + esc(o.n) + '">' + o.c.map(c => '<button data-v="' + esc(c) + '" class="' + (st.opts[o.n] === c ? 'on' : '') + '">' + esc(c) + '</button>').join('') + '</div>' : '<input class="m" data-o="' + esc(o.n) + '" maxlength="30" value="' + esc(st.opts[o.n] || '') + '">')).join('') +
         (ev.van ? '<label class="f">하원차</label><div class="opts" data-g="van"><button data-v="1" class="' + (st.van === true ? 'on' : '') + '">타요</button><button data-v="0" class="' + (st.van === false ? 'on' : '') + '">안 타요</button></div>' : '') +
+        (edit || st.fr.length ? '<label class="f">친구도 같이 신청할게요</label>' + (st.fr.length ? st.fr.map((f, i) => '<div style="display:flex;gap:6px;margin-top:6px"><input class="m" data-fr="' + i + '" maxlength="10" placeholder="친구 이름" value="' + esc(f) + '" style="flex:1;min-width:0">' + (edit ? '<button class="frx" data-frx="' + i + '" style="border:1.5px solid var(--line);background:#fff;border-radius:12px;width:46px;font-size:18px;color:var(--muted)">×</button>' : '') + '</div>').join('') + '<p class="help-l" style="margin:6px 4px 0">친구 이름을 모르시면 빈칸으로 넣어 주세요</p>' : '') + (edit ? '<div class="opts" style="margin-top:8px"><button data-fradd="1">+ 친구 ' + (st.fr.length ? '한 명 더' : '같이 신청하기') + '</button></div>' : '') : '') + // 👫 2026-12-01 사용자 요청
         (edit ? '<label class="f">도장에 남길 말 (안 적어도 돼요)</label><input class="m" id="evMemo" maxlength="100" value="' + esc(st.memo) + '">' : '') +
         (total() ? '<div class="tot"><span>참가비</span><span>' + won(total()) + '</span></div>' : '') +
         (m.hold ? '<p class="help-l" style="margin-top:14px;color:#B3261E">신청 인원이 마감되어 보류되었습니다. 인원 증가 및 여유 자리가 생길 경우 연락드리겠습니다.</p>' : '') + // 2026-11-18
@@ -1058,12 +1060,15 @@
       try {
         const j = await post('/p/event-apply', { ev: ev.id, kid: k, data: st, cancel });
         if (!j.ok) throw new Error(j.error);
-        sh.remove(); toast(cancel ? '신청을 취소했어요' : mineApp ? '바꾼 내용을 도장에 보냈어요' : '신청했어요. 도장에 전해졌어요'); loadEvents();
+        sh.remove(); if (!cancel && chain.length) { toast(k + ' 신청했어요. 이어서 ' + chain[0] + ' 신청해요'); return evSheet(id, chain[0], chain.slice(1), st); }
+        toast(cancel ? '신청을 취소했어요' : mineApp ? '바꾼 내용을 도장에 보냈어요' : '신청했어요. 도장에 전해졌어요'); loadEvents();
       } catch (e) { if (btn) btn.disabled = false; toast(e.message || '잠시 후 다시 해 주세요'); }
     };
-    sh.addEventListener('input', e => { const t = e.target; if (t.id === 'evMemo') st.memo = t.value; else if (t.dataset.o) st.opts[t.dataset.o] = t.value; });
+    sh.addEventListener('input', e => { const t = e.target; if (t.dataset.fr != null) st.fr[+t.dataset.fr] = t.value; else if (t.id === 'evMemo') st.memo = t.value; else if (t.dataset.o) st.opts[t.dataset.o] = t.value; });
     sh.onclick = e => {
       if (e.target === sh || e.target.closest('#evClose')) return sh.remove();
+      if (e.target.closest('[data-fradd]')) { if (st.fr.length >= 5) return toast('친구는 5명까지 같이 신청할 수 있어요'); st.fr.push(''); draw(); const ins = sh.querySelectorAll('[data-fr]'); if (ins.length) ins[ins.length - 1].focus(); return; }
+      const fx = e.target.closest('[data-frx]'); if (fx) { st.fr.splice(+fx.dataset.frx, 1); return draw(); }
       if (e.target.closest('#evCx')) { if (confirm(k + ' 신청을 취소할까요?')) send(true); return; }
       if (e.target.closest('#evGo')) {
         if (ev.products.length && !st.prods.length) return toast('신청할 항목을 골라 주세요');
