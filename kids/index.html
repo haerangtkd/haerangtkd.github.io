@@ -430,7 +430,7 @@
   .nav button.mid{top:0;flex:1}.nav button.mid .lc{width:auto;height:auto;background:none;box-shadow:none!important;font-size:22px}.nav button.mid:not(.on) .lc{filter:grayscale(1);opacity:.45}.nav button.mid:not(.on){color:#6E6E73}.nav button.mid.on{color:#fff}
   .kwish{display:block;width:100%;margin:18px 0 4px;border:1.5px dashed #555;border-radius:14px;background:none;color:inherit;font:inherit;font-size:15px;padding:14px;text-align:center}.kwish b{color:#E5484D}
   .trk{display:flex;align-items:center;gap:8px;padding:8px 4px;border-bottom:1px solid #232326;font-size:15px}.trk i{font-style:normal;width:26px;text-align:center;font-weight:900;color:var(--muted)}.trk b{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.trk em{font-style:normal;font-weight:900;font-size:13.5px}.trk.me{background:rgba(229,72,77,.14);border-radius:10px}.trk.gap{justify-content:center;color:var(--muted)} /* 🏅 티어 순위 (2026-11-30) */
-  .trk{cursor:pointer}.trk b small.tnow{display:block;font-size:11.5px;font-weight:700;color:var(--muted);white-space:normal;line-height:1.35;margin-top:1px}
+  .trk[data-tro]{cursor:pointer}.trk b small.tnow{display:block;font-size:11.5px;font-weight:700;color:var(--muted);white-space:normal;line-height:1.35;margin-top:1px}
   .trw{margin:0 4px 6px 34px;padding:8px 12px;border-radius:10px;background:#1A1A1C;font-size:13.5px}.trw p{margin:3px 0}.trw small{color:var(--muted);font-weight:700}
   .twhy{margin:0 0 12px;padding:12px 14px;border-radius:14px;background:#1A1A1C;border:1px solid #2E2E32;font-size:14.5px}.twhy>b{display:block;font-size:15.5px;margin-bottom:6px}.twhy p{margin:4px 0;color:#FF9CA0;font-weight:800}.twhy p small{color:var(--muted);font-weight:700}.twhy>small{display:block;margin-top:6px;color:var(--muted);font-size:12.5px}
   .tgo.tgoU{margin:2px 0 6px;border-color:#E3B341}.tgo.tgoR{margin-top:4px}
@@ -1167,13 +1167,13 @@ const prevYm = () => { const d = new Date(Date.UTC(+D.today.slice(0, 4), +D.toda
       // 2026-12-01 사용자: 친구마다 왜 그 티어인지 지금 상황 보이게 (나는 지금 숫자로)
       const y = me ? (() => { const T = tierMe(); return { t: T.t.k, rank: T.me.rank, stk: T.me.stk, pt: T.me.pt, bd: T.me.bd, st: T.me.st, belt: D.belt }; })() : x.r == null ? null : { t: x.t, rank: x.r, stk: x.sn, pt: x.pt, bd: x.bd, st: x.st, belt: x.belt };
       const w = y ? tierWhy(y) : null, open = tierOpen === x.n; if (me && y) t = TIERS.find(z => z.k === y.t) || t;
-      return '<div class="trk' + (me ? ' me' : '') + '" data-tro="' + esc(x.n) + '"><i>' + (i < 3 ? MEDAL[i] : i + 1) + '</i><span class="rav" style="background:' + esc(x.bg || 'var(--brand)') + '">' + avHtml(x.av || firstName(x.n).slice(0, 1)) + '</span><b>' + esc(x.n) + '<small class="tnow">' + (w ? esc(w.now) : '앱을 다시 열면 자세히 보여요') + '</small></b>' + tierIc(t, 22) + '<em style="color:' + t.c1 + '">' + t.n + '</em></div>' +
-        (open && w ? '<div class="trw">' + (w.next ? '<p><b style="color:' + w.next.c1 + '">' + iGa(w.next.n) + '</b> 되려면</p>' + (w.miss.length ? w.miss.map(m => '<p>✕ ' + esc(m[0]) + ' <small>' + esc(m[1]) + '</small></p>').join('') : '<p>조건을 다 채웠어요! 앱을 다시 열면 올라가요</p>') : '<p>해랑경희 최고 티어예요 👑</p>') + '</div>' : ''); };
+      return '<div class="trk' + (me ? ' me' : '') + '"' + (me ? ' data-tro="' + esc(x.n) + '"' : '') + '><i>' + (i < 3 ? MEDAL[i] : i + 1) + '</i><span class="rav" style="background:' + esc(x.bg || 'var(--brand)') + '">' + avHtml(x.av || firstName(x.n).slice(0, 1)) + '</span><b>' + esc(x.n) + '<small class="tnow">' + (w ? esc(w.now) : '앱을 다시 열면 자세히 보여요') + '</small></b>' + tierIc(t, 22) + '<em style="color:' + t.c1 + '">' + t.n + '</em></div>' +
+        (open && me && w ? '<div class="trw">' + (w.next ? '<p><b style="color:' + w.next.c1 + '">' + iGa(w.next.n) + '</b> 되려면</p>' + (w.miss.length ? w.miss.map(m => '<p>✕ ' + esc(m[0]) + ' <small>' + esc(m[1]) + '</small></p>').join('') : '<p>조건을 다 채웠어요! 앱을 다시 열면 올라가요</p>') : '<p>해랑경희 최고 티어예요 👑</p>') + '</div>' : ''); };
     return L.slice(0, 30).map(row).join('') + (mi >= 30 ? '<div class="trk gap">⋯</div>' + row(L[mi], mi) : '') + '<p class="sub" style="margin-top:10px">' + L.length + '명 중 ' + (mi >= 0 ? '<b>' + (mi + 1) + '위</b>' : '아직 순위 없음') + ' · 티어가 같으면 뱃지 → 별이 많은 순서예요</p>';
   }
   function tierRank() {
     if (!tierRk || Date.now() - tierRkAt > 60000) setTimeout(tierRkLoad, 0);
-    return '<section class="card"><h2>🏅 티어 순위<small>해랑경희 랭킹</small></h2><button class="tgo tgoU" id="tierB"><span>🚀</span><div><b>티어 올리는 법</b><small>나의 랭킹 티어 · 다음 티어 조건 보기</small></div><em>›</em></button><p class="sub" style="margin:8px 0 4px">이름을 누르면 왜 그 티어인지 보여요</p><div id="tierRk">' + tierRkHtml() + '</div></section>';
+    return '<section class="card"><h2>🏅 티어 순위<small>해랑경희 랭킹</small></h2><button class="tgo tgoU" id="tierB"><span>🚀</span><div><b>티어 올리는 법</b><small>나의 랭킹 티어 · 다음 티어 조건 보기</small></div><em>›</em></button><p class="sub" style="margin:8px 0 4px">내 이름을 누르면 다음 티어 조건이 보여요</p><div id="tierRk">' + tierRkHtml() + '</div></section>';
   }
   function recRanks() {
     if (!recTop) return '<div class="sub">불러오는 중…</div>';
