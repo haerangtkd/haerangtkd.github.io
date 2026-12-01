@@ -244,6 +244,11 @@
         <p class="hint">도장 보호자가 맞는지 확인한 뒤 승인해 주세요. 승인하면 제자가 명단에 들어가고, 휴대폰 뒷자리가 출결번호가 됩니다.</p>
         <ul class="list" id="pendList"></ul>
       </div>
+      <details class="card" id="staffCard"><summary style="cursor:pointer"><b>👩‍🏫 지도진 학부모 앱</b> <small class="hint">학부모님께 알림이 잘 가는지 지도진 휴대폰으로 확인해요</small></summary>
+        <p class="hint" style="margin-top:8px">링크를 지도진 휴대폰에서 열고 이름을 적으면 학부모 앱이 열려요. 도장 전체에 보내는 알림(공지·알림장·일정)이 똑같이 오고, 읽음 수에는 안 들어가요. 링크는 이틀 동안 써요.</p>
+        <button class="btn" id="staffLink" style="margin-top:6px">링크 만들기</button><div id="staffLinkBox"></div>
+        <ul class="list" id="staffList" style="margin-top:8px"></ul>
+      </details>
       <div class="search" hidden><input type="search" id="q" placeholder="제자 이름 검색"><div class="sum" id="attSum"></div></div>
       <ul class="list" id="kids" hidden></ul>
       <div class="card"><h2>등원·하원 알림은 출석부로 옮겼어요</h2><p class="hint">출석부 → <b>등·하원</b> 탭에서 보호자께 등원·하원 알림을 보낼 수 있어요. 원생·가족 초대번호는 업무 앱 🥋 원생에서 해요.</p><a class="btn" href="/attendance/" style="display:block;text-align:center;text-decoration:none;margin-top:8px">출석부 열기</a></div>
@@ -263,7 +268,7 @@
     <!-- (출결 태블릿 카드: 명단 탭에서 옮김) -->
     <!-- ═════ 소식 ═════ -->
     <section id="t-news" hidden>
-      <div class="wbtns" id="wBtns"><button class="p" data-w="notice">✏ 공지 쓰기</button><button class="p" data-w="journal">✏ 알림장 쓰기</button><button data-w="album">📷 앨범 올리기</button></div>
+      <div class="wbtns" id="wBtns"><button class="p" data-w="notice">✏ 공지 쓰기</button><button class="p" data-w="journal">✏ 알림장 쓰기</button><button data-w="album">📷 앨범 올리기</button><button id="pushLogBtn">📨 보낸 알림 기록</button></div>
       <div class="seg big" id="nType" hidden><button data-v="notice" class="on">공지사항</button><button data-v="journal">알림장</button><button data-v="schedule">일정표</button><button data-v="album">앨범</button></div>
       <div class="card" id="wCard">
         <div class="wtop"><b id="wTitle">쓰기</b><button id="wClose">닫기</button></div>
@@ -838,15 +843,37 @@
     $('nList').innerHTML = items.length ? items.map(x => '<li class="nt"><div><b>' + (want === 'all' ? '<span class="tg">' + (x.env ? '📩 봉투' : TNAME[x._t]) + '</span>' : '') + (x.urgent ? '<span style="color:#B42318">[긴급]</span> ' : '') + (x.pin ? '📌 ' : '') + (x.kind ? '[' + esc(x.kind) + '] ' : '') + esc(x.title) + '</b><small>' +
       when(x.at) + (x.target && x.target.length ? ' · ' + x.target.map(esc).join(', ') : '') + (x.photos && x.photos.length ? ' · 사진 ' + x.photos.length + '장' : '') + '</small>' +
       (x.photos && x.photos.length ? '<div class="thumbs">' + x.photos.slice(0, 6).map(p => '<img data-ph="' + esc(p) + '">').join('') + '</div>' : '') +
-      '</div><div class="act">' + (x.likes != null ? '<button class="jcb" data-jc="' + x.id + '">♥ ' + x.likes + ' · 💬 ' + (x.cmts || 0) + '</button>' : '') + (x.env ? '<button class="rp" data-rp="' + x.id + '">📩 답장 ' + ((x.rYes || 0) + (x.rNo || 0)) + '/' + x.target.length + ' · 참가 ' + (x.rYes || 0) + '</button>' : '') + '<button class="rd' + (x.audience && x.reads >= x.audience ? ' all' : '') + '" data-r="' + x.id + '">읽음 ' + x.reads + '/' + x.audience + (x.ask ? ' · 확인 ' + (x.acks || 0) : '') + '</button>' + '<button data-id="' + x.id + '">지우기</button></div></li>').join('') : '<li class="empty">아직 없습니다</li>';
+      '</div><div class="act">' + (x.likes != null ? '<button class="jcb" data-jc="' + x.id + '">♥ ' + x.likes + ' · 💬 ' + (x.cmts || 0) + '</button>' : '') + (x.env ? '<button class="rp" data-rp="' + x.id + '">📩 답장 ' + ((x.rYes || 0) + (x.rNo || 0)) + '/' + x.target.length + ' · 참가 ' + (x.rYes || 0) + '</button>' : '') + '<button class="rd' + (x.audience && x.reads >= x.audience ? ' all' : '') + '" data-r="' + x.id + '">읽음 ' + x.reads + '/' + x.audience + (x.ask ? ' · 확인 ' + (x.acks || 0) : '') + '</button>' + ((x._t === 'notice' || x._t === 'journal') && !x.env ? '<button data-ped="' + x.id + '">고치기</button>' : '') + '<button data-id="' + x.id + '">지우기</button></div></li>').join('') : '<li class="empty">아직 없습니다</li>';
     $('nList').querySelectorAll('img[data-ph]').forEach(async img => { const r = await post('/admin/photo', { id: img.dataset.ph, size: 'thumb' }); if (r.ok) img.src = 'data:image/jpeg;base64,' + r.data; });
   }
   $('nList').onclick = async e => {
+    const pe = e.target.closest('button[data-ped]'); if (pe) return postEdit(lastItems.find(x => x.id === +pe.dataset.ped));
     const b = e.target.closest('button[data-id]'); if (!b) return;
     if (!confirm('지울까요? 학부모님 앱에서도 사라집니다. (이미 간 알림은 지워지지 않습니다)')) return;
     await post('/admin/post-delete', { id: +b.dataset.id }); loadNews();
   };
 
+  // ✏ 공지·알림장 고치기 (제목·내용, 2026-12-01) — 이미 간 알림은 그대로
+  function postEdit(x) { if (!x) return;
+    const sh = document.createElement('div'); sh.className = 'sheet';
+    sh.innerHTML = '<div class="in"><div class="sh-h"><b>' + (x._t === 'journal' ? '알림장' : '공지') + ' 고치기</b><button class="x">닫기</button></div><label class="f">제목</label><input type="text" id="peT" value="' + esc(x.title) + '"><label class="f">내용</label><textarea id="peB" rows="8">' + esc(x.body || '') + '</textarea><p class="hint">학부모님 앱에서 고친 내용으로 보여요. 이미 간 알림은 다시 가지 않아요.</p><button class="btn" id="peS" style="margin-top:10px">고친 내용 저장</button></div>';
+    sh.onclick = async e => { if (e.target === sh || e.target.closest('.x')) return sh.remove();
+      if (e.target.closest('#peS')) { const b = e.target.closest('#peS'); b.disabled = true; const j = await post('/admin/post-edit', { id: x.id, title: sh.querySelector('#peT').value, body: sh.querySelector('#peB').value }); b.disabled = false; if (!j.ok) return toast(j.error || '저장하지 못했어요'); sh.remove(); toast('고쳤어요'); loadNews(); } };
+    document.body.appendChild(sh); }
+  // 📨 보낸 알림 기록 (2026-12-01): 몇 대에 갔는지
+  $('pushLogBtn').onclick = async () => { const j = await post('/admin/pushlog', {}); if (!j.ok) return toast(j.error || '불러오지 못했어요');
+    const sh = document.createElement('div'); sh.className = 'sheet';
+    sh.innerHTML = '<div class="in"><div class="sh-h"><b>📨 보낸 알림 기록</b><button class="x">닫기</button></div><p class="hint">알림을 켜 둔 휴대폰 중 몇 대에 보냈는지예요. 받지 못한 휴대폰은 알림이 꺼졌거나 앱이 지워진 경우예요. (출결 알림은 빼고, 오늘부터 남아요)</p><ul class="list">' +
+      ((j.items || []).map(x => '<li class="nt"><div><b>' + esc(x.title) + '</b><small>' + when(x.at) + ' · ' + esc(x.to) + ' · <b style="color:' + (x.failed ? '#B54708' : '#1E7A46') + '">' + x.total + '대 중 ' + x.sent + '대 보냄' + (x.failed ? ' · 못 보냄 ' + x.failed + '대' : '') + '</b></small></div></li>').join('') || '<li class="empty">아직 기록이 없어요</li>') + '</ul></div>';
+    sh.onclick = e => { if (e.target === sh || e.target.closest('.x')) sh.remove(); }; document.body.appendChild(sh); };
+  // 👩‍🏫 지도진 학부모 앱
+  async function loadStaff() { const j = await post('/admin/staff-list', {}); if (!j.ok) return;
+    $('staffList').innerHTML = (j.items || []).map(x => '<li class="nt"><div><b>' + esc(x.name) + '</b><small>' + when(x.at) + ' · ' + (x.push ? '알림 켜짐' : '<b style="color:#B54708">알림 꺼짐</b>') + '</small></div><div class="act"><button data-sdel2="' + esc(x.id) + '">빼기</button></div></li>').join('') || '<li class="empty">아직 연결한 지도진 휴대폰이 없어요</li>'; }
+  $('staffCard').addEventListener('toggle', () => { if ($('staffCard').open) loadStaff(); });
+  $('staffLink').onclick = async () => { const j = await post('/admin/staff-link', {}); if (!j.ok) return toast(j.error || '만들지 못했어요');
+    $('staffLinkBox').innerHTML = '<p style="margin:10px 0 0;font-size:15px">지도진 번호 <b style="font-size:22px;letter-spacing:3px;color:#A40F16">' + esc(j.code || '') + '</b></p><p class="hint">아이폰은 홈 화면에 앱을 깐 뒤, 가입 화면 아래 \'도장 지도진이에요\'를 눌러 이 번호를 넣어요.</p><div style="margin-top:8px;padding:10px;border:1px solid var(--line);border-radius:10px;word-break:break-all;font-size:14px">' + esc(j.link) + '</div><button class="btn ghost" id="staffCopy" style="margin-top:6px">링크 복사</button>';
+    $('staffCopy').onclick = async () => { try { await navigator.clipboard.writeText(j.link); toast('복사했어요. 지도진 휴대폰에 보내 주세요'); } catch (_) { toast('링크를 길게 눌러 복사해 주세요'); } }; };
+  $('staffList').onclick = async e => { const b = e.target.closest('[data-sdel2]'); if (!b) return; if (!confirm('이 휴대폰을 뺄까요? 더는 알림이 가지 않아요.')) return; await post('/admin/staff-del', { id: b.dataset.sdel2 }); loadStaff(); };
   // ═════ 일정 (2026-11-13): 도장 일정은 여기 한 곳에서 넣으면 학부모 앱·업무 앱·홈페이지에 다 보임 ═════
   let sMonth = thisMonth(), sItems = [], hpAll = null, hpMonthly = null, hpWeek = {}, hpWkText = '', hpMonths = [], sPick = '';
   const dkey = x => x.date + '|' + x.title.replace(/\s+/g, '');
@@ -874,11 +901,12 @@
     // 목록 (고른 날이 있으면 그날만)
     const L = sPick ? sItems.filter(x => on(x, sPick)) : sItems, H = sPick ? hpM.filter(x => on(x, sPick)) : hpM;
     const dl = x => x.date.slice(5).replace('-', '/') + '(' + WD[new Date(x.date + 'T00:00:00Z').getUTCDay()] + ')' + (x.end && x.end !== x.date ? ' ~ ' + x.end.slice(5).replace('-', '/') + '(' + WD[new Date(x.end + 'T00:00:00Z').getUTCDay()] + ')' : '');
-    const pr = hpRes.find(x => x.month === m);
-    $('sList').innerHTML = (pr && !sPick ? '<li class="nt"><div><b><span class="tg" style="background:#FDECEC;color:#A40F16">⏰ 예약</span>수련 주제 ' + pr.focus.length + '개 · 이달의 공지 ' + pr.notices.length + '줄</b><small><b style="color:#A40F16">' + resText(pr.at) + ' 올라감' + (pr.notify ? ' · 알림 보냄' : '') + '</b> · 올라가기 전엔 달력에 안 보여요</small></div><div class="act"><button data-pres="' + m + '">예약 취소</button></div></li>' : '') + (sPick ? '<li class="nt" style="align-items:center"><div><b>' + dl({ date: sPick }) + ' 일정</b></div><div class="act"><button data-all="1">이 달 전체 보기</button></div></li>' : '') +
+    const pr = hpRes.find(x => x.month === m), mn = (((hpPlan || hpRaw || {}).months || []).find(x => x.month === m) || {}).notices || []; // 📢 이 달 공지사항 (읽음·고치기, 2026-12-01)
+    $('sList').innerHTML = (mn.length && !sPick ? '<li class="nt"><div><b><span class="tg" style="background:#FFF4D6;color:#8A5A00">📢 공지</span>' + (+m.slice(5)) + '월 공지사항 ' + mn.length + '줄</b><small>' + esc(mn[0]).slice(0, 40) + '</small></div><div class="act"><button data-mnr="' + m + '" style="color:#1E7A46">읽음 …</button><button data-mne="1">고치기</button></div></li>' : '') + (pr && !sPick ? '<li class="nt"><div><b><span class="tg" style="background:#FDECEC;color:#A40F16">⏰ 예약</span>수련 주제 ' + pr.focus.length + '개 · 이달의 공지 ' + pr.notices.length + '줄</b><small><b style="color:#A40F16">' + resText(pr.at) + ' 올라감' + (pr.notify ? ' · 알림 보냄' : '') + '</b> · 올라가기 전엔 달력에 안 보여요</small></div><div class="act"><button data-pres="' + m + '">예약 취소</button></div></li>' : '') + (sPick ? '<li class="nt" style="align-items:center"><div><b>' + dl({ date: sPick }) + ' 일정</b></div><div class="act"><button data-all="1">이 달 전체 보기</button></div></li>' : '') +
       (L.map(x => '<li class="nt" data-sid="' + x.id + '"><div><b>' + (x.res ? '<span class="tg" style="background:#FDECEC;color:#A40F16">⏰ 예약</span>' : '') + (x.kind ? '<span class="tg">' + esc(x.kind) + '</span>' : '') + esc(x.title) + '</b><small>' + (x.res ? '<b style="color:#A40F16">' + resText(x.res) + ' 올라감' + (x.resN ? ' · 알림 보냄' : '') + '</b> · ' : '') + dl(x) + (x.tm ? ' · 🕐 ' + esc(x.tm) : '') + (x.ev ? ' · 🎟 신청표' : '') + (x.body ? ' · ' + esc(x.body.split('\n')[0]).slice(0, 40) : '') + '</small></div><div class="act"><button data-sed="' + x.id + '">고치기</button><button data-sdel="' + x.id + '"' + (x.ev ? ' data-ev="1"' : '') + '>지우기</button></div></li>').join('') +
       H.map(x => '<li class="nt" style="opacity:.75"><div><b><span class="tg">홈페이지에만</span>' + esc(x.title) + '</b><small>' + dl(x) + (x.note ? ' · ' + esc(x.note).slice(0, 40) : '') + '</small></div></li>').join('')) || '<li class="empty">' + (sPick ? '이 날은 일정이 없어요' : '이 달은 일정이 없어요') + '</li>';
     drawImp(m);
+    if (mn.length && !sPick) post('/admin/reads-n', { id: -(+m.replace('-', '')) }).then(j => { const b = document.querySelector('#sList [data-mnr="' + m + '"]'); if (b && j && j.ok) b.textContent = '읽음 ' + j.reads + '/' + j.audience; });
   }
   async function drawImp(m) { // 옮기기 전 확인: 홈페이지 일정이 걸친 모든 달의 알림 관리 일정과 비교
     const ms = [...new Set(hpAll.map(x => x.date.slice(0, 7)))], rs = await Promise.all(ms.map(k => post('/admin/posts', { type: 'schedule', month: k })));
@@ -1068,10 +1096,10 @@
     const addB = (k, t) => '<button data-ad="' + k + '" style="border:1px dashed #d8cfc6;background:#fff;border-radius:99px;padding:6px 12px;font-size:13px;font-weight:700;color:#5b524c">' + t + '</button>';
     function formHTML(x, f) {
       let h = '';
-      h += secBox(f, 'money', '금액', '', '<div style="display:flex;gap:6px;margin-top:6px"><input data-fv="base" value="' + esc(f.base) + '" inputmode="numeric" placeholder="기본 금액 (원)" style="min-width:0;flex:1"><input data-fv="gbase" value="' + esc(f.gbase) + '" inputmode="numeric" placeholder="비회원 금액" style="min-width:0;flex:1"></div><label class="chk" style="margin-top:6px"><input type="checkbox" data-fc="free"' + (f.free ? ' checked' : '') + '> 무료예요 (명단에 결제 칸 숨기기)</label>');
+      h += secBox(f, 'money', '금액', '', '<div style="display:flex;gap:6px;margin-top:6px"><input data-fv="base" value="' + esc(f.base) + '" inputmode="numeric" placeholder="기본 금액 (원)" style="min-width:0;flex:1"><input data-fv="gbase" value="' + esc(f.gbase) + '" inputmode="numeric" placeholder="비회원 금액" style="min-width:0;flex:1"></div><p class="hint" style="margin:6px 0 0">금액을 하나도 안 적으면 무료로 해요 (명단에 결제 칸이 안 보여요)</p>');
       h += secBox(f, 'prod', '품목 · 금액', '금액이 여러 개면 나눠 적어요', f.prods.map((p, i) => '<div style="display:flex;gap:6px;margin-top:6px">' + inp('prods', i, 'n', p.n, '품목 이름 (예: 도복)') + inp('prods', i, 'p', p.p, '금액', 96) + rowX('prods', i) + '</div>').join('') + '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">' + addB('prod', '+ 품목 추가') + '</div>');
-      h += secBox(f, 'opt', '선택 항목 (색상·사이즈·시간 등)', '보기를 쉼표로 적으면 고르는 칸이 생겨요', f.opts.map((o, i) => '<div style="display:flex;gap:6px;margin-top:6px">' + inp('opts', i, 'n', o.n, '항목 이름', 96) + inp('opts', i, 'c', o.c, '보기 (쉼표로 구분)') + rowX('opts', i) + '</div>' + (o.auto ? '<p class="hint" style="margin:2px 0 0">시간이 두 개라 저절로 넣었어요</p>' : '')).join('') + '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">' + addB('opt', '+ 항목 추가') + addB('size', '+ 사이즈 칸') + addB('dobok', '품도복 양식 넣기') + '</div>');
-      h += secBox(f, 'chk', '체크 칸', '예: 양말, 신발', f.chks.map((c, i) => '<div style="display:flex;gap:6px;margin-top:6px">' + inp('chks', i, '', c, '체크 칸 이름') + rowX('chks', i) + '</div>').join('') + '<div style="margin-top:8px">' + addB('chk', '+ 체크 칸 만들기') + '</div>');
+      h += secBox(f, 'opt', '선택 항목 (색상·사이즈·시간 등)', '보기를 쉼표로 적으면 고르는 칸이 생겨요', f.opts.map((o, i) => '<div style="display:flex;gap:6px;margin-top:6px">' + inp('opts', i, 'n', o.n, '항목 이름', 96) + inp('opts', i, 'c', o.c, '보기 (쉼표로 구분)') + rowX('opts', i) + '</div>' + (o.auto ? '<p class="hint" style="margin:2px 0 0">시간이 두 개라 저절로 넣었어요</p>' : '')).join('') + '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">' + addB('opt', '+ 항목 추가') + addB('cloth', '+ 옷 사이즈') + addB('shoe', '+ 신발 사이즈') + addB('dobok', '품도복 양식 넣기') + '</div>');
+      h += secBox(f, 'chk', '체크 칸', '예: 양말, 신발', f.chks.map((c, i) => '<div style="display:flex;gap:6px;margin-top:6px">' + inp('chks', i, '', c, '체크 칸 이름') + rowX('chks', i) + '</div>').join('') + '<div style="margin-top:8px"><input type="text" id="bkChkNew" placeholder="체크 칸 이름을 다 적은 뒤 &#39;체크 칸 만들기&#39;를 눌러 주세요" style="width:100%;font-size:14px"><div style="margin-top:6px">' + addB('chk', '+ 체크 칸 만들기') + '</div></div>');
       h += secBox(f, 'van', '하원차 칸', '명단에 하원차 칸이 보여요', '');
       h += secBox(f, 'give', '나눠 줄 것이 있어요', '명단에 지급 칸이 보여요', '');
       if (x.kind === '대회') h += secBox(f, 'comp', '🥇 대회 결과 적기', '명단에 금·은·동 칸', '');
@@ -1132,7 +1160,8 @@
       if (f.sec.opt && f.opts.some(o => !String(o.n).trim() && String(o.c).trim())) return '선택 항목 이름을 적어 주세요';
       return '';
     }
-    const formOut = f => ({ base: f.sec.money ? f.base : 0, gbase: f.sec.money ? f.gbase : '', free: f.sec.money ? f.free : true, products: f.sec.prod ? f.prods.filter(p => String(p.n).trim()).map(p => ({ n: p.n, p: p.p })) : [],
+    const wonN = v => +String(v || '').replace(/[^\d]/g, '') || 0; // 금액을 하나도 안 적으면 무료 (2026-12-01)
+    const formOut = f => ({ base: f.sec.money ? f.base : 0, gbase: f.sec.money ? f.gbase : '', free: !((f.sec.money && (wonN(f.base) || wonN(f.gbase))) || (f.sec.prod && f.prods.some(p => wonN(p.p)))), products: f.sec.prod ? f.prods.filter(p => String(p.n).trim()).map(p => ({ n: p.n, p: p.p })) : [],
       options: f.sec.opt ? f.opts.filter(o => String(o.n).trim()).map(o => { let c = String(o.c).split(/[,，]/).map(x => x.trim()).filter(Boolean); if (!c.length && /사이즈/.test(o.n)) for (let s = 90; s <= 190; s += 10) c.push(String(s)); return { n: o.n.trim(), c }; }) : [],
       checks: f.sec.chk ? f.chks.map(x => String(x).trim()).filter(Boolean) : [], van: !!f.sec.van, give: !!f.sec.give, comp: !!f.sec.comp, prep: f.sec.prep ? f.prep : '', desc: f.sec.period ? f.desc : '' });
     const eligOut = f => !f.sec.who || f.who === 'all' ? null : f.who === 'age' ? { mode: 'age', from: +f.ef || 0, to: +f.et || 0 } : { mode: 'grp', grps: f.grps };
@@ -1192,8 +1221,9 @@
       const g = e.target.closest('[data-g]'); if (g) { const nm = g.dataset.g; f.grps = f.grps.includes(nm) ? f.grps.filter(z => z !== nm) : [...f.grps, nm]; return re(); }
       const rx = e.target.closest('[data-rx]'); if (rx) { f[rx.dataset.rx].splice(+rx.dataset.i, 1); return re(); }
       const ad = e.target.closest('[data-ad]'); if (ad) { const k = ad.dataset.ad;
-        if (k === 'prod') f.prods.push({ n: '', p: '' }); if (k === 'opt') f.opts.push({ n: '', c: '' }); if (k === 'chk') f.chks.push('');
+        if (k === 'prod') f.prods.push({ n: '', p: '' }); if (k === 'opt') f.opts.push({ n: '', c: '' }); if (k === 'chk') { const ne = $s('#bkChkNew'), nv = ne.value.split(/[,，]/).map(z => z.trim()).filter(Boolean); if (!nv.length) { ne.focus(); return fail('체크 칸 이름을 먼저 적어 주세요'); } nv.forEach(z => { if (!f.chks.includes(z)) f.chks.push(z); }); }
         if (k === 'size') f.opts.push({ n: '사이즈', c: '90, 100, 110, 120, 130, 140, 150, 160, 170, 180, 190' });
+        if (k === 'cloth') f.opts.push({ n: '옷 사이즈', c: '90, 100, 110, 120, 130, 140, 150, 160, 170, 180' }); if (k === 'shoe') f.opts.push({ n: '신발 사이즈', c: '140, 145, 150, 155, 160, 165, 170, 175, 180, 185, 190, 195, 200, 205, 210, 215, 220, 225, 230, 235, 240, 245, 250, 255, 260' }); // 2026-12-01 사용자 양식
         if (k === 'dobok') { f.sec.prod = true; if (!f.prods.some(p => /도복/.test(p.n))) f.prods.push({ n: '품도복', p: '' }); if (!f.opts.some(o => /도복 사이즈/.test(o.n))) f.opts.push({ n: '도복 사이즈', c: '110, 120, 130, 140, 150, 160, 170, 180, 190' }); if (!f.opts.some(o => /이름/.test(o.n))) f.opts.push({ n: '이름 자수', c: '' }); }
         return re(); }
     };
@@ -1241,6 +1271,8 @@
   $('sAdd').onclick = () => openWrite('schedule', { date: sPick || (sMonth === thisMonth() ? today() : sMonth + '-01') });
   $('sList').onclick = async e => {
     if (e.target.closest('[data-all]')) { sPick = ''; return loadSched(); }
+    const mr = e.target.closest('[data-mnr]'); if (mr) return showReads(-(+mr.dataset.mnr.replace('-', '')), (+mr.dataset.mnr.slice(5)) + '월 공지사항');
+    if (e.target.closest('[data-mne]')) return $('pEdit').click();
     const pc = e.target.closest('[data-pres]'); if (pc) { if (!confirm('예약한 수련 주제·이달의 공지를 취소할까요?\n같이 예약한 일정은 아래 목록에서 따로 지워 주세요.')) return; const j = await post('/admin/plan-res-del', { month: pc.dataset.pres }); if (j.ok) { hpRes = j.res || []; toast('예약을 취소했어요'); loadSched(); } else toast(j.error || '취소하지 못했어요'); return; }
     const ed = e.target.closest('[data-sed]'); if (ed) { const x = sItems.find(y => y.id === +ed.dataset.sed); if (x) { setType('schedule'); startEdit(x); } return; }
     const b = e.target.closest('[data-sdel]'); if (!b) return;
