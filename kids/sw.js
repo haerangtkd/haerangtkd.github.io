@@ -13,7 +13,7 @@ self.addEventListener('notificationclick', e => {
   e.notification.close();
   const url = (e.notification.data && e.notification.data.url) || '/kids/';
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(cs => {
-    for (const c of cs) if (c.url.includes('/kids/') && 'focus' in c) return c.focus();
+    for (const c of cs) if (c.url.includes('/kids/') && 'focus' in c) { if (url.includes('#') && 'navigate' in c) c.navigate(url).catch(() => {}); return c.focus(); } // 2026-12-01: #tier 같은 바로가기
     return self.clients.openWindow(url);
   }));
 });

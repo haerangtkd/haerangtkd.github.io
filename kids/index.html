@@ -1488,6 +1488,10 @@ const prevYm = () => { const d = new Date(Date.UTC(+D.today.slice(0, 4), +D.toda
       if (el < ms) requestAnimationFrame(step); else { g.clearRect(0, 0, W, H); c.hidden = true; } })(t0);
   }
   document.addEventListener('visibilitychange', () => { if (!document.hidden && store.get(TK) && D) start(); });
+  // 2026-12-01: 알림에서 '#tier'로 열면 명예의 전당 → 티어
+  const goHash = () => { if (location.hash !== '#tier') return false; view = 'fame'; fameSub = 'tier'; history.replaceState(null, '', location.pathname + location.search); document.querySelectorAll('.pg').forEach(x => x.remove()); scrollTo(0, 0); return true; };
+  addEventListener('hashchange', () => { if (goHash() && D) draw(); });
+  goHash();
   start();
 </script>
 <script src="/fresh.js"></script>
