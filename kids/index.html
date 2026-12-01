@@ -713,8 +713,9 @@
   const iGa = w => { const c = w.charCodeAt(w.length - 1) - 0xAC00; return w + (c >= 0 && c % 28 ? '이' : '가'); }; // 불멸이 · 브론즈가
   function tierWhy(x) { // x = { rank, stk, pum, pt, bd, st, belt, t }
     const me = { rank: x.rank || 0, stk: x.stk || 0, pum: pumOf(x.belt), pt: +x.pt || 0, bd: x.bd || 0, st: x.st || 0 }, i = Math.max(0, TIERS.findIndex(t => t.k === x.t)), nx = i > 0 ? TIERS[i - 1] : null;
-    const now = '상점 ' + me.stk + '개' + (me.rank ? '(' + me.rank + '등)' : '(순위 없음)') + ' · ' + (x.belt || '띠 -') + ' · 포인트 ' + me.pt.toLocaleString() + ' · 뱃지 ' + me.bd + ' · 별 ' + me.st.toLocaleString();
-    const L = nx ? tierMiss(me, x.belt)(nx) : [];
+    // 2026-12-01 사용자: 상점 개수·포인트 금액은 빼고 '누적 ㅇ등'만
+    const now = [me.rank ? '누적 ' + me.rank + '등' : '누적 순위 없음', x.belt || '띠 -', '뱃지 ' + me.bd, '별 ' + me.st.toLocaleString()].map(z => z.replace(/ /g, '\u00a0')).join(' · '); // 낱말 중간에서 줄이 안 끊기게
+    const L = (nx ? tierMiss(me, x.belt)(nx) : []).map(m => /포인트/.test(m[0]) ? [m[0], ''] : m);
     return { now, next: nx, miss: L };
   }
   const tierIc = (t, sz) => '<svg class="tic" viewBox="0 0 40 44" width="' + sz + '" height="' + (sz * 1.1) + '"><defs><linearGradient id="tg' + t.k + sz + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + t.c1 + '"/><stop offset="1" stop-color="' + t.c2 + '"/></linearGradient></defs><path d="M20 2 37 9v13c0 10-7.5 17-17 20C10.5 39 3 32 3 22V9z" fill="url(#tg' + t.k + sz + ')" stroke="rgba(255,255,255,.55)" stroke-width="1.5"/><path d="M20 11l2.6 5.6 6 .7-4.5 4.1 1.2 6L20 24.4l-5.3 3 1.2-6-4.5-4.1 6-.7z" fill="rgba(255,255,255,.85)"/></svg>';
