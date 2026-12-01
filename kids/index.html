@@ -714,7 +714,7 @@
   function tierWhy(x) { // x = { rank, stk, pum, pt, bd, st, belt, t }
     const me = { rank: x.rank || 0, stk: x.stk || 0, pum: pumOf(x.belt), pt: +x.pt || 0, bd: x.bd || 0, st: x.st || 0 }, i = Math.max(0, TIERS.findIndex(t => t.k === x.t)), nx = i > 0 ? TIERS[i - 1] : null;
     // 2026-12-01 사용자: 상점 개수·포인트 금액은 빼고 '누적 ㅇ등'만
-    const now = [me.rank ? '누적 ' + me.rank + '등' : '누적 순위 없음', x.belt || '띠 -', '뱃지 ' + me.bd, '별 ' + me.st.toLocaleString()].map(z => z.replace(/ /g, '\u00a0')).join(' · '); // 낱말 중간에서 줄이 안 끊기게
+    const now = [me.rank ? '상점 누적 ' + me.rank + '등' : '상점 누적 순위 없음', x.belt || '띠 -', '뱃지 ' + me.bd, '별 ' + me.st.toLocaleString()].map(z => z.replace(/ /g, '\u00a0')).join(' · '); // 낱말 중간에서 줄이 안 끊기게
     const L = (nx ? tierMiss(me, x.belt)(nx) : []).map(m => /포인트/.test(m[0]) ? [m[0], ''] : m);
     return { now, next: nx, miss: L };
   }
