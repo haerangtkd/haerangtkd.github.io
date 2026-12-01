@@ -553,7 +553,8 @@ async function route(path, req, env) {
     }
     if (path === '/p/events' || path === '/p/event-apply') {
       const kst = await kidStatus(env), kids = myKids.filter(k => kst[k] !== '퇴관');
-      if (path === '/p/events') { const r = await teamSync(env, '/sync/events', { kids }); return json(r.ok ? { ok: true, me, kids, events: r.events } : { ok: false, error: r.error, events: [] }); }
+      if (path === '/p/events') { const r = await teamSync(env, '/sync/events', { kids, preview: !!p.staff }); return json(r.ok ? { ok: true, me, kids, events: r.events } : { ok: false, error: r.error, events: [] }); }
+      if (p.staff) return json({ ok: false, error: '지도진은 미리보기만 할 수 있어요' }); // 👩‍🏫 2026-12-01
       return json(await teamSync(env, '/sync/esign-set', { kids, kid: b.kid, ev: b.ev, data: b.data, cancel: !!b.cancel, rel: p.rel }));
     }
     if (path === '/p/fees') {
