@@ -257,7 +257,7 @@ async function route(path, req, env, ctx) {
       const f = b.form && typeof b.form === 'object' ? b.form : {}, num = v => Math.max(0, Math.min(10000000, Math.round(+String(v == null ? '' : v).replace(/[^\d]/g, '') || 0))), arr = v => Array.isArray(v) ? v : [];
       const fo = { base: num(f.base), gbase: f.gbase === '' || f.gbase == null ? '' : num(f.gbase), products: arr(f.products).map(p => ({ n: str(p && p.n, 30).trim(), p: num(p && p.p) })).filter(p => p.n).slice(0, 20),
         options: arr(f.options).map(o => ({ n: str(o && o.n, 20).trim(), c: [...new Set(arr(o && o.c).map(x => str(x, 20).trim()).filter(Boolean))].slice(0, 30) })).filter(o => o.n).slice(0, 10),
-        checks: [...new Set(arr(f.checks).map(x => str(x, 20).trim()).filter(Boolean))].slice(0, 15), van: !!f.van, free: !!f.free, give: !!f.give, prep: str(f.prep, 300).trim(), ...(f.comp != null ? { comp: !!f.comp } : {}) };
+        checks: [...new Set(arr(f.checks).map(x => str(x, 20).trim()).filter(Boolean))].slice(0, 15), van: !!f.van, fr: !!f.fr, free: !!f.free, give: !!f.give, prep: str(f.prep, 300).trim(), ...(f.comp != null ? { comp: !!f.comp } : {}) };
       const tm = str(b.tm, 40).trim(), desc = str(f.desc, 1000).trim() || str(b.body, 1000);
       const r = itemStmt(env, { type: 'event', kind: '', title, date, ...fo, rows: [], pub: true, openAt: isDay(b.openAt) ? b.openAt : kstDay(), closeAt: isDay(b.closeAt) ? b.closeAt : '', desc: tm && !desc.includes(tm) ? ('🕐 ' + tm + (desc ? '\n' + desc : '')) : desc, elig: e, sp: b.sp | 0, ...(tm ? { tm } : {}) }, { id: '' });
       await r.stmt.run();
@@ -1831,7 +1831,7 @@ async function openEvents(env, kids) {
     const yr = +(d.date || day).slice(0, 4), okKids = kids.filter(k => eligOk(d.elig, births[k], yr, grps, k)); if (!okKids.length) continue; // 신청 대상이 아닌 가정에는 안 보임 (2026-11-13)
     const w = evWindow(d, day); if (!w.open || (d.date && d.date < day)) continue;
     const staff = new Set((d.rows || []).filter(x => x && !x.guest).map(x => x.name)); // 비회원 줄은 빼고 (회원과 이름이 같아도 '신청됨'으로 안 보이게, 2026-11-16)
-    out.push({ id: r.id, title: d.title, date: d.date || '', desc: str(d.desc, 1000), prep: str(d.prep, 300), elig: okKids, eligText: eligText(d.elig, grps), base: +d.base || 0, products: (d.products || []).map(p => ({ n: p.n, p: +p.p || 0 })), options: (d.options || []).map(o => ({ n: o.n, c: o.c || [] })), van: !!d.van, close: w.close, canEdit: w.canEdit,
+    out.push({ id: r.id, title: d.title, date: d.date || '', desc: str(d.desc, 1000), prep: str(d.prep, 300), elig: okKids, eligText: eligText(d.elig, grps), base: +d.base || 0, gbase: d.gbase === '' || d.gbase == null ? null : +d.gbase || 0, products: (d.products || []).map(p => ({ n: p.n, p: +p.p || 0 })), options: (d.options || []).map(o => ({ n: o.n, c: o.c || [] })), van: !!d.van, fr: !!d.fr, close: w.close, canEdit: w.canEdit,
       mine: kids.map(k => { const m0 = mine.find(x => x.ev === r.id && x.kid === k), m = m0 && m0.state === 'staff' && staff.has(k) ? null : m0; // 도장에서 뺐다가 다시 넣으면 다시 '도장에서 접수'
         return { kid: k, applied: !!(m && !m.cancel) || (!m && staff.has(k)), byStaff: !m && staff.has(k), cancel: !!(m && m.cancel), staffCx: !!(m && m.cancel && m.state === 'staff'), hold: !!(m && !m.cancel && m.state === 'hold'), okd: !!(m && !m.cancel && m.state === 'in'), data: m ? J(m.data, {}) : null }; }) });
   }
@@ -1846,7 +1846,7 @@ async function esignSet(env, b, kids) {
   if (!b.cancel && d.elig && d.elig.mode && d.elig.mode !== 'all' && !eligOk(d.elig, (await kidBirths(env, [kid]))[kid], +(d.date || day).slice(0, 4), await egrpGet(env), kid)) return { ok: false, error: kid + '은(는) 이 행사 신청 대상이 아니에요' };
   if (!w.canEdit) return { ok: false, error: '신청 기간이 끝났어요. 바꾸실 내용은 도장에 문자로 알려 주세요' };
   const x = b.data || {}, ps = d.products || [];
-  const data = { prods: (Array.isArray(x.prods) ? x.prods : []).map(n => n | 0).filter(n => n >= 0 && n < ps.length), opts: {}, van: x.van === true ? true : x.van === false ? false : null, memo: str(x.memo, 100), fr: (Array.isArray(x.fr) ? x.fr : []).slice(0, 5).map(v => str(v, 10).trim()) }; // 👫 같이 신청하는 친구 (이름 모르면 빈칸, 2026-12-01)
+  const data = { prods: (Array.isArray(x.prods) ? x.prods : []).map(n => n | 0).filter(n => n >= 0 && n < ps.length), opts: {}, van: x.van === true ? true : x.van === false ? false : null, memo: str(x.memo, 100), fr: (d.fr && Array.isArray(x.fr) ? x.fr : []).slice(0, 5).map(v => str(v, 10).trim()) }; // 👫 같이 신청하는 친구 (이름 모르면 빈칸, 2026-12-01)
   for (const o of (d.options || [])) { const v = str((x.opts || {})[o.n], 30); if (v && (!o.c.length || o.c.includes(v))) data.opts[o.n] = v; }
   const cancel = b.cancel ? 1 : 0, now = Date.now(), had = await one(env, 'SELECT cancel FROM esign WHERE ev = ? AND kid = ?', ev, kid);
   if (cancel && !had) return { ok: true };
