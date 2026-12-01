@@ -1301,7 +1301,7 @@ const prevYm = () => { const d = new Date(Date.UTC(+D.today.slice(0, 4), +D.toda
   async function shopPage(after) {
     let S = null, tab = 'home', cat = '', price = 0, q = '', cur = null, busy = false;
     const won = n => (+n).toLocaleString() + '원';
-    const PR = [['전체', 0, 1e9], ['5천원 이하', 0, 5000], ['5천~1만원', 5001, 10000], ['1만~3만원', 10001, 30000], ['3만원 넘게', 30001, 1e9]]; // 2026-12-01 사용자: 물건이 다 5천원 이상이라 가격대를 올림
+    const PR = [['전체', 0, 1e9], ['5천원', 0, 5000], ['5천~1만원', 5001, 10000], ['1만~3만원', 10001, 30000], ['3만원 넘게', 30001, 1e9]]; // 2026-12-01 사용자: 물건이 다 5천원 이상이라 가격대를 올림
     const ST = { wait: ['금요일에 받아요', 'w'], done: ['받았어요', 'd'], cancel: ['취소됐어요', 'c'] };
     const pic = x => x.img ? '<img src="' + esc(x.img) + '" alt="">' : '<span class="ke">' + esc(x.emoji || '🎁') + '</span>';
     const card = x => '<button class="kc' + (x.left > 0 ? '' : ' so') + '" data-it="' + x.id + '"><div class="kp">' + pic(x) + (x.left > 0 ? (x.left <= 3 ? '<span class="kl">' + x.left + '개 남음</span>' : '') : '<span class="kx">이번 달 품절</span>') + '</div>' +
@@ -1329,7 +1329,7 @@ const prevYm = () => { const d = new Date(Date.UTC(+D.today.slice(0, 4), +D.toda
         const rec = items.filter(x => x.left > 0).slice().sort((a, b) => b.id - a.id).slice(0, 8), pr = PR[price];
         const TT = (() => { try { return tierMe().t; } catch (_) { return null; } })(); // 2026-12-01 사용자: 내 포인트 밑에 티어 안내
         body = '<div class="kpt"><span class="kpi">P</span><div><small>내 포인트</small><b>' + won(S.bal) + '</b></div>' + (wait ? '<button data-tab="my">받을 물건 ' + wait + '개 ›</button>' : '') + '</div>' +
-          (TT ? '<div class="ktw"><b>포인트 샵을 사용하면 티어가 내려갈 수 있어요!</b><span>' + tierIc(TT, 16) + '<em style="color:' + TT.c2 + '">' + TT.n + '</em> | ' + (TT.pt ? TT.pt.toLocaleString() + '점 이상 되어야 해요' : '포인트 조건은 없어요') + '</span></div>' : '') +
+          (TT ? '<div class="ktw"><b>포인트를 사용하면 티어가 내려갈 수 있어요!</b><span>' + tierIc(TT, 16) + '<em style="color:' + TT.c2 + '">' + TT.n + '</em> | ' + (TT.pt ? TT.pt.toLocaleString() + '점 이상 되어야 해요' : '포인트 조건은 없어요') + '</span></div>' : '') +
           (cats.length ? '<div class="kci">' + cats.map(c => { const f = items.find(x => x.cat === c); return '<button data-cat="' + esc(c) + '"><span>' + (f && f.img ? '<img src="' + esc(f.img) + '" alt="">' : esc((f && f.emoji) || '🎁')) + '</span>' + esc(c) + '</button>'; }).join('') + '</div>' : '') +
           (rec.length ? '<h2 class="kt">이번 달 새로 들어온 물건</h2><div class="kr">' + rec.map(card).join('') + '</div>' : '') +
           '<h2 class="kt">가격대별로 보기</h2><div class="kch">' + PR.map((p, i) => '<button data-pr="' + i + '" class="' + (i === price ? 'on' : '') + '">' + p[0] + '</button>').join('') + '</div>' +
