@@ -74,6 +74,7 @@ async function setup(env) {
   try { await env.DB.prepare('ALTER TABLE posts ADD COLUMN img TEXT').run(); } catch (_) {}                 // 일정 사진 (홈페이지에서 옮겨 온 photos/… 경로)                  // 일정 ↔ 업무 앱 행사 신청표 id (2026-11-13)
   try { await env.DB.prepare('ALTER TABLE posts ADD COLUMN pubat INTEGER').run(); } catch (_) {}            // ⏰ 일정 예약 발행 시각 (이 때까지 학부모·홈페이지·제자 앱에 안 보임, 2026-11-24)
   try { await env.DB.prepare('ALTER TABLE posts ADD COLUMN pnotify INTEGER DEFAULT 0').run(); } catch (_) {}
+  try { await env.DB.prepare('ALTER TABLE parents ADD COLUMN staff INTEGER DEFAULT 0').run(); } catch (_) {} // 👩‍🏫 지도진 휴대폰 (학부모 앱으로 알림 확인용, 2026-12-01)
   try { await env.DB.prepare('ALTER TABLE posts ADD COLUMN tm TEXT').run(); } catch (_) {} // 🕐 일정 시간 (예: '18:40, 20:00' · '10:00~12:00' · '10:00 유아부, 13:00 초등부', 2026-12-01) // ⏰ 예약 발행될 때 학부모 알림 보내기
   try { await env.DB.prepare('ALTER TABLE parents ADD COLUMN inv TEXT').run(); } catch (_) {}               // 가입할 때 쓴 초대번호
   try { await env.DB.prepare('ALTER TABLE fails ADD COLUMN at INTEGER').run(); } catch (_) {} // 마지막으로 틀린 때 (잠금 시간 늘리기용)
@@ -312,6 +313,17 @@ async function route(path, req, env) {
     if (!r.ok) return json(r);
     return json({ ok: true, name: r.inv.name || '', kids: J(r.inv.kids, []), left: r.left });
   }
+  if (path === '/staff-join' && req.method === 'POST') { // 👩‍🏫 지도진이 학부모 앱으로 들어가기 (도장 전체 알림만 받음 · 읽음 수에는 안 셈, 2026-12-01)
+    const sc = J((await one(env, "SELECT v FROM kv WHERE k = 'staffcode'") || {}).v, null);
+    if (!sc || String(b.code || '') !== sc.code || Date.now() - sc.at > 2 * 864e5) return json({ ok: false, error: '링크가 지났어요. 알림 관리에서 새 링크를 받아 주세요' });
+    const nm = String(b.name || '').replace(/[^가-힣a-zA-Z0-9 ]/g, '').trim().slice(0, 10); if (!nm) return json({ ok: false, error: '이름을 적어 주세요' });
+    const sub = b.subscription && b.subscription.endpoint && b.subscription.keys ? b.subscription : null;
+    const old = sub ? await one(env, 'SELECT id, tok FROM parents WHERE ep = ? AND staff = 1', sub.endpoint) : null;
+    if (old) { await run(env, 'UPDATE parents SET rel = ? WHERE id = ?', '지도진 ' + nm, old.id); return json({ ok: true, token: old.tok, approved: true }); }
+    const id = rid(8), tok = rid(16);
+    await run(env, "INSERT INTO parents (id, tok, kids, rel, ph, ok, created, ep, p256, auth, staff) VALUES (?, ?, '[]', ?, '', 1, ?, ?, ?, ?, 1)", id, tok, '지도진 ' + nm, Date.now(), sub ? sub.endpoint : null, sub ? sub.keys.p256dh : null, sub ? sub.keys.auth : null);
+    return json({ ok: true, token: tok, approved: true });
+  }
   if (path === '/join' && req.method === 'POST') {
     // 가입 또는 정보 수정. token 이 있으면 그 보호자 정보를 고침
     const kids = cleanNames(b.children);
@@ -380,7 +392,7 @@ async function route(path, req, env) {
     }
     if (path === '/p/read') { // 게시물을 화면에서 본 기록 (밴드의 '읽음'처럼)
       if (!p.ok) return json({ ok: true });
-      const ids = (Array.isArray(b.ids) ? b.ids : []).map(x => x | 0).filter(x => x > 0).slice(0, 30);
+      const ids = (Array.isArray(b.ids) ? b.ids : []).map(x => x | 0).filter(x => x > 0 || (x <= -202001 && x >= -209912)).slice(0, 30); // 음수 = 그 달 공지사항 (-202612, 2026-12-01)
       if (ids.length) await env.DB.batch(ids.map(id => q(env, 'INSERT OR IGNORE INTO reads (post, parent, at) VALUES (?, ?, ?)', id, p.id, Date.now())));
       return json({ ok: true });
     }
@@ -1080,7 +1092,7 @@ async function route(path, req, env) {
       if (type === 'schedule') return json({ ok: true, items: await listSchedule(env, b.month, true) });
       const items = await listPosts(env, type, null, 100, true);
       // 읽음 수: 대상 보호자(승인된 사람) 중 몇 명이 봤는지
-      const parents = (await all(env, 'SELECT id, kids FROM parents WHERE ok = 1')).map(p => ({ id: p.id, kids: J(p.kids, []) }));
+      const parents = (await all(env, 'SELECT id, kids FROM parents WHERE ok = 1 AND COALESCE(staff, 0) = 0')).map(p => ({ id: p.id, kids: J(p.kids, []) })); // 지도진 휴대폰은 안 셈
       const rr = items.length ? await all(env, 'SELECT post, parent FROM reads WHERE post IN (' + items.map(() => '?').join(',') + ')', ...items.map(it => it.id)) : [];
       const aa = items.some(it => it.ask) ? await all(env, 'SELECT post, parent FROM acks WHERE post IN (' + items.map(() => '?').join(',') + ')', ...items.map(it => it.id)) : [];
       for (const it of items) {
@@ -1107,11 +1119,28 @@ async function route(path, req, env) {
       const ps = await all(env, 'SELECT id, kids FROM parents WHERE ok = 1');
       return json({ ok: true, title: r.title, rows: J(r.target, []).map(k => { const x = rs.find(y => y.kid === k); const fam = ps.filter(p => J(p.kids, []).includes(k)); return { kid: k, ans: x ? x.ans : '', rel: x ? x.rel : '', at: x ? x.at : 0, opened: fam.some(p => rd.has(p.id)), app: fam.length > 0 }; }) });
     }
+    if (path === '/admin/staff-link') { // 👩‍🏫 지도진 학부모 앱 링크 (이틀 동안 여럿이 써도 됨)
+      const code = String(100000 + crypto.getRandomValues(new Uint32Array(1))[0] % 900000); await run(env, "INSERT INTO kv (k, v) VALUES ('staffcode', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v", JSON.stringify({ code, at: Date.now() }));
+      return json({ ok: true, code, link: SITE + '/notice/?staff=' + code });
+    }
+    if (path === '/admin/staff-list') return json({ ok: true, items: (await all(env, 'SELECT id, rel, ep, created FROM parents WHERE staff = 1 ORDER BY created')).map(r => ({ id: r.id, name: String(r.rel || '').replace(/^지도진 /, ''), push: !!r.ep, at: r.created })) });
+    if (path === '/admin/staff-del') { await run(env, 'DELETE FROM parents WHERE id = ? AND staff = 1', String(b.id || '')); return json({ ok: true }); }
+    if (path === '/admin/pushlog') return json({ ok: true, items: J((await one(env, "SELECT v FROM kv WHERE k = 'pushlog'") || {}).v, []) }); // 📨 보낸 알림 기록
+    if (path === '/admin/reads-n') { // 그 달 공지사항 읽음 수 (음수 id)
+      const id = b.id | 0; if (!(id <= -202001 && id >= -209912)) return json({ ok: false });
+      const aud = await one(env, 'SELECT COUNT(*) AS n FROM parents WHERE ok = 1 AND COALESCE(staff, 0) = 0'), rd = await one(env, 'SELECT COUNT(*) AS n FROM reads r JOIN parents p ON p.id = r.parent WHERE r.post = ? AND p.ok = 1 AND COALESCE(p.staff, 0) = 0', id);
+      return json({ ok: true, reads: rd ? rd.n : 0, audience: aud ? aud.n : 0 });
+    }
+    if (path === '/admin/post-edit') { // ✏ 공지·알림장 고치기 (제목·내용만, 2026-12-01)
+      const r = await one(env, "SELECT id FROM posts WHERE id = ? AND type IN ('notice', 'journal')", b.id | 0); if (!r) return json({ ok: false, error: '지워진 글이에요' });
+      const title = String(b.title || '').trim().slice(0, 100); if (!title) return json({ ok: false, error: '제목을 적어 주세요' });
+      await run(env, 'UPDATE posts SET title = ?, body = ? WHERE id = ?', title, String(b.body || '').slice(0, 3000), r.id); return json({ ok: true });
+    }
     if (path === '/admin/reads') {
-      const post = await one(env, 'SELECT target FROM posts WHERE id = ?', b.id | 0);
+      const post = (b.id | 0) < 0 ? { target: '[]' } : await one(env, 'SELECT target FROM posts WHERE id = ?', b.id | 0); // 음수 = 그 달 공지사항
       if (!post) return json({ ok: false, error: '지워진 게시물입니다' });
       const target = J(post.target, []);
-      const parents = (await all(env, 'SELECT id, kids, rel FROM parents WHERE ok = 1')).map(p => ({ id: p.id, kids: J(p.kids, []), rel: p.rel }))
+      const parents = (await all(env, 'SELECT id, kids, rel FROM parents WHERE ok = 1 AND COALESCE(staff, 0) = 0')).map(p => ({ id: p.id, kids: J(p.kids, []), rel: p.rel }))
         .filter(p => !target.length || p.kids.some(k => target.includes(k)));
       const reads = await all(env, 'SELECT parent, at FROM reads WHERE post = ?', b.id | 0);
       const acks = await all(env, 'SELECT parent, at FROM acks WHERE post = ?', b.id | 0), ak = {}; acks.forEach(r => ak[r.parent] = r.at);
@@ -1442,6 +1471,11 @@ async function send(env, b) {
     } catch (e) { failed++; }
   }));
   const nextAt = offset + slice.length - removed;   // 만료된 기기가 빠지면 뒤 순서가 당겨짐
+  if (!b.att) try { // 📨 보낸 알림 기록 (출결 알림은 빼고, 최근 40개, 2026-12-01)
+    const L = J((await one(env, "SELECT v FROM kv WHERE k = 'pushlog'") || {}).v, []), last = L[0];
+    if (offset > 0 && last && last.title === title) { last.sent += sent; last.failed += failed + removed; } else L.unshift({ at: Date.now(), title, kind: String(b.kind || ''), to: targets.length ? targets.length + '명' : '전체', total, sent, failed: failed + removed });
+    await run(env, "INSERT INTO kv (k, v) VALUES ('pushlog', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v", JSON.stringify(L.slice(0, 40)));
+  } catch (_) {}
   return { ok: true, total, sent, failed, removed, next: nextAt < total - removed ? nextAt : null };
 }
 
