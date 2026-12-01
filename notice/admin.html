@@ -35,6 +35,8 @@
   .hint{font-size:13px;color:var(--muted)}
   input[type=text],input[type=password],input[type=search],input[type=date],textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:12px 13px;font:inherit;font-size:16px;background:#fff;color:var(--ink)}
   textarea{min-height:120px;resize:vertical;line-height:1.55}
+  .sheet input:not([type]),.sheet input[type=time],#nTm{border:1px solid var(--line);border-radius:10px;padding:11px 12px;font:inherit;font-size:16px;background:#fff;color:var(--ink)}
+  .sheet textarea[rows]{min-height:0}
   input:focus,textarea:focus{outline:2px solid var(--brand);border-color:transparent}
   label.f{display:block;font-size:13.5px;font-weight:700;margin:14px 0 6px}
   .btn{display:block;width:100%;border:0;border-radius:12px;background:var(--brand);color:#fff;font-weight:700;font-size:16px;padding:14px;margin-top:16px}
@@ -269,7 +271,7 @@
         <p class="hint" id="nHint"></p>
 
         <div id="fKind"><label class="f">종류</label><div class="seg" id="nKind"></div><div class="tpl" id="nTpl"></div></div>
-        <div id="fDate" hidden><label class="f">날짜 · 끝나는 날 <small style="font-weight:400;color:#8a827c">(하루면 끝나는 날은 비워 두세요)</small></label><div style="display:flex;gap:8px"><input type="date" id="nDate" style="min-width:0"><input type="date" id="nEnd" style="min-width:0"></div></div>
+        <div id="fDate" hidden><label class="f">날짜 · 끝나는 날 <small style="font-weight:400;color:#8a827c">(하루면 끝나는 날은 비워 두세요)</small></label><div style="display:flex;gap:8px"><input type="date" id="nDate" style="min-width:0"><input type="date" id="nEnd" style="min-width:0"></div><label class="f">🕐 시간 <small style="font-weight:400;color:#8a827c">(없으면 비워요 · 두 번이면 18:40, 20:00)</small></label><input id="nTm" placeholder="예: 18:40 또는 18:40, 20:00" style="width:100%"></div>
         <div id="fRes" hidden style="border:1px solid #e8e1da;border-radius:14px;padding:4px 12px 12px;margin-top:12px">
           <label class="chk" style="margin-top:8px"><input type="checkbox" id="nRes"> <b>⏰ 예약 발행</b> <small style="color:#8a827c">(정한 때까지 학부모님 앱·홈페이지·제자 앱에 안 보이고, 그때 올라가요)</small></label>
           <div id="fResO" hidden><label class="f" style="margin-top:4px">올라갈 날짜 · 시각</label><div style="display:flex;gap:8px"><input type="date" id="nResD" style="min-width:0"><input type="time" id="nResT" style="min-width:0"></div></div>
@@ -611,14 +613,14 @@
   function closeWrite() { document.body.classList.remove('writing'); if (editId) endEdit(); try { localStorage.removeItem(WDK); } catch (_) {} }
   // 쓰던 글 지키기 (2026-12-01 사용자: 다른 창 갔다 오면 사라짐) — 제목·내용·날짜를 이 기기에 그때그때 저장, 다시 들어오면 이어서 (보내거나 닫으면 지움)
   const WDK = 'haerang-admin-wdraft';
-  $('wCard').addEventListener('input', () => { if (editId || !document.body.classList.contains('writing')) return; try { localStorage.setItem(WDK, JSON.stringify({ t: $('nEnv').checked ? 'env' : nType, kind: nKind, title: $('nTitle').value, body: $('nBody').value, date: $('nDate').value, end: $('nEnd').value, at: Date.now() })); } catch (_) {} });
+  $('wCard').addEventListener('input', () => { if (editId || !document.body.classList.contains('writing')) return; try { localStorage.setItem(WDK, JSON.stringify({ t: $('nEnv').checked ? 'env' : nType, kind: nKind, title: $('nTitle').value, body: $('nBody').value, date: $('nDate').value, end: $('nEnd').value, tm: $('nTm').value, at: Date.now() })); } catch (_) {} });
   function restoreDrafts() { // 로그인 뒤: 쓰던 글 → 쓰기 창, 쓰던 '한 번에 적기' → 일정 탭에서 다시 열기 (3일 안에 쓴 것만)
     let w = null, bk = null; try { w = JSON.parse(localStorage.getItem(WDK) || 'null'); bk = JSON.parse(localStorage.getItem('haerang-admin-bkdraft') || 'null'); } catch (_) {}
     const fresh = d => d && Date.now() - (d.at || 0) < 3 * 864e5;
     if (fresh(bk) && /^\d{4}-\d{2}$/.test(bk.m || '')) { document.querySelector('.tabs [data-t="sched"]').click(); sMonth = bk.m; loadSched().then(() => $('pBulk').onclick()); return true; }
     if (fresh(w) && (String(w.title || '').trim() || String(w.body || '').trim()) && (TYPES[w.t] || w.t === 'env')) {
       openWrite(w.t); if (w.kind) [...$('nKind').children].forEach(b => { if (b.textContent === w.kind) b.click(); });
-      $('nTitle').value = w.title || ''; $('nBody').value = w.body || ''; if (w.date) $('nDate').value = w.date; if (w.end) $('nEnd').value = w.end;
+      $('nTitle').value = w.title || ''; $('nBody').value = w.body || ''; if (w.date) $('nDate').value = w.date; if (w.end) $('nEnd').value = w.end; if (w.tm) $('nTm').value = w.tm;
       try { localStorage.setItem(WDK, JSON.stringify(w)); } catch (_) {} toast('쓰던 내용을 이어서 불러왔어요'); return true; }
     return false;
   }
@@ -710,12 +712,12 @@
   function startEdit(x) { // 일정 수정 (2026-11-13): 날짜·제목을 고치면 업무 앱 달력·연결된 신청표도 같이 바뀜
     editId = x.id; editEv = x.ev || ''; editRes = x.res || 0;
     if (x.kind && TYPES.schedule.kinds.includes(x.kind)) { nKind = x.kind; [...$('nKind').children].forEach(b => b.classList.toggle('on', b.textContent === nKind)); }
-    $('nDate').value = x.date; $('nEnd').value = x.end || ''; $('nTitle').value = x.title; $('nBody').value = x.body || ''; $('nMkEv').checked = false;
+    $('nDate').value = x.date; $('nEnd').value = x.end || ''; $('nTm').value = x.tm || ''; $('nTitle').value = x.title; $('nBody').value = x.body || ''; $('nMkEv').checked = false;
     $('nHead').textContent = '일정 수정' + (x.ev ? ' · 🎟 신청표 연결됨' : ''); $('nSend').textContent = '수정 저장'; $('nEditX').hidden = false;
     $('nNotify').checked = editRes ? !!x.resN : false; $('nNotify').parentElement.lastChild.textContent = NOTI_EDIT; $('nResD').value = ''; $('nResT').value = ''; resBox(!!editRes, editRes);
     evBox(); $('wTitle').textContent = '일정 고치기'; document.body.classList.add('writing'); $('wCard').scrollTop = 0;
   }
-  function endEdit() { editId = 0; editEv = ''; editRes = 0; $('nHead').textContent = TYPES[nType].head; $('nSend').textContent = '올리기'; $('nEditX').hidden = true; $('nTitle').value = ''; $('nBody').value = ''; $('nNotify').parentElement.lastChild.textContent = NOTI_NOW; resBox(false); evBox(); }
+  function endEdit() { editId = 0; editEv = ''; editRes = 0; $('nTm').value = ''; $('nHead').textContent = TYPES[nType].head; $('nSend').textContent = '올리기'; $('nEditX').hidden = true; $('nTitle').value = ''; $('nBody').value = ''; $('nNotify').parentElement.lastChild.textContent = NOTI_NOW; resBox(false); evBox(); }
   $('nEditX').onclick = closeWrite;
   $('nTpl').onclick = e => { const b = e.target.closest('button'); if (!b) return; const t = TPL[nKind][b.dataset.i]; $('nTitle').value = t[1]; $('nBody').value = t[2]; };
   $('nTarget').onclick = e => { const b = e.target.closest('button'); if (!b) return; nMode = b.dataset.v; if (nMode === 'all' && evOnly) { evOnly = null; evCur = ''; picked.clear(); renderChecks(); drawDoneEvs(); } [...$('nTarget').children].forEach(x => x.classList.toggle('on', x === b)); $('nPick').hidden = nMode !== 'pick'; };
@@ -775,7 +777,7 @@
       btn.disabled = true;
       try {
         if ($('nEnd').value && $('nEnd').value < $('nDate').value) throw new Error('끝나는 날이 시작하는 날보다 빨라요');
-        const j = await post('/admin/sched-edit', { id: editId, kind: nKind, title, body: bodyT, date: $('nDate').value, end: $('nEnd').value, mkEv, elig, evOpen, evClose, notify, res });
+        const j = await post('/admin/sched-edit', { id: editId, kind: nKind, title, body: bodyT, date: $('nDate').value, end: $('nEnd').value, tm: $('nTm').value, evForm: mkEv ? tmForm() : null, mkEv, elig, evOpen, evClose, notify, res });
         if (!j.ok) throw new Error(j.error);
         let msg = '고쳤어요' + (j.res ? ' · ⏰ ' + resText(j.res) + ' 예약' : j.pub ? ' · 지금 올렸어요' : '') + (editEv ? ' · 신청표도 바뀜' : '') + (j.ev ? ' · 신청표 만듦' : '');
         if (j.notify) { const r = await pushAll({ title: j.notify.title, body: j.notify.body, kind: '일정', children: [], view: 'schedule' }, btn); msg += ' · 휴대폰 ' + r.sent + '대에 알림'; }
@@ -804,7 +806,7 @@
       }
       btn.textContent = '올리는 중…';
       if (nType === 'schedule' && $('nEnd').value && $('nEnd').value < $('nDate').value) throw new Error('끝나는 날이 시작하는 날보다 빨라요');
-      const j = await post('/admin/post-save', { end: nType === 'schedule' ? $('nEnd').value : '', env: envl, envEv: envl ? $('nEnvEv').value : '', kmsg: envl ? $('nKmsg').value : '', mkEv, elig, evOpen, evClose, type: nType, kind: c.kinds ? nKind : '', title, body: bodyT, date: c.date ? $('nDate').value : null, target, photos: ids, pin: c.pin && $('nPinChk').checked, urgent, ask, res, notify: !!res && notify });
+      const j = await post('/admin/post-save', { end: nType === 'schedule' ? $('nEnd').value : '', tm: nType === 'schedule' ? $('nTm').value : '', evForm: mkEv ? tmForm() : null, env: envl, envEv: envl ? $('nEnvEv').value : '', kmsg: envl ? $('nKmsg').value : '', mkEv, elig, evOpen, evClose, type: nType, kind: c.kinds ? nKind : '', title, body: bodyT, date: c.date ? $('nDate').value : null, target, photos: ids, pin: c.pin && $('nPinChk').checked, urgent, ask, res, notify: !!res && notify });
       if (!j.ok) throw new Error(j.error);
       let msg = (res ? '⏰ ' + resText(res) + ' 예약했어요' : '올렸습니다') + (j.ev ? ' · 업무 앱 신청표도 만들었어요' : '');
       if (j.evError) setTimeout(() => alert('⚠ ' + j.evError + '\n(일정은 올라갔어요. 신청표는 업무 앱에서 직접 만들어 주세요)'), 300);
@@ -867,14 +869,14 @@
     const on = (x, d) => d >= x.date && d <= (x.end || x.date);
     const hpM = hp.filter(inM), fc = hpMonthly.filter(inM);
     // 월간 수련 계획표 모양 (종이 계획표처럼)
-    const all = [...sItems.map(x => ({ date: x.date, end: x.end, title: x.title, kind: x.kind, body: x.body })), ...hpM.map(x => ({ date: x.date, end: x.end, title: x.title, kind: x.type, body: x.note, hp: true })), ...fc.map(x => ({ date: x.date, end: x.end, title: x.title, kind: '수련' }))];
+    const all = [...sItems.map(x => ({ date: x.date, end: x.end, title: (x.tm ? x.tm + ' ' : '') + x.title, kind: x.kind, body: x.body })), ...hpM.map(x => ({ date: x.date, end: x.end, title: x.title, kind: x.type, body: x.note, hp: true })), ...fc.map(x => ({ date: x.date, end: x.end, title: x.title, kind: '수련' }))];
     $('sCal').innerHTML = planGrid(m, all, hpWeek, '', { today: today(), pick: sPick, empty: true, notices: ((hpMonths || []).find(x => x.month === m) || {}).notices });
     // 목록 (고른 날이 있으면 그날만)
     const L = sPick ? sItems.filter(x => on(x, sPick)) : sItems, H = sPick ? hpM.filter(x => on(x, sPick)) : hpM;
     const dl = x => x.date.slice(5).replace('-', '/') + '(' + WD[new Date(x.date + 'T00:00:00Z').getUTCDay()] + ')' + (x.end && x.end !== x.date ? ' ~ ' + x.end.slice(5).replace('-', '/') + '(' + WD[new Date(x.end + 'T00:00:00Z').getUTCDay()] + ')' : '');
     const pr = hpRes.find(x => x.month === m);
     $('sList').innerHTML = (pr && !sPick ? '<li class="nt"><div><b><span class="tg" style="background:#FDECEC;color:#A40F16">⏰ 예약</span>수련 주제 ' + pr.focus.length + '개 · 이달의 공지 ' + pr.notices.length + '줄</b><small><b style="color:#A40F16">' + resText(pr.at) + ' 올라감' + (pr.notify ? ' · 알림 보냄' : '') + '</b> · 올라가기 전엔 달력에 안 보여요</small></div><div class="act"><button data-pres="' + m + '">예약 취소</button></div></li>' : '') + (sPick ? '<li class="nt" style="align-items:center"><div><b>' + dl({ date: sPick }) + ' 일정</b></div><div class="act"><button data-all="1">이 달 전체 보기</button></div></li>' : '') +
-      (L.map(x => '<li class="nt" data-sid="' + x.id + '"><div><b>' + (x.res ? '<span class="tg" style="background:#FDECEC;color:#A40F16">⏰ 예약</span>' : '') + (x.kind ? '<span class="tg">' + esc(x.kind) + '</span>' : '') + esc(x.title) + '</b><small>' + (x.res ? '<b style="color:#A40F16">' + resText(x.res) + ' 올라감' + (x.resN ? ' · 알림 보냄' : '') + '</b> · ' : '') + dl(x) + (x.ev ? ' · 🎟 신청표' : '') + (x.body ? ' · ' + esc(x.body.split('\n')[0]).slice(0, 40) : '') + '</small></div><div class="act"><button data-sed="' + x.id + '">고치기</button><button data-sdel="' + x.id + '"' + (x.ev ? ' data-ev="1"' : '') + '>지우기</button></div></li>').join('') +
+      (L.map(x => '<li class="nt" data-sid="' + x.id + '"><div><b>' + (x.res ? '<span class="tg" style="background:#FDECEC;color:#A40F16">⏰ 예약</span>' : '') + (x.kind ? '<span class="tg">' + esc(x.kind) + '</span>' : '') + esc(x.title) + '</b><small>' + (x.res ? '<b style="color:#A40F16">' + resText(x.res) + ' 올라감' + (x.resN ? ' · 알림 보냄' : '') + '</b> · ' : '') + dl(x) + (x.tm ? ' · 🕐 ' + esc(x.tm) : '') + (x.ev ? ' · 🎟 신청표' : '') + (x.body ? ' · ' + esc(x.body.split('\n')[0]).slice(0, 40) : '') + '</small></div><div class="act"><button data-sed="' + x.id + '">고치기</button><button data-sdel="' + x.id + '"' + (x.ev ? ' data-ev="1"' : '') + '>지우기</button></div></li>').join('') +
       H.map(x => '<li class="nt" style="opacity:.75"><div><b><span class="tg">홈페이지에만</span>' + esc(x.title) + '</b><small>' + dl(x) + (x.note ? ' · ' + esc(x.note).slice(0, 40) : '') + '</small></div></li>').join('')) || '<li class="empty">' + (sPick ? '이 날은 일정이 없어요' : '이 달은 일정이 없어요') + '</li>';
     drawImp(m);
   }
@@ -1016,95 +1018,186 @@
     });
     return out;
   }
-  $('pBulk').onclick = async () => { // 2026-12-01 사용자: 예전처럼 쭉 적고, '이렇게 들어가요'의 행사·대회·심사 줄에서 🎟 신청표(대상·신청 받는 기간)도 만들기
+  // 🕐 일정 시간 읽기 (2026-12-01): '18:40, 20:00' · '18:40 20:00' · '10:00~12:00' · '10:00 유아부, 13:00 초등부'
+  const TMR = /^(\d{1,2}):(\d{2})$/;
+  function tmFix(t) { const m = String(t || '').match(TMR); return m && +m[1] < 24 && +m[2] < 60 ? String(+m[1]).padStart(2, '0') + ':' + m[2] : ''; }
+  function tmSplit(rest) { // 줄 앞쪽 시간 → { tm, title }
+    let s = String(rest || '').trim(); const parts = []; let labeled = false;
+    for (let g = 0; g < 6; g++) {
+      const m = s.match(/^(\d{1,2}:\d{2})(?:\s*[~\-–]\s*(\d{1,2}:\d{2}))?/); if (!m || !tmFix(m[1]) || (m[2] && !tmFix(m[2]))) break;
+      let t = tmFix(m[1]) + (m[2] ? '~' + tmFix(m[2]) : ''); s = s.slice(m[0].length).trim();
+      const lb = s.match(/^([^\s,，\d][^\s,，]{0,7})\s*[,，]\s*/); // '유아부,' 처럼 시간 뒤 이름 + 쉼표
+      if (lb) { t += ' ' + lb[1]; labeled = true; s = s.slice(lb[0].length).trim(); parts.push(t); continue; }
+      const cm = s.match(/^[,，·]\s*/); if (cm) { s = s.slice(cm[0].length).trim(); parts.push(t); continue; }
+      if (labeled) { const w = s.match(/^([^\s,，\d][^\s,，]{0,7})\s+(?=\S)/); if (w) { t += ' ' + w[1]; s = s.slice(w[0].length).trim(); } } // 앞에 이름을 붙였으면 마지막 것도
+      parts.push(t);
+    }
+    return { tm: parts.join(', '), title: s };
+  }
+  const tmList = tm => String(tm || '').split(/\s*,\s*/).map(x => x.trim()).filter(Boolean); // 고르는 칸 보기 (시간 + 이름)
+  const tmForm = () => { const T = tmList($('nTm').value); return T.length >= 2 ? { options: [{ n: '시간', c: T }] } : null; }; // 일정 하나 쓰기: 시간이 두 개 이상이면 신청표에 '시간' 고르는 칸
+  $('pBulk').onclick = async () => { // 2026-12-01 사용자: 단계식 — 날짜 쭉 적기 → 행사마다 신청표 (양식 그대로) → 달력·내용 → 예약 발행
     await loadHp(); const m = sMonth, base = JSON.parse(JSON.stringify(hpPlan || hpRaw || { weekday: {}, focus: [], months: [] }));
     const inM = x => x.date.slice(0, 7) === m, day = x => +x.date.slice(8) + (x.end && x.end !== x.date ? '~' + (+x.end.slice(8)) : '');
-    const pr0 = hpRes.find(x => x.month === m); // 예약해 둔 달이면 예약한 내용으로 채움
-    const pre = [...(pr0 ? pr0.focus : base.focus.filter(inM)).map(x => ({ date: x.date, s: day(x) + ' ' + x.title })), ...sItems.filter(inM).map(x => ({ date: x.date, s: day(x) + ' ' + x.title + ' [' + (x.kind || '기타') + ']' }))].sort((p, q) => p.date < q.date ? -1 : 1).map(x => x.s);
-    const N = pr0 ? pr0.notices : ((base.months.find(x => x.month === m) || {}).notices || []);
-    const sh = document.createElement('div'); sh.className = 'sheet'; let over = {}; const evs = {}; // evs[제목] = 신청표 설정
-    // 적던 내용 지키기 (2026-12-01 사용자: 다른 창 갔다 오면 사라짐) — 이 기기에 그때그때 저장, 다시 열면 이어서
-    const DK = 'haerang-admin-bkdraft'; let dr = null, dirty = false; try { dr = JSON.parse(localStorage.getItem(DK) || 'null'); } catch (_) {} if (dr && dr.m !== m) dr = null;
-    if (dr) { over = dr.over || {}; Object.assign(evs, dr.evs || {}); }
-    sh.innerHTML = '<div class="in"><div class="sh-h"><b>' + mLabel(m) + ' 계획 한 번에 적기</b><button class="x">닫기</button></div>' +
-      '<p class="hint">한 줄에 하나씩 <b>날짜 + 내용</b>으로 적어요. 예: <b>1~3 기본 발차기 및 미트 발차기</b> · <b>18 공개심사</b><br>여러 날이면 주간 수련 주제, 하루면 일정(행사·심사·대회·휴관)으로 들어가요. 아래에서 종류를 눌러 바꿀 수 있고, 행사·대회·심사는 <b>🎟 신청표 만들기</b>로 신청도 받을 수 있어요.</p>' +
-      '<textarea id="bkT" rows="10" style="width:100%;font-size:16px" placeholder="1~3 기본 발차기 및 미트 발차기\n4 해랑경희 기네스\n7~11 개인 품새 및 체력단련\n14~17 승급심사 주간\n18 공개심사\n21~23 매트운동\n24 상점시장\n25 크리스마스 휴관\n28~31 겨루기 스텝 및 겨루기">' + esc(dr ? dr.t : pre.join('\n')) + '</textarea>' +
-      '<h4 style="margin-top:12px">이렇게 들어가요</h4><ul class="list" id="bkP" style="font-size:14px"></ul>' +
-      '<h4 style="margin-top:12px">달력 미리 보기 <small class="hint">저장하면 학부모 앱·홈페이지·업무 앱 달력에 이렇게 보여요</small></h4><div id="bkCal"></div>' +
-      '<h4 style="margin-top:14px">' + (+m.slice(5)) + '월의 공지사항 <small class="hint">한 줄에 하나</small></h4><textarea id="bkN" rows="5" style="width:100%;font-size:16px">' + esc(dr ? dr.n : N.join('\n')) + '</textarea>' +
-      '<div style="border:1px solid #e8e1da;border-radius:14px;padding:4px 12px 12px;margin-top:12px"><label class="chk" style="margin-top:8px"><input type="checkbox" id="bkRes"' + ((dr ? dr.res : pr0) ? ' checked' : '') + '> <b>⏰ 예약 발행</b> <small style="color:#8a827c">(정한 때까지 학부모님 앱·홈페이지·제자 앱에 안 보이고, 그때 올라가요)</small></label>' +
-      '<div id="bkResO"' + ((dr ? dr.res : pr0) ? '' : ' hidden') + '><label class="f" style="margin-top:4px">올라갈 날짜 · 시각</label><div style="display:flex;gap:8px"><input type="date" id="bkResD" style="min-width:0"><input type="time" id="bkResT" style="min-width:0"></div></div></div>' +
-      '<label style="display:flex;gap:8px;align-items:center;margin-top:12px"><input type="checkbox" id="bkPush"' + (dr && dr.push === false ? '' : ' checked') + '> <span id="bkPushL"></span></label>' +
-      '<p class="hint" style="margin-top:6px">이미 있는 일정은 그대로 두고 새 줄만 더해요. 일정을 지우려면 아래 \'이 달 일정\'에서 지워 주세요.</p>' +
-      '<button class="btn" id="bkSave" style="margin-top:10px"></button></div>';
-    const $s = q => sh.querySelector(q), have = new Set(sItems.map(dkey));
+    const pr0 = hpRes.find(x => x.month === m);
+    const pre = [...(pr0 ? pr0.focus : base.focus.filter(inM)).map(x => ({ date: x.date, s: day(x) + ' ' + x.title })), ...sItems.filter(inM).map(x => ({ date: x.date, s: day(x) + ' ' + (x.tm ? x.tm + ' ' : '') + x.title + ' [' + (x.kind || '기타') + ']' }))].sort((p, q) => p.date < q.date ? -1 : 1).map(x => x.s);
+    const N0 = pr0 ? pr0.notices : ((base.months.find(x => x.month === m) || {}).notices || []);
+    const DK = 'haerang-admin-bkdraft'; let dr = null; try { dr = JSON.parse(localStorage.getItem(DK) || 'null'); } catch (_) {} if (dr && (dr.m !== m || !dr.v2)) dr = null;
+    // 상태 (이 기기에 그때그때 저장 → 다른 창 갔다 와도 그 단계부터)
+    const S0 = dr || { v2: 1, m, step: 0, t: pre.join('\n'), n: N0.join('\n'), over: {}, tmo: {}, fs: {}, res: !!pr0, rd: '', rt: '', push: true };
+    let st = S0, dirty = false; st.fs = st.fs || {}; st.tmo = st.tmo || {}; st.over = st.over || {};
+    const have = new Set(sItems.map(dkey));
+    const sh = document.createElement('div'); sh.className = 'sheet';
+    sh.innerHTML = '<div class="in" style="height:88vh;max-height:88vh;display:flex;flex-direction:column"><div class="sh-h"><b>' + mLabel(m) + ' 계획 한 번에 적기</b><button class="x">닫기</button></div><div id="bkStep" style="font-size:12.5px;color:#8a827c;display:flex;justify-content:space-between"></div><div style="height:5px;background:#EFE9E3;border-radius:3px;margin:6px 0 10px;overflow:hidden"><i id="bkBar" style="display:block;height:100%;background:var(--brand);width:0;transition:width .25s"></i></div><div id="bkB" style="flex:1;overflow:auto;padding-bottom:6px"></div><p id="bkErr" hidden style="margin:8px 0 0;padding:10px 12px;border-radius:12px;background:#FDECEC;color:#A40F16;font-weight:700"></p><div style="display:flex;gap:8px;margin-top:10px"><button class="btn ghost" id="bkPrev" style="flex:1">‹ 이전</button><button class="btn" id="bkNext" style="flex:2"></button></div></div>';
+    const $s = q => sh.querySelector(q);
     if (!egrps) { egrps = []; post('/admin/egrps', {}).then(j => { egrps = j.ok ? j.egrps || [] : []; draw(); }).catch(() => {}); }
-    const canEv = x => /행사|대회|심사/.test(x.kind) && !have.has(dkey(x));
-    const evOf = x => evs[x.title] || (evs[x.title] = { ev: false, em: 'all', ef: '', et: '', grps: [], eo: '', ec: '' });
-    const segB = (v, n, on) => '<button data-em="' + v + '"' + (on ? ' class="on"' : '') + '>' + n + '</button>';
-    function evHTML(x) { const v = evOf(x); if (!v.ev) return '';
-      return '<div class="bkEvO" data-t="' + esc(x.title) + '" style="flex:0 0 100%;margin-top:8px;border-top:1px dashed #e8e1da;padding-top:6px"><label class="f" style="margin-top:0">신청 대상</label><div class="seg bkEm">' + segB('all', '모두', v.em === 'all') + segB('age', '나이로', v.em === 'age') + segB('grp', '분류로', v.em === 'grp') + '</div>' +
-        (v.em === 'age' ? '<div style="margin-top:8px;display:flex;gap:6px;align-items:center"><input class="bkEf" value="' + esc(v.ef) + '" inputmode="numeric" maxlength="2" style="width:64px"> 살부터 <input class="bkEt" value="' + esc(v.et) + '" inputmode="numeric" maxlength="2" style="width:64px"> 살까지</div>' : '') +
-        (v.em === 'grp' ? '<div class="tpl" style="margin-top:8px">' + ((egrps || []).map(g => '<button data-g="' + esc(g.n) + '"' + (v.grps.includes(g.n) ? ' style="background:var(--brand);color:#fff"' : '') + '>' + esc(g.n) + ' ' + g.a + '~' + g.b + '살</button>').join('') || '<span class="hint">분류를 불러오는 중…</span>') + '</div>' : '') +
-        '<label class="f">신청 받는 기간 <small style="font-weight:400;color:#8a827c">(비우면 올라간 날부터 행사 전날까지)</small></label><div style="display:flex;gap:6px;align-items:center"><input type="date" class="bkEo" value="' + esc(v.eo) + '" style="min-width:0"> ~ <input type="date" class="bkEc" value="' + esc(v.ec) + '" style="min-width:0"></div></div>'; }
-    const draw = () => { const L = bulkParse(m, $s('#bkT').value); L.forEach(x => { if (over[x.i + '|' + x.title]) x.kind = over[x.i + '|' + x.title]; });
-      $s('#bkP').innerHTML = L.map(x => '<li class="nt" style="flex-wrap:wrap"><div style="flex:1"><b><select class="tg" data-bk="' + x.i + '|' + esc(x.title) + '" style="border:0;font:inherit;font-weight:700;padding:3px 6px;' + (x.kind === '수련' ? 'background:#E4F4ED;color:#2F6B55' : x.kind === '휴관' ? 'color:#D92D20' : 'color:#1F3B63') + '">' + BK.map(k => '<option value="' + k + '"' + (k === x.kind ? ' selected' : '') + '>' + (k === '수련' ? '수련 주제' : k) + '</option>').join('') + '</select> ' + esc(x.title) + '</b><small>' + day(x) + '일' + (x.kind !== '수련' && have.has(dkey(x)) ? ' · 이미 있음' : '') + '</small></div>' +
-        (canEv(x) ? '<div class="act" style="flex:none"><button class="bkEvB" data-t="' + esc(x.title) + '"' + (evOf(x).ev ? ' style="background:var(--brand);color:#fff"' : '') + '>🎟 ' + (evOf(x).ev ? '신청표 ✓' : '신청표 만들기') + '</button></div>' + evHTML(x) : '') + '</li>').join('') || '<li class="empty">날짜로 시작하는 줄이 없어요</li>';
-      // 달력 미리 보기 (저장 전): 이 달 수련 주제는 새로 적은 것으로, 일정은 있던 것 + 새 줄
-      const nn = $s('#bkN') ? $s('#bkN').value.split('\n').map(x => x.trim()).filter(Boolean) : N;
-      const cal = [...sItems.filter(inM).map(x => ({ date: x.date, end: x.end, title: x.title, kind: x.kind })), ...L.filter(x => x.kind !== '수련' && !have.has(dkey(x))).map(x => ({ date: x.date, end: x.end, title: x.title, kind: x.kind })), ...L.filter(x => x.kind === '수련').map(x => ({ date: x.date, end: x.end, title: x.title, kind: '수련' }))];
-      try { $s('#bkCal').innerHTML = planGrid(m, cal, base.weekday || hpWeek, '', { empty: true, notices: nn }); } catch (_) {}
-      return L; };
-    $s('#bkT').oninput = draw;
-    const saveDraft = () => { dirty = true; try { localStorage.setItem(DK, JSON.stringify({ m, t: $s('#bkT').value, n: $s('#bkN').value, evs, over, res: $s('#bkRes').checked, rd: $s('#bkResD').value, rt: $s('#bkResT').value, push: $s('#bkPush').checked, at: Date.now() })); } catch (_) {} };
+    const save = () => { dirty = true; try { localStorage.setItem(DK, JSON.stringify({ ...st, at: Date.now() })); } catch (_) {} };
     const dropDraft = () => { try { localStorage.removeItem(DK); } catch (_) {} };
-    sh.addEventListener('input', () => setTimeout(saveDraft)); sh.addEventListener('change', () => setTimeout(saveDraft));
-    const evAt = el => { const b = el.closest('[data-t]'); return b ? evs[b.dataset.t] : null; };
-    sh.addEventListener('input', e => { if (e.target.id === 'bkN') return draw(); const v = evAt(e.target); if (!v) return; const c = e.target.classList; // 칸에 적는 중에는 다시 그리지 않음 (글자 커서 유지)
-      if (c.contains('bkEf')) v.ef = e.target.value; else if (c.contains('bkEt')) v.et = e.target.value; else if (c.contains('bkEo')) v.eo = e.target.value; else if (c.contains('bkEc')) v.ec = e.target.value; });
-    const bkSaveT = () => $s('#bkRes').checked ? '예약 저장 (정한 때 올라가요)' : '저장 (홈페이지·학부모 앱·업무 앱에 바로 보여요)';
-    const bkResUI = () => { const on = $s('#bkRes').checked; $s('#bkResO').hidden = !on;
-      if (on && !$s('#bkResD').value) { let at = pr0 ? pr0.at : Date.parse(m + '-01T09:00:00+09:00'); if (!(at > Date.now() + 60e3)) at = Date.parse(new Date(Date.now() + 9 * 3600e3 + 864e5).toISOString().slice(0, 10) + 'T09:00:00+09:00'); const k = new Date(at + 9 * 3600e3).toISOString(); $s('#bkResD').value = k.slice(0, 10); $s('#bkResT').value = k.slice(11, 16); }
-      $s('#bkPushL').textContent = (on ? '올라갈 때 ' : '') + '학부모님께 "' + (+m.slice(5)) + '월 일정이 올라왔어요" 알림 한 번 보내기';
-      if (!$s('#bkSave').disabled) $s('#bkSave').textContent = bkSaveT(); };
-    sh.onchange = e => { if (e.target.id === 'bkRes') return bkResUI(); const sel = e.target.closest('select[data-bk]'); if (sel) { over[sel.dataset.bk] = sel.value; draw(); } };
-    function eligOfV(v, t) {
-      if (v.em === 'age') { const f = +v.ef || 0, to = +v.et || 0; if (!f && !to) throw new Error('몇 살부터 몇 살까지인지 적어 주세요 (' + t + ')'); if (f && to && f > to) throw new Error('나이 순서를 확인해 주세요 (' + t + ')'); return { mode: 'age', from: f, to }; }
-      if (v.em === 'grp') { if (!v.grps.length) throw new Error('신청 대상 분류를 골라 주세요 (' + t + ')'); return { mode: 'grp', grps: v.grps }; }
-      return null;
+    const lines = () => bulkParse(m, st.t).map(x => { const sp = tmSplit(x.title), k = x.i + '|' + sp.title; const kind = st.over[k] || (sp.title !== x.title ? bulkGuess(sp.title, !!x.end) : x.kind); return { ...x, title: sp.title || x.title, tm: st.tmo[sp.title] != null ? st.tmo[sp.title] : sp.tm, kind, ok: k }; }).filter(x => x.title);
+    const evOK = x => /행사|대회|심사/.test(x.kind) && !have.has(dkey(x));
+    const blankF = x => ({ on: false, sec: { money: true, prod: false, opt: false, chk: false, van: false, give: false, comp: x.kind === '대회', prep: false, who: true, period: true }, base: '', gbase: '', free: false, prods: [], opts: [], chks: [], prep: '', who: 'all', ef: '', et: '', grps: [], eo: '', ec: '', desc: '' });
+    const fOf = x => st.fs[x.title] || (st.fs[x.title] = blankF(x));
+    const autoTm = (x, f) => { const T = tmList(x.tm); const i = f.opts.findIndex(o => o.auto); // 시간이 두 개 이상이면 '시간' 고르는 칸을 저절로
+      if (T.length >= 2) { if (i < 0) { f.opts.unshift({ n: '시간', c: T.join(', '), auto: true }); f.sec.opt = true; } else f.opts[i].c = T.join(', '); } else if (i >= 0) f.opts.splice(i, 1); };
+    let L = lines(), E = L.filter(evOK);
+    const total = () => E.length + 3; // 적기 + 행사마다 + 달력 + 올리기
+    const kTag = k => '<span class="tg" style="' + (k === '수련' ? 'background:#E4F4ED;color:#2F6B55' : k === '휴관' ? 'background:#FDECEC;color:#D92D20' : 'background:#EAF0F8;color:#1F3B63') + '">' + (k === '수련' ? '수련 주제' : k) + '</span>';
+    const secBox = (f, k, label, hint, inner) => '<div style="border:1px solid ' + (f.sec[k] ? '#e8e1da' : '#F1ECE7') + ';border-radius:12px;padding:8px 12px;margin-top:8px' + (f.sec[k] ? '' : ';background:#FAF7F4') + '"><label class="chk" style="margin:0;font-weight:700"><input type="checkbox" data-sec="' + k + '"' + (f.sec[k] ? ' checked' : '') + '> ' + label + (f.sec[k] ? (hint ? ' <small style="font-weight:400;color:#8a827c">' + hint + '</small>' : '') : ' <small style="font-weight:400;color:#8a827c">안 써요</small>') + '</label>' + (f.sec[k] ? inner : '') + '</div>';
+    const rowX = (k, i) => '<button data-rx="' + k + '" data-i="' + i + '" style="flex:none;border:0;background:#F1ECE7;border-radius:8px;width:34px" aria-label="지우기">✕</button>';
+    const inp = (k, i, j, v, ph, w) => '<input type="text" data-rv="' + k + '" data-i="' + i + '" data-j="' + j + '" value="' + esc(v) + '" placeholder="' + ph + '" style="min-width:0;' + (w ? 'width:' + w + 'px;flex:none' : 'flex:1') + '">';
+    const addB = (k, t) => '<button data-ad="' + k + '" style="border:1px dashed #d8cfc6;background:#fff;border-radius:99px;padding:6px 12px;font-size:13px;font-weight:700;color:#5b524c">' + t + '</button>';
+    function formHTML(x, f) {
+      let h = '';
+      h += secBox(f, 'money', '금액', '', '<div style="display:flex;gap:6px;margin-top:6px"><input data-fv="base" value="' + esc(f.base) + '" inputmode="numeric" placeholder="기본 금액 (원)" style="min-width:0;flex:1"><input data-fv="gbase" value="' + esc(f.gbase) + '" inputmode="numeric" placeholder="비회원 금액" style="min-width:0;flex:1"></div><label class="chk" style="margin-top:6px"><input type="checkbox" data-fc="free"' + (f.free ? ' checked' : '') + '> 무료예요 (명단에 결제 칸 숨기기)</label>');
+      h += secBox(f, 'prod', '품목 · 금액', '금액이 여러 개면 나눠 적어요', f.prods.map((p, i) => '<div style="display:flex;gap:6px;margin-top:6px">' + inp('prods', i, 'n', p.n, '품목 이름 (예: 도복)') + inp('prods', i, 'p', p.p, '금액', 96) + rowX('prods', i) + '</div>').join('') + '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">' + addB('prod', '+ 품목 추가') + '</div>');
+      h += secBox(f, 'opt', '선택 항목 (색상·사이즈·시간 등)', '보기를 쉼표로 적으면 고르는 칸이 생겨요', f.opts.map((o, i) => '<div style="display:flex;gap:6px;margin-top:6px">' + inp('opts', i, 'n', o.n, '항목 이름', 96) + inp('opts', i, 'c', o.c, '보기 (쉼표로 구분)') + rowX('opts', i) + '</div>' + (o.auto ? '<p class="hint" style="margin:2px 0 0">시간이 두 개라 저절로 넣었어요</p>' : '')).join('') + '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">' + addB('opt', '+ 항목 추가') + addB('size', '+ 사이즈 칸') + addB('dobok', '품도복 양식 넣기') + '</div>');
+      h += secBox(f, 'chk', '체크 칸', '예: 양말, 신발', f.chks.map((c, i) => '<div style="display:flex;gap:6px;margin-top:6px">' + inp('chks', i, '', c, '체크 칸 이름') + rowX('chks', i) + '</div>').join('') + '<div style="margin-top:8px">' + addB('chk', '+ 체크 칸 만들기') + '</div>');
+      h += secBox(f, 'van', '하원차 칸', '명단에 하원차 칸이 보여요', '');
+      h += secBox(f, 'give', '나눠 줄 것이 있어요', '명단에 지급 칸이 보여요', '');
+      if (x.kind === '대회') h += secBox(f, 'comp', '🥇 대회 결과 적기', '명단에 금·은·동 칸', '');
+      h += secBox(f, 'prep', '준비물', '학부모 앱 신청 화면에도 보여요', '<input data-fv="prep" value="' + esc(f.prep) + '" placeholder="도복, 물통, 실내화" style="margin-top:6px;width:100%">');
+      h += secBox(f, 'who', '신청 대상', '대상이 아니면 학부모 앱에 안 보여요', '<div class="seg" style="margin-top:6px">' + [['all', '모두'], ['age', '나이로'], ['grp', '분류로']].map(([k, t]) => '<button data-who="' + k + '"' + (f.who === k ? ' class="on"' : '') + '>' + t + '</button>').join('') + '</div>' +
+        (f.who === 'age' ? '<div style="margin-top:8px;display:flex;gap:6px;align-items:center"><input data-fv="ef" value="' + esc(f.ef) + '" inputmode="numeric" maxlength="2" style="width:64px"> 살부터 <input data-fv="et" value="' + esc(f.et) + '" inputmode="numeric" maxlength="2" style="width:64px"> 살까지</div>' : '') +
+        (f.who === 'grp' ? '<div class="tpl" style="margin-top:8px">' + ((egrps || []).map(g => '<button data-g="' + esc(g.n) + '"' + (f.grps.includes(g.n) ? ' style="background:var(--brand);color:#fff"' : '') + '>' + esc(g.n) + ' ' + g.a + '~' + g.b + '살</button>').join('') || '<span class="hint">분류를 불러오는 중…</span>') + '</div>' : ''));
+      h += secBox(f, 'period', '신청 받는 기간', '비우면 올라간 날부터 행사 전날까지', '<div style="display:flex;gap:6px;align-items:center;margin-top:6px"><input type="date" data-fv="eo" value="' + esc(f.eo) + '" style="min-width:0;flex:1"> ~ <input type="date" data-fv="ec" value="' + esc(f.ec) + '" style="min-width:0;flex:1"></div><label class="f" style="margin-top:8px">학부모님께 보일 안내</label><textarea data-fv="desc" rows="2" style="width:100%" placeholder="예: 4시 30분까지 도복 입고 와요">' + esc(f.desc) + '</textarea>');
+      return h;
     }
-    sh.onclick = async e => {
-      if (e.target === sh) return sh.remove(); // 바깥을 잘못 눌러 닫혀도 적던 내용은 남아 있음
-      if (e.target.closest('.x')) { if ((dirty || dr) && !confirm('쓰던 내용이 있어요. 닫을까요? (닫으면 지워져요)')) return; dropDraft(); return sh.remove(); }
-      const eb = e.target.closest('.bkEvB'); if (eb) { const v = evs[eb.dataset.t]; if (v) { v.ev = !v.ev; draw(); saveDraft(); } return; }
-      const em = e.target.closest('.bkEm [data-em]'); if (em) { const v = evAt(em); if (v) { v.em = em.dataset.em; draw(); saveDraft(); } return; }
-      const g = e.target.closest('[data-g]'); if (g) { const v = evAt(g); if (v) { const n = g.dataset.g; v.grps = v.grps.includes(n) ? v.grps.filter(x => x !== n) : [...v.grps, n]; draw(); saveDraft(); } return; }
-      if (!e.target.closest('#bkSave')) return;
-      const L = draw(), F = L.filter(x => x.kind === '수련'), E = L.filter(x => x.kind !== '수련' && !have.has(dkey(x)));
-      try { for (const x of E) { const v = evs[x.title]; if (!(v && v.ev && canEv(x))) continue; x.mk = true; x.elig = eligOfV(v, x.title); x.eo = v.eo; x.ec = v.ec; if (v.eo && v.ec && v.ec < v.eo) throw new Error('신청 마감일이 시작일보다 빨라요 (' + x.title + ')'); if (v.ec && v.ec > x.date) throw new Error('신청 마감일이 행사 날보다 늦어요 (' + x.title + ')'); } } catch (er) { return toast(er.message); }
-      const nn = $s('#bkN').value.split('\n').map(x => x.trim()).filter(Boolean), b = $s('#bkSave');
-      let at = 0; if ($s('#bkRes').checked) { const d = $s('#bkResD').value, t = $s('#bkResT').value; if (!d || !t) return toast('예약 발행할 날짜와 시각을 골라 주세요'); at = Date.parse(d + 'T' + t + ':00+09:00'); if (!(at > Date.now() + 60e3)) return toast('예약 시각이 지났어요. 앞으로의 시각을 골라 주세요'); }
-      const push = $s('#bkPush').checked;
-      const saveE = async () => { let n = 0, ev = 0, evErr = ''; for (const x of E) { const r2 = await post('/admin/post-save', { type: 'schedule', kind: x.kind, title: x.title, body: '', date: x.date, end: x.end, target: [], photos: [], pin: false, urgent: false, ask: false, res: at, notify: at ? push : false, mkEv: !!x.mk, elig: x.mk ? x.elig : null, evOpen: x.mk ? x.eo : '', evClose: x.mk ? x.ec : '', env: false }); if (!r2.ok) throw new Error((r2.error || '일정을 넣지 못했어요') + ' (' + x.title + ')'); n++; if (x.mk) { if (r2.evError) evErr = r2.evError; else ev++; } } return { n, ev, evErr }; };
+    function calHTML() {
+      const nn = st.n.split('\n').map(x => x.trim()).filter(Boolean);
+      const cal = [...sItems.filter(inM).map(x => ({ date: x.date, end: x.end, title: (x.tm ? x.tm + ' ' : '') + x.title, kind: x.kind })), ...L.filter(x => x.kind !== '수련' && !have.has(dkey(x))).map(x => ({ date: x.date, end: x.end, title: (x.tm ? x.tm + ' ' : '') + x.title, kind: x.kind })), ...L.filter(x => x.kind === '수련').map(x => ({ date: x.date, end: x.end, title: x.title, kind: '수련' }))];
+      try { return planGrid(m, cal, base.weekday || hpWeek, '', { empty: true, notices: nn }); } catch (_) { return ''; }
+    }
+    function head() { L = lines(); E = L.filter(evOK); const n = total(), k = st.step;
+      $s('#bkStep').innerHTML = '<span>STEP ' + (k + 1) + ' / ' + n + '</span><span>' + (k === 0 ? '날짜 쭉 적기' : k <= E.length ? '행사 ' + k + ' / ' + E.length : k === n - 2 ? '달력 · 내용 확인' : '올리기') + '</span>'; $s('#bkBar').style.width = Math.round((k + 1) / n * 100) + '%'; }
+    function draw() {
+      L = lines(); E = L.filter(evOK); if (st.step >= total()) st.step = total() - 1; const n = total(), k = st.step;
+      $s('#bkStep').innerHTML = '<span>STEP ' + (k + 1) + ' / ' + n + '</span><span>' + (k === 0 ? '날짜 쭉 적기' : k <= E.length ? '행사 ' + k + ' / ' + E.length : k === n - 2 ? '달력 · 내용 확인' : '올리기') + '</span>';
+      $s('#bkBar').style.width = Math.round((k + 1) / n * 100) + '%'; $s('#bkPrev').style.visibility = k ? 'visible' : 'hidden'; $s('#bkErr').hidden = true;
+      $s('#bkNext').textContent = k === n - 1 ? (st.res ? '예약 저장 (정한 때 올라가요)' : '바로 올리기') : '다음 ›';
+      let h = '';
+      if (k === 0) {
+        h = '<p class="hint" style="margin-top:0">한 줄에 하나씩 <b>날짜 + 내용</b>으로 적어요. 시간이 있으면 날짜 뒤에 적어요.<br>예: <b>18 18:40, 20:00 공개심사</b> · <b>24 16:30 상점시장</b> · <b>1~3 기본 발차기</b></p>' +
+          '<textarea id="bkT" rows="9" style="width:100%;font-size:16px" placeholder="1~3 기본 발차기 및 미트 발차기\n4 해랑경희 기네스\n18 18:40, 20:00 공개심사\n24 상점시장\n25 크리스마스 휴관">' + esc(st.t) + '</textarea>' +
+          '<h4 style="margin-top:12px">이렇게 들어가요 <small class="hint">종류를 눌러 바꿀 수 있어요</small></h4><ul class="list" id="bkP" style="font-size:14px"></ul>';
+      } else if (k <= E.length) {
+        const x = E[k - 1], f = fOf(x); autoTm(x, f);
+        h = '<div style="text-align:center;margin:4px 0 10px"><div style="font-size:19px;font-weight:800">' + esc(x.title) + '</div><div style="margin-top:6px;font-size:13.5px;color:#5b524c">' + kTag(x.kind) + ' ' + (+x.date.slice(5, 7)) + '/' + day(x) + '</div></div>' +
+          '<label class="f" style="margin-top:0">🕐 시간 <small style="font-weight:400;color:#8a827c">(없으면 비워요 · 두 번이면 18:40, 20:00 · 이름을 붙이려면 10:00 유아부, 13:00 초등부)</small></label><input id="bkTm" value="' + esc(x.tm) + '" placeholder="예: 18:40, 20:00" style="width:100%">' +
+          '<label style="display:flex;gap:10px;align-items:center;margin-top:14px;padding:12px;border:2px solid ' + (f.on ? 'var(--brand)' : '#e8e1da') + ';border-radius:14px;font-weight:800;font-size:15.5px"><input type="checkbox" id="bkOn"' + (f.on ? ' checked' : '') + ' style="width:22px;height:22px;accent-color:var(--brand)"> 🎟 ' + esc(x.title) + ' 신청표 만들기</label>' +
+          (f.on ? '<p class="hint" style="margin:6px 2px 0">필요한 칸만 체크해요. 체크를 끄면 \'안 써요\'로 접혀요.</p>' + formHTML(x, f) : '<p class="hint" style="text-align:center;margin-top:10px">체크하면 신청 양식이 아래에 그대로 나와요. 신청표가 필요 없으면 다음으로 넘어가요.</p>');
+      } else if (k === n - 2) {
+        h = calHTML() + '<ul class="list" style="font-size:14px;margin-top:10px">' + L.filter(x => x.kind !== '수련').map(x => '<li class="nt"><div><b>' + kTag(x.kind) + ' ' + esc(x.title) + '</b><small>' + (+x.date.slice(5, 7)) + '/' + day(x) + (x.tm ? ' · 🕐 ' + esc(x.tm) : '') + (have.has(dkey(x)) ? ' · 이미 있음' : '') + (st.fs[x.title] && st.fs[x.title].on && evOK(x) ? ' · 🎟 신청표' : '') + '</small></div></li>').join('') + '</ul>' +
+          '<h4 style="margin-top:12px">' + (+m.slice(5)) + '월의 공지사항 <small class="hint">한 줄에 하나</small></h4><textarea id="bkN" rows="4" style="width:100%;font-size:16px">' + esc(st.n) + '</textarea>';
+      } else {
+        const evN = E.filter(x => fOf(x).on).length;
+        h = '<p style="text-align:center;font-size:17px;font-weight:800;margin:6px 0 12px">언제 올릴까요?</p>' +
+          '<label style="display:flex;gap:10px;align-items:center;padding:12px;border:2px solid ' + (st.res ? 'var(--brand)' : '#e8e1da') + ';border-radius:14px;font-weight:800"><input type="checkbox" id="bkRes"' + (st.res ? ' checked' : '') + ' style="width:22px;height:22px;accent-color:var(--brand)"> <span>⏰ 예약 발행<small style="display:block;font-weight:400;color:#8a827c">정한 때까지 학부모 앱·홈페이지·제자 앱에 안 보여요</small></span></label>' +
+          (st.res ? '<div style="display:flex;gap:8px;margin-top:8px"><input type="date" id="bkResD" value="' + esc(st.rd) + '" style="min-width:0;flex:1"><input type="time" id="bkResT" value="' + esc(st.rt) + '" style="min-width:0;flex:1"></div>' : '') +
+          '<label style="display:flex;gap:10px;align-items:center;padding:12px;border:1px solid #e8e1da;border-radius:14px;margin-top:10px"><input type="checkbox" id="bkPush"' + (st.push ? ' checked' : '') + ' style="width:22px;height:22px;accent-color:var(--brand)"> ' + (st.res ? '올라갈 때 ' : '') + '학부모님께 "' + (+m.slice(5)) + '월 일정이 올라왔어요" 알림 한 번</label>' +
+          '<div style="border:1px solid #e8e1da;border-radius:14px;padding:12px;margin-top:10px;font-size:14px;line-height:1.8">수련 주제 ' + L.filter(x => x.kind === '수련').length + '개 · 새 일정 ' + L.filter(x => x.kind !== '수련' && !have.has(dkey(x))).length + '개<br>🎟 신청표 ' + evN + '개' + (evN ? ': ' + E.filter(x => fOf(x).on).map(x => esc(x.title)).join(', ') : '') + '<br>공지사항 ' + st.n.split('\n').filter(x => x.trim()).length + '줄</div>' +
+          '<p class="hint">이미 있는 일정은 그대로 두고 새 줄만 더해요.</p>';
+      }
+      $s('#bkB').innerHTML = h; if (k === 0) drawList(); $s('#bkB').scrollTop = 0;
+      if (k === n - 1 && st.res && !st.rd) { let at = pr0 ? pr0.at : Date.parse(m + '-01T09:00:00+09:00'); if (!(at > Date.now() + 60e3)) at = Date.parse(new Date(Date.now() + 9 * 3600e3 + 864e5).toISOString().slice(0, 10) + 'T09:00:00+09:00'); const kk = new Date(at + 9 * 3600e3).toISOString(); st.rd = kk.slice(0, 10); st.rt = kk.slice(11, 16); $s('#bkResD').value = st.rd; $s('#bkResT').value = st.rt; }
+    }
+    function drawList() { L = lines(); const el = $s('#bkP'); if (!el) return;
+      el.innerHTML = L.map(x => '<li class="nt"><div><b><select data-bk="' + esc(x.ok) + '" style="border:0;font:inherit;font-weight:700;padding:3px 6px;border-radius:6px;' + (x.kind === '수련' ? 'background:#E4F4ED;color:#2F6B55' : x.kind === '휴관' ? 'background:#FDECEC;color:#D92D20' : 'background:#EAF0F8;color:#1F3B63') + '">' + BK.map(k => '<option value="' + k + '"' + (k === x.kind ? ' selected' : '') + '>' + (k === '수련' ? '수련 주제' : k) + '</option>').join('') + '</select> ' + esc(x.title) + '</b><small>' + day(x) + '일' + (x.tm ? ' · 🕐 ' + esc(x.tm) : '') + (x.kind !== '수련' && have.has(dkey(x)) ? ' · 이미 있음' : evOK(x) ? ' · 다음 단계에서 신청표' : '') + '</small></div></li>').join('') || '<li class="empty">날짜로 시작하는 줄이 없어요</li>'; }
+    const fail = msg => { const el = $s('#bkErr'); el.textContent = '⚠ ' + msg; el.hidden = false; toast(msg); };
+    const curF = () => { const x = E[st.step - 1]; return x ? [x, fOf(x)] : [null, null]; };
+    function checkEv(x, f) {
+      if (!f.on) return '';
+      if (f.who === 'age') { const a = +f.ef || 0, b = +f.et || 0; if (!a && !b) return '몇 살부터 몇 살까지인지 적어 주세요'; if (a && b && a > b) return '나이 순서를 확인해 주세요'; }
+      if (f.who === 'grp' && !f.grps.length) return '신청 대상 분류를 골라 주세요';
+      if (f.sec.period) { if (f.eo && f.ec && f.ec < f.eo) return '신청 마감일이 시작일보다 빨라요'; if (f.ec && f.ec > x.date) return '신청 마감일이 행사 날(' + (+x.date.slice(5, 7)) + '/' + (+x.date.slice(8)) + ')보다 늦어요'; }
+      if (f.sec.opt && f.opts.some(o => !String(o.n).trim() && String(o.c).trim())) return '선택 항목 이름을 적어 주세요';
+      return '';
+    }
+    const formOut = f => ({ base: f.sec.money ? f.base : 0, gbase: f.sec.money ? f.gbase : '', free: f.sec.money ? f.free : true, products: f.sec.prod ? f.prods.filter(p => String(p.n).trim()).map(p => ({ n: p.n, p: p.p })) : [],
+      options: f.sec.opt ? f.opts.filter(o => String(o.n).trim()).map(o => { let c = String(o.c).split(/[,，]/).map(x => x.trim()).filter(Boolean); if (!c.length && /사이즈/.test(o.n)) for (let s = 90; s <= 190; s += 10) c.push(String(s)); return { n: o.n.trim(), c }; }) : [],
+      checks: f.sec.chk ? f.chks.map(x => String(x).trim()).filter(Boolean) : [], van: !!f.sec.van, give: !!f.sec.give, comp: !!f.sec.comp, prep: f.sec.prep ? f.prep : '', desc: f.sec.period ? f.desc : '' });
+    const eligOut = f => !f.sec.who || f.who === 'all' ? null : f.who === 'age' ? { mode: 'age', from: +f.ef || 0, to: +f.et || 0 } : { mode: 'grp', grps: f.grps };
+    async function publish() {
+      const n = total(); L = lines(); E = L.filter(evOK);
+      for (const x of E) { const e = checkEv(x, fOf(x)); if (e) { st.step = E.indexOf(x) + 1; draw(); return fail(e + ' (' + x.title + ')'); } }
+      let at = 0; if (st.res) { if (!st.rd || !st.rt) return fail('예약 발행할 날짜와 시각을 골라 주세요'); at = Date.parse(st.rd + 'T' + st.rt + ':00+09:00'); if (!(at > Date.now() + 60e3)) return fail('예약 시각이 지났어요. 앞으로의 시각을 골라 주세요'); }
+      const F = L.filter(x => x.kind === '수련'), NE = L.filter(x => x.kind !== '수련' && !have.has(dkey(x))), nn = st.n.split('\n').map(x => x.trim()).filter(Boolean), b = $s('#bkNext');
+      const saveE = async () => { let cnt = 0, ev = 0, evErr = ''; for (const x of NE) { const f = evOK(x) ? fOf(x) : null, mk = !!(f && f.on);
+        const r2 = await post('/admin/post-save', { type: 'schedule', kind: x.kind, title: x.title, tm: x.tm || '', body: '', date: x.date, end: x.end, target: [], photos: [], pin: false, urgent: false, ask: false, res: at, notify: at ? st.push : false, mkEv: mk, elig: mk ? eligOut(f) : null, evOpen: mk && f.sec.period ? f.eo : '', evClose: mk && f.sec.period ? f.ec : '', evForm: mk ? formOut(f) : null, env: false });
+        if (!r2.ok) throw new Error((r2.error || '일정을 넣지 못했어요') + ' (' + x.title + ')'); cnt++; if (mk) { if (r2.evError) evErr = r2.evError; else ev++; } } return { n: cnt, ev, evErr }; };
       b.disabled = true; b.textContent = '저장하는 중…';
-      if (at) try { // ⏰ 예약: 수련 주제·공지는 서버에 맡겨 두고, 일정은 하나씩 예약 일정으로
-        if (!hpPlan && hpRaw) { const pj = await post('/admin/plan-save', { plan: base }); if (!pj.ok) throw new Error(pj.error || '수련 계획을 옮기지 못했어요'); usePlan(pj.plan); }
-        const j = await post('/admin/plan-res', { month: m, at, notify: push && !E.length, focus: F.map(x => ({ date: x.date, end: x.end, title: x.title })), notices: nn }); if (!j.ok) throw new Error(j.error || '예약하지 못했어요'); hpRes = j.res || [];
-        const s = await saveE();
-        dropDraft(); sh.remove(); toast('예약했어요 · ' + resText(at) + '에 수련 주제 ' + F.length + '개 · 새 일정 ' + s.n + '개가 올라가요' + (s.ev ? ' · 🎟 신청표 ' + s.ev + '개' : '') + (s.evErr ? ' · 신청표 오류: ' + s.evErr : '')); loadSched(); return;
-      } catch (er) { toast(er.message); b.disabled = false; b.textContent = bkSaveT(); return; }
       try {
-        if (pr0) { const dj = await post('/admin/plan-res-del', { month: m }); if (dj.ok) hpRes = dj.res || []; } // 바로 올리면 예약해 둔 것은 취소
+        if (at) {
+          if (!hpPlan && hpRaw) { const pj = await post('/admin/plan-save', { plan: base }); if (!pj.ok) throw new Error(pj.error || '수련 계획을 옮기지 못했어요'); usePlan(pj.plan); }
+          const j = await post('/admin/plan-res', { month: m, at, notify: st.push && !NE.length, focus: F.map(x => ({ date: x.date, end: x.end, title: x.title })), notices: nn }); if (!j.ok) throw new Error(j.error || '예약하지 못했어요'); hpRes = j.res || [];
+          const s = await saveE(); dropDraft(); sh.remove(); toast('예약했어요 · ' + resText(at) + '에 수련 주제 ' + F.length + '개 · 새 일정 ' + s.n + '개가 올라가요' + (s.ev ? ' · 🎟 신청표 ' + s.ev + '개' : '') + (s.evErr ? ' · 신청표 오류: ' + s.evErr : '')); loadSched(); return;
+        }
+        if (pr0) { const dj = await post('/admin/plan-res-del', { month: m }); if (dj.ok) hpRes = dj.res || []; }
         const plan = { weekday: base.weekday || {}, focus: [...base.focus.filter(x => !inM(x)), ...F.map(x => ({ date: x.date, end: x.end, title: x.title }))], months: [...base.months.filter(x => x.month !== m), ...(nn.length ? [{ month: m, notices: nn }] : [])] };
         const j = await post('/admin/plan-save', { plan }); if (!j.ok) throw new Error(j.error || '수련 계획을 저장하지 못했어요'); usePlan(j.plan);
         const s = await saveE();
-        let msg = '저장했어요 · 수련 주제 ' + F.length + '개 · 새 일정 ' + s.n + '개' + (s.ev ? ' · 🎟 신청표 ' + s.ev + '개' : '') + (s.evErr ? ' · 신청표 오류: ' + s.evErr : '');
-        if (push && (F.length || s.n)) { const ev = L.filter(x => x.kind !== '수련').map(x => day(x) + '일 ' + x.title).join(' · '); const r = await pushAll({ title: '[일정] ' + (+m.slice(5)) + '월 일정이 올라왔어요', body: (ev || F.map(x => x.title).join(' · ')).slice(0, 150), kind: '일정', children: [], view: 'schedule' }, b); msg += ' · 휴대폰 ' + r.sent + '대에 알림'; }
+        let msg = '올렸어요 · 수련 주제 ' + F.length + '개 · 새 일정 ' + s.n + '개' + (s.ev ? ' · 🎟 신청표 ' + s.ev + '개' : '') + (s.evErr ? ' · 신청표 오류: ' + s.evErr : '');
+        if (st.push && (F.length || s.n)) { const evs = L.filter(x => x.kind !== '수련').map(x => day(x) + '일 ' + (x.tm ? x.tm + ' ' : '') + x.title).join(' · '); const r = await pushAll({ title: '[일정] ' + (+m.slice(5)) + '월 일정이 올라왔어요', body: (evs || F.map(x => x.title).join(' · ')).slice(0, 150), kind: '일정', children: [], view: 'schedule' }, b); msg += ' · 휴대폰 ' + r.sent + '대에 알림'; }
         dropDraft(); sh.remove(); toast(msg); loadSched();
-      } catch (er) { toast(er.message); b.disabled = false; b.textContent = bkSaveT(); }
+      } catch (er) { fail('저장하지 못했어요 · ' + er.message); b.disabled = false; b.textContent = st.res ? '예약 저장 (정한 때 올라가요)' : '바로 올리기'; }
+    }
+    sh.addEventListener('input', e => { const t = e.target;
+      if (t.id === 'bkT') { st.t = t.value; drawList(); head(); return save(); }
+      if (t.id === 'bkN') { st.n = t.value; return save(); }
+      if (t.id === 'bkTm') { const [x, f] = curF(); if (x) { st.tmo[x.title] = t.value; x.tm = t.value; autoTm(x, f); } return save(); }
+      if (t.id === 'bkResD') { st.rd = t.value; return save(); } if (t.id === 'bkResT') { st.rt = t.value; return save(); }
+      const [x, f] = curF(); if (!f) return;
+      if (t.dataset.fv) { f[t.dataset.fv] = t.value; return save(); }
+      if (t.dataset.rv) { const a = f[t.dataset.rv], i = +t.dataset.i; if (t.dataset.rv === 'chks') a[i] = t.value; else { a[i][t.dataset.j] = t.value; if (a[i].auto) delete a[i].auto; } return save(); }
+    });
+    sh.addEventListener('change', e => { const t = e.target;
+      if (t.dataset.bk) { st.over[t.dataset.bk] = t.value; drawList(); head(); return save(); }
+      if (t.id === 'bkRes') { st.res = t.checked; draw(); return save(); } if (t.id === 'bkPush') { st.push = t.checked; draw(); return save(); }
+      if (t.id === 'bkTm') { const y = $s('#bkB').scrollTop; draw(); $s('#bkB').scrollTop = y; return; }
+      const [x, f] = curF(); if (!f) return;
+      if (t.id === 'bkOn') { f.on = t.checked; if (f.on) autoTm(x, f); draw(); return save(); }
+      if (t.dataset.sec) { f.sec[t.dataset.sec] = t.checked; const y = $s('#bkB').scrollTop; draw(); $s('#bkB').scrollTop = y; return save(); }
+      if (t.dataset.fc) { f[t.dataset.fc] = t.checked; return save(); }
+    });
+    sh.onclick = async e => {
+      if (e.target === sh) return sh.remove(); // 바깥을 잘못 눌러 닫혀도 적던 내용은 남아 있음
+      if (e.target.closest('.x')) { if (dirty || dr) { if (!confirm('쓰던 내용이 있어요. 닫을까요? (닫으면 지워져요)')) return; } dropDraft(); return sh.remove(); }
+      if (e.target.closest('#bkPrev')) { if (st.step > 0) { st.step--; draw(); save(); } return; }
+      if (e.target.closest('#bkNext')) { const n = total();
+        if (st.step === 0) { L = lines(); if (!L.length) return fail('날짜로 시작하는 줄을 적어 주세요 (예: 18 공개심사)'); }
+        if (st.step >= 1 && st.step <= E.length) { const [x, f] = curF(); const er = checkEv(x, f); if (er) return fail(er); }
+        if (st.step === n - 1) return publish();
+        st.step++; draw(); return save(); }
+      const [x, f] = curF(); if (!f) return; const y = $s('#bkB').scrollTop, re = () => { draw(); $s('#bkB').scrollTop = y; save(); };
+      const w = e.target.closest('[data-who]'); if (w) { f.who = w.dataset.who; return re(); }
+      const g = e.target.closest('[data-g]'); if (g) { const nm = g.dataset.g; f.grps = f.grps.includes(nm) ? f.grps.filter(z => z !== nm) : [...f.grps, nm]; return re(); }
+      const rx = e.target.closest('[data-rx]'); if (rx) { f[rx.dataset.rx].splice(+rx.dataset.i, 1); return re(); }
+      const ad = e.target.closest('[data-ad]'); if (ad) { const k = ad.dataset.ad;
+        if (k === 'prod') f.prods.push({ n: '', p: '' }); if (k === 'opt') f.opts.push({ n: '', c: '' }); if (k === 'chk') f.chks.push('');
+        if (k === 'size') f.opts.push({ n: '사이즈', c: '90, 100, 110, 120, 130, 140, 150, 160, 170, 180, 190' });
+        if (k === 'dobok') { f.sec.prod = true; if (!f.prods.some(p => /도복/.test(p.n))) f.prods.push({ n: '품도복', p: '' }); if (!f.opts.some(o => /도복 사이즈/.test(o.n))) f.opts.push({ n: '도복 사이즈', c: '110, 120, 130, 140, 150, 160, 170, 180, 190' }); if (!f.opts.some(o => /이름/.test(o.n))) f.opts.push({ n: '이름 자수', c: '' }); }
+        return re(); }
     };
-    if (dr && dr.res && dr.rd) { $s('#bkResD').value = dr.rd; $s('#bkResT').value = dr.rt || ''; }
-    document.body.appendChild(sh); bkResUI(); draw(); if (dr) toast('적던 내용을 이어서 불러왔어요');
+    document.body.appendChild(sh); draw(); if (dr) toast('적던 내용을 이어서 불러왔어요');
   };
   $('sMonth').onclick = e => { const b = e.target.closest('button'); if (b) { sMonth = addMonth(sMonth, +b.dataset.m); sPick = ''; loadSched(); } };
   $('sCal').onclick = e => { const b = e.target.closest('[data-day]'); if (!b) return; sPick = sPick === b.dataset.day ? '' : b.dataset.day; loadSched(); };
