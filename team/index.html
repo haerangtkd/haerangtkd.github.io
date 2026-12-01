@@ -1344,7 +1344,7 @@ const evNums = x => { // 신청표 숫자 (tableStat과 같은 셈: 대기·학�
 const whenAt = at => (dayOf(at) === today() ? '' : md(dayOf(at)) + ' ') + hm(at);
 function signInfo(x) {
   const it = S.items.get(x.ev) || {}, d = x.data || {}, ps = it.products || [];
-  return [(d.prods || []).map(k => ps[k] && ps[k].n).filter(Boolean).join('·'), Object.entries(d.opts || {}).map(([k, v]) => k + ' ' + v).join(' · '), d.van === true ? '하원차 타요' : d.van === false ? '하원차 안 타요' : '', (d.fr || []).length ? '👫 친구 ' + d.fr.length + '명 같이 (' + d.fr.map(f => f || '이름 모름').join(', ') + ')' : '', d.memo ? '"' + d.memo + '"' : ''].filter(Boolean).join(' · ');
+  return [(d.prods || []).map(k => ps[k] && ps[k].n).filter(Boolean).join('·'), Object.entries(d.opts || {}).map(([k, v]) => k + ' ' + v).join(' · '), d.van === true ? '하원차 타요' : d.van === false ? '하원차 안 타요' : '', (d.fr || []).length ? '👫 친구 ' + d.fr.length + '명 같이 (' + d.fr.map((f, i) => f || '친구 ' + (i + 1)).join(', ') + ')' : '', d.memo ? '"' + d.memo + '"' : ''].filter(Boolean).join(' · ');
 }
 function signRow(x) {
   const it = S.items.get(x.ev) || {}, had = (it.rows || []).some(r => r.name === x.kid && r.app && !r.appCancel), info = signInfo(x);
@@ -1384,7 +1384,7 @@ function applySign(ev, x, hold) {
   if ((ev.products || []).length && (d.prods || []).length) r.prods = d.prods;
   r.opts = { ...(r.opts || {}), ...(d.opts || {}) }; if (d.van != null) r.van = !!d.van; r.pmemo = d.memo || '';
   (d.fr || []).forEach((f, i) => { // 👫 같이 신청한 친구 = 비회원 줄 (이름 모르면 'ㅇㅇ 친구', 2026-12-01)
-    const nm = f || (x.kid + ' 친구' + (d.fr.length > 1 ? ' ' + (i + 1) : '')); let g = ev.rows.find(y => y.guest && y.via === x.kid && y.fi === i);
+    const nm = f || '친구 ' + (i + 1); let g = ev.rows.find(y => y.guest && y.via === x.kid && y.fi === i); // 이름 안 적으면 '친구 1'·'친구 2' (2026-12-01 사용자)
     if (!g) { g = { name: nm, guest: true, via: x.kid, fi: i, wait: !!hold, prods: (ev.products || []).map((_, k) => k), opts: {}, chk: {}, paid: false, given: false, van: false, memo: x.kid + ' 친구 (학부모 앱)' }; ev.rows.push(g); } else g.name = nm; });
   return r;
 }
