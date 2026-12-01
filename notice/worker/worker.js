@@ -999,6 +999,12 @@ async function route(path, req, env) {
       else if (b.notify) { const md = d => (+d.slice(5, 7)) + '/' + (+d.slice(8)); out.notify = { title: '[일정 변경] ' + title, body: (p.date !== date ? md(p.date) + ' → ' + md(date) + ' · ' : '') + (body || '일정이 바뀌었어요').slice(0, 100) }; } // 보내기는 화면이 pushAll로 나눠서
       return json(out);
     }
+    if (path === '/admin/kid-push') { // 🔔 제자 앱 알림 보내기 (2026-12-01 사용자: 티어 안내처럼 제자 앱 켠 기기 모두에게) — test 이름이 있으면 그 사람만
+      const title = str(b.title, 60).trim(), body = str(b.body, 200).trim(), hash = ['#tier'].includes(String(b.hash || '')) ? String(b.hash) : '';
+      if (!title) return json({ ok: false, error: '제목을 적어 주세요' });
+      const m = { title, body, hash }, tn = str(b.test, 20).trim();
+      return json(await kidPushSome(env, tn ? new Map([[tn, m]]) : new Map(), tn ? null : m, new Set(), b.offset | 0));
+    }
     if (path === '/admin/env-kid') { // 📩 봉투 → 제자 앱에도 알림 (봉투 대신 '준비가 되었어요! 가족과 상담해 보세요!', 2026-11-15 사용자 요청)
       const p = await one(env, 'SELECT title, target, kmsg FROM posts WHERE id = ? AND env = 1', b.id | 0); if (!p) return json({ ok: false, error: '봉투를 찾지 못했어요' });
       const m = { title: '📩 도장에서 봉투가 왔어요!', body: String(p.kmsg || ENV_KMSG).slice(0, 200) };
@@ -1485,7 +1491,7 @@ async function kidPushSome(env, M, A, ex, offset) { // 제자 앱 여러 명 (M:
   const L = (await all(env, 'SELECT tok, name, ep, p256, auth FROM ksess WHERE ep IS NOT NULL ORDER BY name, tok')).filter(x => M.has(x.name) || (A && !ex.has(x.name)));
   const off = Math.max(0, offset | 0), part = L.slice(off, off + 6); let sent = 0;
   if (part.length) { const vapid = await getVapid(env);
-    for (const x of part) { const m = M.get(x.name) || A; try { const res = await webPush({ endpoint: x.ep, p256dh: x.p256, auth: x.auth }, JSON.stringify({ title: m.title, body: m.body, kind: '제자', url: SITE + '/kids/', tag: 'kid-' + Date.now() + '-' + sent }), await vapidHeader(x.ep, vapid)); if (res.status === 404 || res.status === 410) await run(env, 'UPDATE ksess SET ep = NULL WHERE tok = ?', x.tok); else if (res.ok) sent++; } catch (_) {} } }
+    for (const x of part) { const m = M.get(x.name) || A; try { const res = await webPush({ endpoint: x.ep, p256dh: x.p256, auth: x.auth }, JSON.stringify({ title: m.title, body: m.body, kind: '제자', url: SITE + '/kids/' + (m.hash || ''), tag: 'kid-' + Date.now() + '-' + sent }), await vapidHeader(x.ep, vapid)); if (res.status === 404 || res.status === 410) await run(env, 'UPDATE ksess SET ep = NULL WHERE tok = ?', x.tok); else if (res.ok) sent++; } catch (_) {} } }
   return { ok: true, sent, total: L.length, next: off + 6 < L.length ? off + 6 : 0 };
 }
 async function kidEnvs(env, name) { // 제자 앱: 나에게 온 봉투 60일 (답장은 부모님이 학부모 앱에서)
