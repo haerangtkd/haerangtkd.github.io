@@ -430,6 +430,10 @@
   .nav button.mid{top:0;flex:1}.nav button.mid .lc{width:auto;height:auto;background:none;box-shadow:none!important;font-size:22px}.nav button.mid:not(.on) .lc{filter:grayscale(1);opacity:.45}.nav button.mid:not(.on){color:#6E6E73}.nav button.mid.on{color:#fff}
   .kwish{display:block;width:100%;margin:18px 0 4px;border:1.5px dashed #555;border-radius:14px;background:none;color:inherit;font:inherit;font-size:15px;padding:14px;text-align:center}.kwish b{color:#E5484D}
   .trk{display:flex;align-items:center;gap:8px;padding:8px 4px;border-bottom:1px solid #232326;font-size:15px}.trk i{font-style:normal;width:26px;text-align:center;font-weight:900;color:var(--muted)}.trk b{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.trk em{font-style:normal;font-weight:900;font-size:13.5px}.trk.me{background:rgba(229,72,77,.14);border-radius:10px}.trk.gap{justify-content:center;color:var(--muted)} /* 🏅 티어 순위 (2026-11-30) */
+  .trk{cursor:pointer}.trk b small.tnow{display:block;font-size:11.5px;font-weight:700;color:var(--muted);white-space:normal;line-height:1.35;margin-top:1px}
+  .trw{margin:0 4px 6px 34px;padding:8px 12px;border-radius:10px;background:#1A1A1C;font-size:13.5px}.trw p{margin:3px 0}.trw small{color:var(--muted);font-weight:700}
+  .twhy{margin:0 0 12px;padding:12px 14px;border-radius:14px;background:#1A1A1C;border:1px solid #2E2E32;font-size:14.5px}.twhy>b{display:block;font-size:15.5px;margin-bottom:6px}.twhy p{margin:4px 0;color:#FF9CA0;font-weight:800}.twhy p small{color:var(--muted);font-weight:700}.twhy>small{display:block;margin-top:6px;color:var(--muted);font-size:12.5px}
+  .tgo.tgoU{margin:2px 0 6px;border-color:#E3B341}.tgo.tgoR{margin-top:4px}
   /* 🏅 랭킹 티어 (2026-11-29) */
   .tierC{display:flex;align-items:center;gap:12px;width:100%;margin-top:12px;border:1.5px solid var(--t2);border-radius:16px;padding:12px 14px;background:linear-gradient(110deg,color-mix(in srgb,var(--t2) 35%,#151517),#151517 70%);color:var(--ink);font:inherit;text-align:left}
   .tierC div{flex:1;min-width:0;display:flex;flex-direction:column}.tierC small{font-size:12px;color:var(--muted);font-weight:700}.tierC b{font-size:20px;font-weight:900;color:var(--t1)}.tierC span{font-size:12.5px;color:#D6D2CD;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tierC em{font-style:normal;color:var(--muted);font-size:20px}
@@ -695,13 +699,23 @@
     { k: 'bro', n: '브론즈', c1: '#F3C9A2', c2: '#9A5B2E', r: 40, st: 100 },
     { k: 'beg', n: '초급', c1: '#CFCFD4', c2: '#55555A' }];
   const myStars = () => { try { return +((JSON.parse(localStorage.getItem('haerang-dojang-v1') || '{}') || {}).stars) || 0; } catch (_) { return 0; } }; // 별은 놀이터(이 기기)에 저장됨
+  // 2026-12-01 사용자: 티어 순위에서 친구마다 '왜 그 티어인지' 보이게 — 나와 친구 모두 같은 계산
+  const tierMiss = (me, belt) => t => { const L = []; if (t.r && !(me.rank && me.rank <= t.r)) L.push(['상점 누적 ' + (t.r === 1 ? '1등' : t.r + '등 안'), me.rank ? '지금 ' + me.rank + '등' : '아직 순위 없음', me.rank ? '상점 순위 ' + (t.r === 1 ? '1등' : t.r + '등 안') : '상점을 포인트로 바꾸면 순위가 생겨요']);
+      if (t.pum && me.pum < t.pum) L.push([t.pum + '품 이상', belt || '띠 없음', t.pum + '품 되기']); if (t.pt && me.pt < t.pt) L.push(['현재 포인트 ' + t.pt.toLocaleString() + ' 이상', (t.pt - me.pt).toLocaleString() + ' 더', '포인트 ' + (t.pt - me.pt).toLocaleString() + ' 더']);
+      if (t.bd && me.bd < t.bd) L.push(['뱃지 ' + t.bd + '개 이상', (t.bd - me.bd) + '개 더', '뱃지 ' + (t.bd - me.bd) + '개 더']); if (t.st && me.st < t.st) L.push(['별 ' + t.st.toLocaleString() + '개 이상', (t.st - me.st).toLocaleString() + '개 더', '별 ' + (t.st - me.st).toLocaleString() + '개 더']); return L; };
   function tierMe() {
     const sk = D.stk || { n: 0, rank: 0, of: 0 }, me = { rank: sk.rank || 0, stk: sk.n || 0, of: sk.of || 0, pum: pumOf(D.belt), pt: +(D.mile || 0), bd: myBadges().length, st: myStars() };
-    const miss = t => { const L = []; if (t.r && !(me.rank && me.rank <= t.r)) L.push(['상점 누적 ' + (t.r === 1 ? '1등' : t.r + '등 안'), me.rank ? '지금 ' + me.rank + '등' : '아직 순위 없음', '상점 순위 ' + (t.r === 1 ? '1등' : t.r + '등 안')]);
-      if (t.pum && me.pum < t.pum) L.push([t.pum + '품 이상', D.belt || '띠 없음', t.pum + '품 되기']); if (t.pt && me.pt < t.pt) L.push(['현재 포인트 ' + t.pt.toLocaleString() + ' 이상', (t.pt - me.pt).toLocaleString() + ' 더', '포인트 ' + (t.pt - me.pt).toLocaleString() + ' 더']);
-      if (t.bd && me.bd < t.bd) L.push(['뱃지 ' + t.bd + '개 이상', (t.bd - me.bd) + '개 더', '뱃지 ' + (t.bd - me.bd) + '개 더']); if (t.st && me.st < t.st) L.push(['별 ' + t.st.toLocaleString() + '개 이상', (t.st - me.st).toLocaleString() + '개 더', '별 ' + (t.st - me.st).toLocaleString() + '개 더']); return L; };
+    const miss = tierMiss(me, D.belt);
     const i = TIERS.findIndex(t => t.k === 'beg' || !miss(t).length);
     return { me, t: TIERS[i], i, next: i > 0 ? TIERS[i - 1] : null, need: i > 0 ? miss(TIERS[i - 1]) : [], miss };
+  }
+  // 왜 이 티어인지 한 줄씩 (지금 숫자 + 다음 티어에 모자란 것)
+  const iGa = w => { const c = w.charCodeAt(w.length - 1) - 0xAC00; return w + (c >= 0 && c % 28 ? '이' : '가'); }; // 불멸이 · 브론즈가
+  function tierWhy(x) { // x = { rank, stk, pum, pt, bd, st, belt, t }
+    const me = { rank: x.rank || 0, stk: x.stk || 0, pum: pumOf(x.belt), pt: +x.pt || 0, bd: x.bd || 0, st: x.st || 0 }, i = Math.max(0, TIERS.findIndex(t => t.k === x.t)), nx = i > 0 ? TIERS[i - 1] : null;
+    const now = '상점 ' + me.stk + '개' + (me.rank ? '(' + me.rank + '등)' : '(순위 없음)') + ' · ' + (x.belt || '띠 -') + ' · 포인트 ' + me.pt.toLocaleString() + ' · 뱃지 ' + me.bd + ' · 별 ' + me.st.toLocaleString();
+    const L = nx ? tierMiss(me, x.belt)(nx) : [];
+    return { now, next: nx, miss: L };
   }
   const tierIc = (t, sz) => '<svg class="tic" viewBox="0 0 40 44" width="' + sz + '" height="' + (sz * 1.1) + '"><defs><linearGradient id="tg' + t.k + sz + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + t.c1 + '"/><stop offset="1" stop-color="' + t.c2 + '"/></linearGradient></defs><path d="M20 2 37 9v13c0 10-7.5 17-17 20C10.5 39 3 32 3 22V9z" fill="url(#tg' + t.k + sz + ')" stroke="rgba(255,255,255,.55)" stroke-width="1.5"/><path d="M20 11l2.6 5.6 6 .7-4.5 4.1 1.2 6L20 24.4l-5.3 3 1.2-6-4.5-4.1 6-.7z" fill="rgba(255,255,255,.85)"/></svg>';
   // 🏅 이름 옆 티어 (2026-11-30 사용자: 이름이 나오는 곳 모두) — 나는 지금 계산, 다른 친구는 티어 순위에 올라간 값
@@ -725,7 +739,9 @@
     let h = '<nav class="ttab">' + [['tA', '나의 티어'], ['tB', '다음 티어'], ['tC', '전체 티어'], ['tD', '기록']].map(([k, t], i) => '<button data-tj="' + k + '" class="' + (i ? '' : 'on') + '">' + t + '</button>').join('') + '</nav>';
     // 1) 나의 티어 — 가운데 방패 + 둘레에 내 숫자
     h += '<section class="tsec" id="tA"><div class="tbig" style="--t1:' + T.t.c1 + ';--t2:' + T.t.c2 + '"><div class="tcen">' + tierIc(T.t, 92) + '<b>' + T.t.n + '</b></div>' + ring.map((x, i) => '<div class="tor o' + i + '"><small>' + x[0] + '</small><b>' + esc(x[1]) + '</b></div>').join('') + '</div>' +
-      '<p class="tmsg">' + esc(nm) + '님은 <b style="color:' + T.t.c1 + '">' + T.t.n + '</b> 티어예요</p></section>';
+      '<p class="tmsg">' + esc(nm) + '님은 <b style="color:' + T.t.c1 + '">' + T.t.n + '</b> 티어예요</p>' +
+      (T.next ? '<div class="twhy"><b>왜 ' + T.t.n + '일까요?</b>' + T.need.map(x => '<p>✕ ' + esc(x[0]) + ' <small>' + esc(x[1]) + '</small></p>').join('') + '<small>' + iGa(T.next.n) + ' 되려면 위 조건을 모두 채워야 해요</small></div>' : '') +
+      '<button class="tgo tgoR" data-tgo="rank"><span>🏆</span><div><b>나의 티어 순위는?</b><small>명예의 전당 티어 순위에서 보기</small></div><em>›</em></button></section>';
     // 2) 다음 티어 — 단계 막대 + 조건별 막대
     const idx = TIERS.length - 1 - T.i, steps = TIERS.slice().reverse();
     h += '<section class="tsec" id="tB"><h2>다음 티어</h2><div class="tline"><span class="tl0"><i style="width:' + Math.round((idx + pc) / (steps.length - 1) * 100) + '%"></i></span>' + steps.map((t, i) => '<em class="' + (i <= idx ? 'on' : '') + '" style="left:' + (i / (steps.length - 1) * 100) + '%">' + (i === idx ? tierIc(t, 22) : '') + '</em>').join('') + '</div><div class="tlab"><span>초급</span><span>불멸</span></div>';
@@ -746,7 +762,7 @@
     // 4) 기록 — 어디서 모으는지 + 바로가기 (포인트 기록은 원래 '나의 포인트' 화면 그대로)
     h += '<section class="tsec" id="tD"><h2>기록</h2><button class="tgo" id="mileB"><span>💰</span><div><b>포인트 기록</b><small>받은 포인트 · 쓴 포인트 모두 보기</small></div><em>›</em></button>' +
       '<div class="tsrc"><p>⭐ <b>별</b>은 레크리에이션 놀이에서 모아요 (이 휴대폰에 쌓인 별)</p><p>🏷 <b>상점 누적</b>은 사범님께 포인트로 바꾼 상점(스티커) 개수예요</p><p>🏅 <b>뱃지</b>는 출석·심사·미션·대회로 받아요</p></div></section>';
-    const el = page('🏅 랭킹 티어', h, (e, el) => { const j = e.target.closest('[data-tj]'); if (j) { el.querySelectorAll('[data-tj]').forEach(b => b.classList.toggle('on', b === j)); const t = el.querySelector('#' + j.dataset.tj); el.scrollTo({ top: t.offsetTop - 108, behavior: 'smooth' }); return; } if (e.target.closest('#mileB')) return milePage(); });
+    const el = page('🏅 랭킹 티어', h, (e, el) => { if (e.target.closest('[data-tgo="rank"]')) { el.remove(); view = 'fame'; fameSub = 'tier'; draw(); setTimeout(() => { const m = document.querySelector('#tierRk .trk.me'); if (m) m.scrollIntoView({ block: 'center', behavior: 'smooth' }); else scrollTo(0, 0); }, 400); return; } const j = e.target.closest('[data-tj]'); if (j) { el.querySelectorAll('[data-tj]').forEach(b => b.classList.toggle('on', b === j)); const t = el.querySelector('#' + j.dataset.tj); el.scrollTo({ top: t.offsetTop - 108, behavior: 'smooth' }); return; } if (e.target.closest('#mileB')) return milePage(); });
     el.classList.add('tpg');
   }
   function home() {
@@ -1135,9 +1151,9 @@ const prevYm = () => { const d = new Date(Date.UTC(+D.today.slice(0, 4), +D.toda
     return '<section class="card rec"><h2>🎮 레크리에이션 최우수<small>' + (+prevYm().slice(5)) + '월 (지난달)</small></h2><div class="rkg" id="recRk">' + recRanks() + '</div><p class="sub" style="margin-top:10px">이번 달 순위는 레크리에이션 안 명예의 전당에서 볼 수 있어요</p></section>';
   }
   // 🏅 티어 순위 (2026-11-30 사용자): 앱을 열 때 내 티어·별·뱃지 수를 서버에 보냄 → 모든 제자 순위
-  let tierRk = null, tierRkAt = 0;
+  let tierRk = null, tierRkAt = 0, tierOpen = '';
   function tierSend() {
-    try { const T = tierMe(), v = JSON.stringify({ t: T.t.k, st: T.me.st, bd: T.me.bd }), k = 'haerang-tier-sent:' + D.name, o = JSON.parse(localStorage.getItem(k) || 'null');
+    try { const T = tierMe(), v = JSON.stringify({ t: T.t.k, st: T.me.st, bd: T.me.bd, r: T.me.rank, sn: T.me.stk, pt: T.me.pt }), k = 'haerang-tier-sent:' + D.name, o = JSON.parse(localStorage.getItem(k) || 'null');
       if (o && o.v === v && Date.now() - o.at < 6 * 3600e3) return; post('/k/tier', JSON.parse(v)).then(j => { if (j && j.ok) localStorage.setItem(k, JSON.stringify({ v, at: Date.now() })); }); } catch (_) {}
   }
   async function tierRkLoad() { if (tierRkBusy) return; tierRkBusy = true; const first = !tierRk; const j = await post('/k/tier-rank').catch(() => null); tierRkBusy = false; if (j && j.ok) { tierRk = j; tierRkAt = Date.now(); } const el = $('tierRk'); if (el) el.innerHTML = tierRkHtml(); else if (first && tierRk && view === 'fame') draw(); }
@@ -1146,12 +1162,17 @@ const prevYm = () => { const d = new Date(Date.UTC(+D.today.slice(0, 4), +D.toda
     const ti = k => { const i = TIERS.findIndex(t => t.k === k); return i < 0 ? 99 : i; };
     const L = tierRk.list.slice().sort((a, b) => ti(a.t) - ti(b.t) || b.bd - a.bd || b.st - a.st || a.n.localeCompare(b.n, 'ko')), mi = L.findIndex(x => x.n === D.name);
     if (!L.length) return '<div class="sub">아직 순위가 없어요. 제자 앱을 연 친구부터 올라와요!</div>';
-    const row = (x, i) => { const t = TIERS[ti(x.t)] || TIERS[TIERS.length - 1]; return '<div class="trk' + (x.n === D.name ? ' me' : '') + '"><i>' + (i < 3 ? MEDAL[i] : i + 1) + '</i><span class="rav" style="background:' + esc(x.bg || 'var(--brand)') + '">' + avHtml(x.av || firstName(x.n).slice(0, 1)) + '</span><b>' + esc(x.n) + '</b>' + tierIc(t, 22) + '<em style="color:' + t.c1 + '">' + t.n + '</em></div>'; };
+    const row = (x, i) => { let t = TIERS[ti(x.t)] || TIERS[TIERS.length - 1]; const me = x.n === D.name;
+      // 2026-12-01 사용자: 친구마다 왜 그 티어인지 지금 상황 보이게 (나는 지금 숫자로)
+      const y = me ? (() => { const T = tierMe(); return { t: T.t.k, rank: T.me.rank, stk: T.me.stk, pt: T.me.pt, bd: T.me.bd, st: T.me.st, belt: D.belt }; })() : x.r == null ? null : { t: x.t, rank: x.r, stk: x.sn, pt: x.pt, bd: x.bd, st: x.st, belt: x.belt };
+      const w = y ? tierWhy(y) : null, open = tierOpen === x.n; if (me && y) t = TIERS.find(z => z.k === y.t) || t;
+      return '<div class="trk' + (me ? ' me' : '') + '" data-tro="' + esc(x.n) + '"><i>' + (i < 3 ? MEDAL[i] : i + 1) + '</i><span class="rav" style="background:' + esc(x.bg || 'var(--brand)') + '">' + avHtml(x.av || firstName(x.n).slice(0, 1)) + '</span><b>' + esc(x.n) + '<small class="tnow">' + (w ? esc(w.now) : '앱을 다시 열면 자세히 보여요') + '</small></b>' + tierIc(t, 22) + '<em style="color:' + t.c1 + '">' + t.n + '</em></div>' +
+        (open && w ? '<div class="trw">' + (w.next ? '<p><b style="color:' + w.next.c1 + '">' + iGa(w.next.n) + '</b> 되려면</p>' + (w.miss.length ? w.miss.map(m => '<p>✕ ' + esc(m[0]) + ' <small>' + esc(m[1]) + '</small></p>').join('') : '<p>조건을 다 채웠어요! 앱을 다시 열면 올라가요</p>') : '<p>해랑경희 최고 티어예요 👑</p>') + '</div>' : ''); };
     return L.slice(0, 30).map(row).join('') + (mi >= 30 ? '<div class="trk gap">⋯</div>' + row(L[mi], mi) : '') + '<p class="sub" style="margin-top:10px">' + L.length + '명 중 ' + (mi >= 0 ? '<b>' + (mi + 1) + '위</b>' : '아직 순위 없음') + ' · 티어가 같으면 뱃지 → 별이 많은 순서예요</p>';
   }
   function tierRank() {
     if (!tierRk || Date.now() - tierRkAt > 60000) setTimeout(tierRkLoad, 0);
-    return '<section class="card"><h2>🏅 티어 순위<small>해랑경희 랭킹</small></h2><div id="tierRk">' + tierRkHtml() + '</div></section>';
+    return '<section class="card"><h2>🏅 티어 순위<small>해랑경희 랭킹</small></h2><button class="tgo tgoU" id="tierB"><span>🚀</span><div><b>티어 올리는 법</b><small>나의 랭킹 티어 · 다음 티어 조건 보기</small></div><em>›</em></button><p class="sub" style="margin:8px 0 4px">이름을 누르면 왜 그 티어인지 보여요</p><div id="tierRk">' + tierRkHtml() + '</div></section>';
   }
   function recRanks() {
     if (!recTop) return '<div class="sub">불러오는 중…</div>';
@@ -1393,6 +1414,7 @@ const prevYm = () => { const d = new Date(Date.UTC(+D.today.slice(0, 4), +D.toda
     if (e.target.closest('#songAll')) return songLyrics();
     const rkm = e.target.closest('[data-rkm]'); if (rkm) return recMore(rkm.dataset.rkm);
     if (e.target.closest('#tierB')) return tierSheet();
+    { const tro = e.target.closest('[data-tro]'); if (tro) { tierOpen = tierOpen === tro.dataset.tro ? '' : tro.dataset.tro; const el = $('tierRk'); if (el) el.innerHTML = tierRkHtml(); return; } }
     if (e.target.closest('#storeB')) return shopGate(() => shopPage(() => draw()));
     if (e.target.closest('#mileB')) return milePage();
     if (e.target.closest('#badgeB,#badgeB2')) return badgePage();
