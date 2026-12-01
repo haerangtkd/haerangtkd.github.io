@@ -707,6 +707,14 @@
   </section>
 
   <!-- 가입 / 정보 수정 -->
+  <section class="card" id="g-staff" hidden>
+    <h2>지도진 학부모 앱</h2>
+    <p>학부모님께 가는 알림(공지·알림장·일정)이 이 휴대폰에도 똑같이 와요. 읽음 수에는 들어가지 않아요.</p>
+    <label class="f">이름</label><input class="ph" type="text" id="stName" style="letter-spacing:normal" maxlength="10" placeholder="예: 한코치" autocomplete="off">
+    <label class="f">지도진 번호 6자리</label><input class="ph" id="stCode" type="tel" inputmode="numeric" maxlength="6" placeholder="알림 관리에서 받은 번호" autocomplete="off">
+    <button class="btn" id="stGo" style="margin-top:14px">알림 켜고 들어가기</button>
+    <button class="btn ghost" id="stBack" style="margin-top:8px">학부모 가입으로</button>
+  </section>
   <section class="card" id="g-join" hidden>
     <h2 id="joinTitle">학부모 가입</h2>
     <p id="joinDesc">가입하면 등원·하원 알림, 알림장, 공지, 앨범, 출석부를 이 휴대폰에서 볼 수 있습니다.</p>
@@ -734,6 +742,7 @@
       <span>가입하고 알림 켜기</span>
     </button>
     <button class="btn ghost" id="joinCancel" hidden>취소</button>
+    <p style="text-align:center;margin-top:14px"><button type="button" id="toStaff" style="background:none;border:0;color:#888;font-size:13px;text-decoration:underline">도장 지도진이에요</button></p>
   </section>
 </main>
 
@@ -805,7 +814,7 @@
 
   function show(view, sub) {
     ['v-gate', 'v-home'].forEach(v => $(v).hidden = v !== view);
-    if (view === 'v-gate') ['g-inapp', 'g-ios', 'g-android', 'g-unsupported', 'g-notready', 'g-join'].forEach(g => $(g).hidden = g !== sub);
+    if (view === 'v-gate') ['g-inapp', 'g-ios', 'g-android', 'g-unsupported', 'g-notready', 'g-join', 'g-staff'].forEach(g => $(g).hidden = g !== sub);
     const ic = store.get('haerang-invite'); // 설치 안내 화면에서는 초대번호를 크게 보여 줌 (아이폰은 설치한 앱이 이 번호를 기억하지 못함)
     $('invHint').hidden = !(view === 'v-gate' && ic && ['g-inapp', 'g-ios', 'g-android'].includes(sub)); $('invHintN').textContent = ic || '';
   }
@@ -893,6 +902,30 @@
     finally { btn.disabled = false; }
   };
   $('joinCancel').onclick = () => goHome();
+  // 👩‍🏫 지도진 학부모 앱 (2026-12-01): ?staff=번호 로 들어오거나 가입 화면 아래 '지도진이에요'
+  const SK = 'haerang-staffcode';
+  (() => { const c = (new URLSearchParams(location.search).get('staff') || '').replace(/\D/g, ''); if (c.length === 6) store.set(SK, c); })();
+  const toStaff = () => { $('stCode').value = store.get(SK) || ''; show('v-gate', 'g-staff'); scrollTo(0, 0); };
+  $('toStaff').onclick = toStaff;
+  $('stBack').onclick = () => { fillJoin(me()); show('v-gate', 'g-join'); };
+  $('stCode').oninput = () => { $('stCode').value = $('stCode').value.replace(/\D/g, '').slice(0, 6); };
+  $('stGo').onclick = async () => {
+    const name = $('stName').value.trim(), code = $('stCode').value;
+    if (!name) { toast('이름을 적어 주세요'); $('stName').focus(); return; }
+    if (code.length !== 6) { toast('지도진 번호 6자리를 적어 주세요'); $('stCode').focus(); return; }
+    const btn = $('stGo'); btn.disabled = true;
+    try {
+      const subscription = await subscribePush();
+      const j = await post('/staff-join', { name, code, subscription });
+      if (!j.ok) throw new Error(j.error);
+      store.set(SK, null);
+      store.set(LS, { token: j.token, children: [], relation: '지도진 ' + name, phone4: '', approved: true, push: !!subscription, kid: 0, staff: true });
+      if (location.search) history.replaceState(null, '', location.pathname);
+      toast(subscription ? '들어왔어요. 학부모님께 가는 알림이 이 휴대폰에도 와요' : '들어왔어요. 알림은 꺼져 있어요');
+      goHome();
+    } catch (e) { toast(e.message || '잠시 후 다시 시도해 주세요'); }
+    finally { btn.disabled = false; }
+  };
 
   // ═════════ 앱 화면 (아래 탭 4개: 홈 · 수련 계획 · 소식 · 우리 아이) ═════════
   // 2026-11-13: '일정' 탭 → '수련 계획' (수련 계획·행사 신청·알림장을 한 화면에서 분류로 나눠 봄)
@@ -1893,7 +1926,7 @@
         h += (f === '전체' ? '<div class="msec">' + mLabel(month) + ' 일정</div>' : '') +
           '<div class="mhead"><button data-m="-1">' + ICON.left + '</button><b>' + mLabel(month) + '</b><button data-m="1">' + ICON.right + '</button></div>' +
           planGrid(month, items, (site.monthly || {}).weekday, '', { today: td }) +
-          (NT.length ? '<div class="ntc' + (NT.length > 2 ? ' fold' : '') + '" id="ntc" style="margin-top:12px"><div class="nh"><b>' + (+month.slice(5)) + '월의 공지사항</b>' + (NT.length > 2 ? '<button data-ntall>전체 보기 ∨</button>' : '') + '</div><ul>' + NT.map(t => '<li>' + esc(t) + '</li>').join('') + '</ul></div>' : '') +
+          (NT.length ? '<div class="ntc' + (NT.length > 2 ? ' fold' : '') + '" id="ntc" data-pid="-' + month.replace('-', '') + '" style="margin-top:12px"><div class="nh"><b>' + (+month.slice(5)) + '월의 공지사항</b>' + (NT.length > 2 ? '<button data-ntall>전체 보기 ∨</button>' : '') + '</div><ul>' + NT.map(t => '<li>' + esc(t) + '</li>').join('') + '</ul></div>' : '') +
           (items.length ? '' : '<div class="calm" style="margin-top:12px"><span>이 달 수련 계획이 없어요</span></div>');
       }
     }
@@ -2487,7 +2520,7 @@
       navigator.serviceWorker.addEventListener('message', () => { if ($('v-page').hidden) goHome(); });
     }
     if (canPush) fetch(API + '/vapid').then(r => r.json()).then(j => vapidKey = j.publicKey).catch(() => {});
-    if (!me()) { fillJoin(null); return show('v-gate', 'g-join'); }
+    if (!me()) { fillJoin(null); return store.get(SK) ? toStaff() : show('v-gate', 'g-join'); }
     const first = location.hash.slice(1);
     await goHome();
     route(first);
