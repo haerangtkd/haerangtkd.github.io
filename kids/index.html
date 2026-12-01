@@ -347,7 +347,7 @@
   .vfame #body .card:nth-of-type(2)::after{animation-delay:1.2s}.vfame #body .card:nth-of-type(3)::after{animation-delay:2.4s}
   @keyframes gsw{0%{background-position:100% 0}40%,100%{background-position:0 0}}
   .vfame .bst2{border-color:#6B5122}.vfame .bst2 .crown{filter:drop-shadow(0 0 6px rgba(247,224,138,.8))}
-  .vfame .stab button{flex:auto;font-size:13px;padding-left:4px;padding-right:4px;white-space:nowrap}.tnm{display:inline-flex;vertical-align:-2px;margin-left:3px}
+  .vfame .stab button{flex:auto;font-size:13px;padding-left:4px;padding-right:4px;white-space:nowrap}.tnm{display:inline-flex;align-items:center;gap:2px;vertical-align:-2px;margin-right:5px;white-space:nowrap}.tnm b{font-size:.78em;font-weight:900}
   .vfame .stab button.on{background:linear-gradient(135deg,#F7E08A,#C9962B);color:#2A1E05}
   .ghd{position:relative}.ghd>*{position:relative;z-index:1}.ghd>#gsp{position:absolute;inset:-8px -6px -4px;z-index:0;pointer-events:none;overflow:hidden}#gsp i{position:absolute;font-style:normal;color:#F7E08A;text-shadow:0 0 8px rgba(247,224,138,.9);opacity:0;animation:gtw 3s ease-in-out infinite}
   @keyframes gtw{0%,100%{opacity:0;transform:scale(.4) rotate(0)}50%{opacity:.95;transform:scale(1) rotate(45deg)}}
@@ -477,6 +477,11 @@
   .mrows{background:#151517;border-radius:16px;overflow:hidden}.mrows button{display:flex;align-items:center;gap:12px;width:100%;border:0;border-bottom:1px solid #222225;background:none;color:var(--ink);font:inherit;padding:14px 16px;text-align:left}.mrows button:last-child{border-bottom:0}
   .mrows i{font-style:normal;font-size:20px;width:26px;text-align:center}.mrows b{font-size:15.5px;flex:1}.mrows small{font-size:12.5px;color:var(--muted);font-weight:700}.mrows em{font-style:normal;color:var(--muted);font-size:18px}
   .mchn{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.mchn a{display:flex;flex-direction:column;align-items:center;gap:6px;background:#151517;border-radius:14px;padding:12px 4px;color:var(--ink);text-decoration:none;font-size:12.5px;font-weight:800}.mchn i{font-style:normal;font-size:22px}
+  /* 2026-12-01 사용자: 홈 티어 칸이 실크처럼 흐르게 (눈에 띄게) */
+  .tierP{position:relative;overflow:hidden}.tierP>*{position:relative;z-index:1}.tierP::before{content:'';position:absolute;inset:0;z-index:0;background:linear-gradient(105deg,transparent 20%,color-mix(in srgb,var(--t1) 28%,transparent) 38%,rgba(255,255,255,.22) 50%,color-mix(in srgb,var(--t1) 28%,transparent) 62%,transparent 80%);background-size:250% 100%;animation:silk 3.2s ease-in-out infinite}
+  @keyframes silk{0%{background-position:130% 0}100%{background-position:-130% 0}}
+  .spill{white-space:nowrap}
+  .ktw{margin:8px 0 14px;padding:10px 14px;border-radius:14px;background:#FFF4F2;font-size:13.5px;line-height:1.5}.ktw b{display:block;color:#C8102E}.ktw span{display:flex;align-items:center;gap:4px;color:#555;font-weight:700;flex-wrap:wrap}.ktw em{font-style:normal;font-weight:900}
   .tsrow{display:flex;gap:8px;margin-top:12px}.tsrow .tierP{margin-top:0;flex:1;min-width:0}.spill{flex:none;display:flex;align-items:center;gap:6px;border:1.5px solid #E5484D;border-radius:999px;padding:6px 14px 6px 6px;background:#151517;color:#fff;font:inherit;font-size:14px;font-weight:900}.spill i{font-style:normal;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,#E5484D,#A40F16 60%,#C9962B);font-size:15px}
 </style>
 </head>
@@ -724,7 +729,7 @@
   // 🏅 이름 옆 티어 (2026-11-30 사용자: 이름이 나오는 곳 모두) — 나는 지금 계산, 다른 친구는 티어 순위에 올라간 값
   let tierRkBusy = false;
   const tierOfN = n => { if (D && n === D.name) { try { return tierMe().t; } catch (_) { return null; } } if (!tierRk) { if (!tierRkBusy) setTimeout(tierRkLoad, 0); return null; } const x = (tierRk.list || []).find(y => y.n === n); return x ? TIERS.find(t => t.k === x.t) || null : null; };
-  const tT = n => { const t = tierOfN(n); return t ? '<span class="tnm" title="' + t.n + '">' + tierIc(t, 15) + '</span>' : ''; };
+  const tT = n => { const t = tierOfN(n); return t ? '<span class="tnm" title="' + t.n + '">' + tierIc(t, 15) + '<b style="color:' + t.c1 + '">' + t.n + '</b></span>' : ''; }; // 2026-12-01 사용자: 이름 앞에 '방패 + 티어 이름'
   // 다음 티어까지 얼마나 왔는지 (조건마다 0~1, 평균) — 스타벅스 등급 막대처럼
   function tierPct(T) {
     if (!T.next) return 1; const t = T.next, m = T.me, L = [];
@@ -798,7 +803,7 @@
       '<div class="pb"><b style="width:' + (bp && bp.total ? Math.round(bp.at / bp.total * 100) : bp && bp.done ? 100 : 0) + '%"></b></div>' +
       '<div class="mb"><div class="mbl"><span class="lg">HAERANG KYUNGHEE</span><div class="pins">' + [0, 1, 2].map(i => pins[i] ? '<button class="has" data-pin="' + i + '">' + bIc(pins[i]) + '</button>' : '<button data-pin="' + i + '">＋</button>').join('') + '</div></div>' +
       (window.qrSvg && D.qr ? '<button class="qrm" id="qrB" aria-label="포인트 QR 크게 보기">' + qrSvg(D.qr, 84) + '</button>' : '') + '</div></section>';
-    h += '<div class="tsrow">' + tierCard() + '<button class="spill" id="storeB"><i>🛍</i>스토어</button></div>'; // 🏅 랭킹 티어 + 🛍 스토어 바로가기 (2026-11-29, 스타벅스 'Gold · Coupon' 줄처럼)
+    h += '<div class="tsrow">' + tierCard() + '<button class="spill" id="storeB"><i>🛍</i>포인트 샵</button></div>'; // 🏅 랭킹 티어 + 🛍 스토어 바로가기 (2026-11-29, 스타벅스 'Gold · Coupon' 줄처럼)
     // 💰 나의 포인트
     // 2026-11-29 시험용(네이버 앱 배치): 옆으로 넘기는 작은 카드 줄
     const qSt = streakOf('a'), pr = D.prep, dd = pr && pr.date && !pr.closed ? Math.round((new Date(pr.date + 'T00:00:00Z') - new Date(today + 'T00:00:00Z')) / 864e5) : null;
@@ -1058,7 +1063,7 @@
     const B = D.best || [], me = D.name; if (!B.length) return '<section class="card"><h2>🏆 이달의 최우수 수련생</h2><div class="empty">곧 발표돼요! 누가 될까요? 👀</div></section>';
     if (bestI == null || bestI >= B.length) bestI = B.length - 1; const q = B[bestI], P = D.bestProf || {};
     const f1b = v => (Math.round(+v * 10) / 10).toString(), cards = BG5.filter(k => (q.g || {})[k]).flatMap(k => [].concat(q.g[k]).map(n => { const p = P[n] || {}, e = p.av || firstName(n).slice(0, 1), vv = (q.v || {})[k];
-      return '<div class="bst2' + (n === me ? ' me' : '') + '"><span class="crown">👑</span><span class="av" style="background:' + esc(p.bg || 'var(--brand)') + '">' + avHtml(e) + '</span><small>' + esc(k) + '</small><b>' + esc(n) + tT(n) + (n === me ? ' 🎉' : '') + '</b>' + (p.belt ? '<em>' + beltDot(p.belt) + esc(p.belt) + '</em>' : '') + (vv != null && q.ev ? '<span class="rv">' + esc(q.ev) + ' <b>' + f1b(vv) + '</b>' + esc(q.unit || '') + '</span>' : '') + '</div>'; })).join('');
+      return '<div class="bst2' + (n === me ? ' me' : '') + '"><span class="crown">👑</span><span class="av" style="background:' + esc(p.bg || 'var(--brand)') + '">' + avHtml(e) + '</span><small>' + esc(k) + '</small><b>' + tT(n) + esc(n) + (n === me ? ' 🎉' : '') + '</b>' + (p.belt ? '<em>' + beltDot(p.belt) + esc(p.belt) + '</em>' : '') + (vv != null && q.ev ? '<span class="rv">' + esc(q.ev) + ' <b>' + f1b(vv) + '</b>' + esc(q.unit || '') + '</span>' : '') + '</div>'; })).join('');
     return '<section class="card"><div class="bnav"><button data-bi="-1"' + (bestI <= 0 ? ' disabled' : '') + '>‹</button><div><small>🏆 최우수 수련생</small><b>' + bestLabel(q.q) + '</b>' + (q.ev ? '<small style="color:var(--muted);font-weight:600">기네스 ' + esc(q.ev) + ' 1등</small>' : '') + '</div><button data-bi="1"' + (bestI >= B.length - 1 ? ' disabled' : '') + '>›</button></div><div class="bgr2">' + cards + '</div>' +
       (B.length > 1 ? '<p class="sub" style="text-align:center;margin:10px 0 0">‹ › 로 지난달 최우수 수련생도 볼 수 있어요</p>' : '') + '</section>';
   }
@@ -1080,7 +1085,7 @@
     h += '<div id="bestC">' + bestCard() + '</div>';
     const C = [...(D.comps || [])].sort((a, b) => b.date.localeCompare(a.date)), mdl = { 금: '🥇', 은: '🥈', 동: '🥉', 참가: '🎽' };
     let cm = ''; h += '<section class="card"><h2>🥇 대회 기록</h2>' + (C.length ? C.map(c => { const m = c.date.slice(0, 7), head = m !== cm ? '<div class="mon">' + (+m.slice(5)) + '월</div>' : ''; cm = m;
-      return head + '<div class="comp"><b>' + esc(c.title) + '</b><small>' + md(c.date) + '</small><div class="medals">' + (c.rows || []).slice().sort((a, b) => '금은동참가'.indexOf(a.medal) - '금은동참가'.indexOf(b.medal)).map(r => '<span class="' + (r.name === me ? 'me' : '') + '">' + (mdl[r.medal] || '🎽') + ' ' + esc(r.name) + tT(r.name) + (r.ev ? ' · ' + esc(r.ev) : '') + '</span>').join('') + '</div></div>'; }).join('') : '<div class="empty">아직 올라온 대회 기록이 없어요</div>') + '</section>';
+      return head + '<div class="comp"><b>' + esc(c.title) + '</b><small>' + md(c.date) + '</small><div class="medals">' + (c.rows || []).slice().sort((a, b) => '금은동참가'.indexOf(a.medal) - '금은동참가'.indexOf(b.medal)).map(r => '<span class="' + (r.name === me ? 'me' : '') + '">' + (mdl[r.medal] || '🎽') + ' ' + tT(r.name) + esc(r.name) + (r.ev ? ' · ' + esc(r.ev) : '') + '</span>').join('') + '</div></div>'; }).join('') : '<div class="empty">아직 올라온 대회 기록이 없어요</div>') + '</section>';
     return h;
   }
   // ── 🎉 이벤트: 신청 받는 행사 · 다가오는 일정 · 쉬는 날 · 지난 행사 · 도장 소식 ──
@@ -1184,7 +1189,7 @@ const prevYm = () => { const d = new Date(Date.UTC(+D.today.slice(0, 4), +D.toda
   if (!gs.length) return '<div class="rke"><b>🥁</b>두구두구… ' + pm + '월 명예의 전당은 비어 있어요!<br><strong>' + cm + '월 첫 주인공은 과연 누구?!</strong><br><small>' + (cm % 12 + 1) + '월 1일에 공개돼요</small></div>';
     return gs.map(g => {
       const t = (recTop.top || {})[g] || { list: [] }, L = t.list || [], [ic, nm, f] = RG[g];
-      return '<div class="rkb"><b>' + ic + ' ' + nm + '</b>' + (L.length ? L.slice(0, 3).map((x, i) => '<div class="r' + (x.n === recTop.me ? ' me' : '') + '"><span>' + MEDAL[i] + recAv(x.n) + esc(x.n) + tT(x.n) + '</span><em>' + f(x.v) + '</em></div>').join('') : '') +
+      return '<div class="rkb"><b>' + ic + ' ' + nm + '</b>' + (L.length ? L.slice(0, 3).map((x, i) => '<div class="r' + (x.n === recTop.me ? ' me' : '') + '"><span>' + MEDAL[i] + recAv(x.n) + tT(x.n) + esc(x.n) + '</span><em>' + f(x.v) + '</em></div>').join('') : '') +
         (L.length > 3 || (t.me && t.me.rank > 3) ? '<button data-rkm="' + g + '">더보기' + (t.me && t.me.rank > 3 ? ' · 나 ' + t.me.rank + '위' : '') + ' ›</button>' : '') + '</div>';
     }).join('');
   }
@@ -1203,7 +1208,7 @@ const prevYm = () => { const d = new Date(Date.UTC(+D.today.slice(0, 4), +D.toda
   }
   function recMore(g) {
     const t = recTop && (recTop.top || {})[g]; if (!t) return; const [ic, nm, f] = RG[g];
-    sheet('<h3>' + ic + ' ' + nm + ' · ' + (+recTop.ym.slice(5)) + '월 명예의 전당</h3><div class="rkl" style="max-height:236px;overflow:auto">' + (t.list || []).map((x, i) => '<div class="r' + (x.n === recTop.me ? ' me' : '') + '"><i>' + (MEDAL[i] || (i + 1) + '위') + '</i><span>' + recAv(x.n) + esc(x.n) + tT(x.n) + (x.n === recTop.me ? ' (나)' : '') + '</span><b>' + f(x.v) + '</b></div>').join('') + '</div>' +
+    sheet('<h3>' + ic + ' ' + nm + ' · ' + (+recTop.ym.slice(5)) + '월 명예의 전당</h3><div class="rkl" style="max-height:236px;overflow:auto">' + (t.list || []).map((x, i) => '<div class="r' + (x.n === recTop.me ? ' me' : '') + '"><i>' + (MEDAL[i] || (i + 1) + '위') + '</i><span>' + recAv(x.n) + tT(x.n) + esc(x.n) + (x.n === recTop.me ? ' (나)' : '') + '</span><b>' + f(x.v) + '</b></div>').join('') + '</div>' +
       '<p class="sub" style="margin-top:12px">' + (t.me ? '내 순위: ' + t.cnt + '명 중 ' + t.me.rank + '위 (' + f(t.me.v) + ')' : '이 달에는 내 기록이 없어요. 이번 달 순위는 레크리에이션 안 명예의 전당에서 볼 수 있어요.') + '</p><button class="big" data-x style="max-width:none">닫기</button>');
   }
   // ── 📅 수련 계획: 오늘의 운동 · 이 달 수련 주제 · 요일별 운동 · 이 달 공지 · 내 띠 품새 · 띠 제도 ──
@@ -1271,10 +1276,10 @@ const prevYm = () => { const d = new Date(Date.UTC(+D.today.slice(0, 4), +D.toda
     sun.forEach(x => { (by[x.name] = by[x.name] || []).push(x); });
     const stamps = L => { let o = ''; for (let i = 0; i < Math.max(need, L.length); i++) { const x = L[i], cc = x && SC[x.cat]; o += '<span class="st' + (x ? ' on' : '') + '" title="' + (cc ? cc[1] : '') + '">' + (x ? (cc ? cc[0] : '⭐') : '') + '</span>'; } return o; };
     if (D.sb && sm) { const k = (by[me] || []).length; h += '<section class="card"><h2>🔴 내 도장<small>' + k + ' / ' + need + '</small></h2><div class="stp">' + stamps(by[me] || []) + '</div><p class="sub">' + (k >= need ? '이번 달 도장을 다 모았어요! 🎉' : '이번 달 ' + (need - k) + '개 더 모으면 돼요. 친구를 가르쳐 주고, 모범을 보이고, 실력을 보여 줘요') + (sm.out ? '<br><b style="color:#C0392B">두 달 연속 못 채웠어요. 사범님과 이야기해요</b>' : sm.warn ? '<br><b style="color:#B07800">⚠ 경고 ' + sm.warn + ' · 이번 달 ' + need + '개를 채우면 없어져요</b>' : '') + '</p></section>'; }
-    const sq = '<section class="card"><h2>⭐ 선범단 단원<small>' + (D.sbList || []).length + '명</small></h2>' + ((D.sbList || []).length ? '<div class="sbq">' + D.sbList.map(x => { const p = (D.bestProf || {})[x.name] || {}; return '<div class="' + (x.name === me ? 'me' : '') + '"><span class="av" style="background:' + esc(p.bg || '#C9A227') + '">' + avHtml(p.av || firstName(x.name).slice(0, 1)) + '</span><b>' + esc(x.name) + tT(x.name) + '</b><small>' + beltDot(x.belt) + esc(x.belt || '') + '</small></div>'; }).join('') + '</div>' : '<div class="empty">곧 발표돼요</div>') + '</section>';
+    const sq = '<section class="card"><h2>⭐ 선범단 단원<small>' + (D.sbList || []).length + '명</small></h2>' + ((D.sbList || []).length ? '<div class="sbq">' + D.sbList.map(x => { const p = (D.bestProf || {})[x.name] || {}; return '<div class="' + (x.name === me ? 'me' : '') + '"><span class="av" style="background:' + esc(p.bg || '#C9A227') + '">' + avHtml(p.av || firstName(x.name).slice(0, 1)) + '</span><b>' + tT(x.name) + esc(x.name) + '</b><small>' + beltDot(x.belt) + esc(x.belt || '') + '</small></div>'; }).join('') + '</div>' : '<div class="empty">곧 발표돼요</div>') + '</section>';
     if (!D.sb) return h + sq; // 2026-11-16 사용자: 선범단이 아니면 단원들만 네모칸으로, 선범단이면 선범단끼리 (도장 모으기 등)
     const names = (D.sbList || []).map(x => x.name); Object.keys(by).forEach(n => { if (!names.includes(n)) names.push(n); });
-    h += '<section class="card"><h2>🔴 ' + mon + '월 도장 모으기<small>' + sun.length + '개</small></h2>' + (names.length ? names.map(n => '<div class="stl' + (n === me ? ' me' : '') + '"><b>' + esc(n) + tT(n) + '</b><div class="stp">' + stamps(by[n] || []) + '</div></div>').join('') + '<p class="sub">🧑‍🏫 가르침 · 🌟 모범 · 🥋 실력 — 사범님이 도장을 찍어 줘요</p>' : '<div class="empty">이번 달 첫 도장을 기다려요! 친구를 도와주면 사범님이 찍어 줘요</div>') + '</section>';
+    h += '<section class="card"><h2>🔴 ' + mon + '월 도장 모으기<small>' + sun.length + '개</small></h2>' + (names.length ? names.map(n => '<div class="stl' + (n === me ? ' me' : '') + '"><b>' + tT(n) + esc(n) + '</b><div class="stp">' + stamps(by[n] || []) + '</div></div>').join('') + '<p class="sub">🧑‍🏫 가르침 · 🌟 모범 · 🥋 실력 — 사범님이 도장을 찍어 줘요</p>' : '<div class="empty">이번 달 첫 도장을 기다려요! 친구를 도와주면 사범님이 찍어 줘요</div>') + '</section>';
     return h + sq;
   }
   // ── 아래에서 올라오는 창 ──
@@ -1296,7 +1301,7 @@ const prevYm = () => { const d = new Date(Date.UTC(+D.today.slice(0, 4), +D.toda
   async function shopPage(after) {
     let S = null, tab = 'home', cat = '', price = 0, q = '', cur = null, busy = false;
     const won = n => (+n).toLocaleString() + '원';
-    const PR = [['전체', 0, 1e9], ['1천원 이하', 0, 1000], ['1천~5천원', 1001, 5000], ['5천~1만원', 5001, 10000], ['1만원 넘게', 10001, 1e9]];
+    const PR = [['전체', 0, 1e9], ['5천원 이하', 0, 5000], ['5천~1만원', 5001, 10000], ['1만~3만원', 10001, 30000], ['3만원 넘게', 30001, 1e9]]; // 2026-12-01 사용자: 물건이 다 5천원 이상이라 가격대를 올림
     const ST = { wait: ['금요일에 받아요', 'w'], done: ['받았어요', 'd'], cancel: ['취소됐어요', 'c'] };
     const pic = x => x.img ? '<img src="' + esc(x.img) + '" alt="">' : '<span class="ke">' + esc(x.emoji || '🎁') + '</span>';
     const card = x => '<button class="kc' + (x.left > 0 ? '' : ' so') + '" data-it="' + x.id + '"><div class="kp">' + pic(x) + (x.left > 0 ? (x.left <= 3 ? '<span class="kl">' + x.left + '개 남음</span>' : '') : '<span class="kx">이번 달 품절</span>') + '</div>' +
@@ -1322,7 +1327,9 @@ const prevYm = () => { const d = new Date(Date.UTC(+D.today.slice(0, 4), +D.toda
       }
       if (tab === 'home') {
         const rec = items.filter(x => x.left > 0).slice().sort((a, b) => b.id - a.id).slice(0, 8), pr = PR[price];
+        const TT = (() => { try { return tierMe().t; } catch (_) { return null; } })(); // 2026-12-01 사용자: 내 포인트 밑에 티어 안내
         body = '<div class="kpt"><span class="kpi">P</span><div><small>내 포인트</small><b>' + won(S.bal) + '</b></div>' + (wait ? '<button data-tab="my">받을 물건 ' + wait + '개 ›</button>' : '') + '</div>' +
+          (TT ? '<div class="ktw"><b>포인트 샵을 사용하면 티어가 내려갈 수 있어요!</b><span>' + tierIc(TT, 16) + '<em style="color:' + TT.c2 + '">' + TT.n + '</em> | ' + (TT.pt ? TT.pt.toLocaleString() + '점 이상 되어야 해요' : '포인트 조건은 없어요') + '</span></div>' : '') +
           (cats.length ? '<div class="kci">' + cats.map(c => { const f = items.find(x => x.cat === c); return '<button data-cat="' + esc(c) + '"><span>' + (f && f.img ? '<img src="' + esc(f.img) + '" alt="">' : esc((f && f.emoji) || '🎁')) + '</span>' + esc(c) + '</button>'; }).join('') + '</div>' : '') +
           (rec.length ? '<h2 class="kt">이번 달 새로 들어온 물건</h2><div class="kr">' + rec.map(card).join('') + '</div>' : '') +
           '<h2 class="kt">가격대별로 보기</h2><div class="kch">' + PR.map((p, i) => '<button data-pr="' + i + '" class="' + (i === price ? 'on' : '') + '">' + p[0] + '</button>').join('') + '</div>' +
@@ -1357,12 +1364,14 @@ const prevYm = () => { const d = new Date(Date.UTC(+D.today.slice(0, 4), +D.toda
       const tb = t.closest('[data-tab]'); if (tb) { tab = tb.dataset.tab; return draw(); }
       const c1 = t.closest('[data-cat]'); if (c1) { tab = 'cat'; cat = c1.dataset.cat; cur = null; return draw(); } // 분류 동그라미·상세의 브랜드 줄 → 그 분류 모아 보기
       const c2 = t.closest('[data-cat2]'); if (c2) { cat = c2.dataset.cat2; return draw(); }
-      const pr = t.closest('[data-pr]'); if (pr) { price = +pr.dataset.pr; return draw(); }
+      const pr = t.closest('[data-pr]'); if (pr) { // 2026-12-01 사용자: 가격대를 누르면 화면이 위로 올라가던 것 → 보던 자리 그대로
+        const bd = root.querySelector('.kbd'), ch = root.querySelector('.kbd .kch'), y = bd ? bd.scrollTop : 0, x = ch ? ch.scrollLeft : 0, wy = scrollY;
+        price = +pr.dataset.pr; draw(); const b2 = root.querySelector('.kbd'), c2 = root.querySelector('.kbd .kch'); if (b2) b2.scrollTop = y; if (c2) c2.scrollLeft = x; scrollTo(0, wy); return; }
       const it = t.closest('[data-it]'); if (it) { cur = +it.dataset.it; return draw(); }
       const b = t.closest('[data-buy]'); if (b) { const x = S.items.find(i => i.id === +b.dataset.buy); if (!x) return;
         if (x.left <= 0) return say('이번 달 물건이 다 나갔어요.<br>1일에 다시 채워져요');
         if (S.bal < x.price) return say('포인트가 ' + won(x.price - S.bal) + ' 모자라요.<br>상점을 더 모아 봐요!');
-        return modal('<div class="kmi"><div class="kp sm">' + pic(x) + '</div><div><b>' + esc(x.name) + '</b><small>' + won(x.price) + '</small></div></div><p class="kmt">이 물건을 주문할까요?</p><p class="kms">남는 포인트 ' + won(S.bal - x.price) + ' · 금요일에 받아요</p><div class="kmr"><button class="kbt g" data-mx>그만두기</button><button class="kbt" data-mok>주문하기</button></div>',
+        return modal('<div class="kmi"><div class="kp sm">' + pic(x) + '</div><div><b>' + esc(x.name) + '</b><small>' + won(x.price) + '</small></div></div><p class="kmt">이 물건을 주문할까요?</p><p class="kms">남는 포인트 ' + won(S.bal - x.price) + ' · 금요일에 받아요</p>' + (() => { try { const t = tierMe().t; return t.pt && S.bal - x.price < t.pt ? '<p class="kms" style="color:#C8102E;font-weight:800">주문하면 ' + t.n + ' 티어 조건(' + t.pt.toLocaleString() + '점)보다 적어져요</p>' : ''; } catch (_) { return ''; } })() + '<div class="kmr"><button class="kbt g" data-mx>그만두기</button><button class="kbt" data-mok>주문하기</button></div>',
           async () => { if (await go('/k/shop-order', { item: x.id })) { cur = null; tab = 'my'; draw(); say('주문했어요! 🎁<br>금요일에 도장에서 받아요'); } }); }
       const oc = t.closest('[data-oc]'); if (oc) return modal('<p class="kmt">주문을 취소할까요?</p><p class="kms">쓴 포인트는 바로 돌려받아요</p><div class="kmr"><button class="kbt g" data-mx>그대로 두기</button><button class="kbt" data-mok>취소하기</button></div>',
         async () => { if (await go('/k/shop-cancel', { id: +oc.dataset.oc })) say('취소했어요.<br>포인트를 돌려받았어요'); });

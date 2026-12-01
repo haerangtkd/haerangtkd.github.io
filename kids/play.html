@@ -289,6 +289,7 @@
 .nbump{animation:nbump .14s}@keyframes nbump{0%{transform:scale(1)}40%{transform:scale(1.25)}100%{transform:scale(1)}}
 .hole.hit{animation:hpop .18s}@keyframes hpop{0%{transform:scale(1)}40%{transform:scale(.86)}100%{transform:scale(1)}}
 .jspark{position:fixed;pointer-events:none;z-index:99;font-size:18px;transform:translate(-50%,-50%);animation:jsp .5s ease-out forwards}@keyframes jsp{to{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(.3);opacity:0}}
+.tpre{display:inline-flex;align-items:center;gap:2px;flex:none;margin-right:5px;font-size:.78em;white-space:nowrap}.tpre b{font-weight:900}
 </style>
 </head>
 <body>
@@ -500,7 +501,7 @@ const SHOP = [
   {cat:'face', id:'fWow', n:'깜짝', p:20, ic:'😮'},
   {cat:'face', id:'fStar', n:'반짝 눈', p:30, ic:'🤩'},
   {cat:'face', id:'fHeart', n:'하트 눈', p:40, ic:'😍'},
-  {cat:'hstyle', id:'', n:'동글 머리', p:0, ic:'🙂', fn:'단발 머리', fic:'👧'},
+  {cat:'hstyle', id:'', n:'동글 머리', p:0, ic:'🙂'},
   {cat:'hstyle', id:'sBuzz', n:'짧은 머리', p:0, ic:'👦', g:'m'},
   {cat:'hstyle', id:'sBangs', n:'앞머리', p:15, ic:'💇'},
   {cat:'hstyle', id:'sPin', n:'삔 꽂은 머리', p:15, ic:'📌', g:'f'}, /* 2026-11-30 사용자: 삔도 머리 모양으로 (전엔 여자 머리에 늘 달려 있었음) */
@@ -716,10 +717,12 @@ function tagCss(id){
 // 🏅 이름 옆 티어 (2026-11-30 사용자: 이름이 나오는 곳 모두) — 티어 순위에 올라간 값
 const TIERC = { imm: ['불멸', '#FFD36B', '#A40F16'], tra: ['초월자', '#E7B8FF', '#6B2FB8'], dia: ['다이아몬드', '#B9F3FF', '#1E7FD6'], pla: ['플래티넘', '#D8FFF4', '#2A9D8F'], gol: ['골드', '#FFF1A8', '#C9962B'], sil: ['실버', '#F4F4F6', '#8E939C'], bro: ['브론즈', '#F3C9A2', '#9A5B2E'], beg: ['초급', '#CFCFD4', '#55555A'] };
 let TIERMAP = {};
-function tierIcon(n){ const k = TIERMAP[n], c = TIERC[k]; if(!c) return ''; return '<svg viewBox="0 0 40 44" width="14" height="15" style="flex:none;vertical-align:-2px;margin-left:3px" aria-label="' + c[0] + '"><defs><linearGradient id="tp' + k + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + c[1] + '"/><stop offset="1" stop-color="' + c[2] + '"/></linearGradient></defs><path d="M20 2 37 9v13c0 10-7.5 17-17 20C10.5 39 3 32 3 22V9z" fill="url(#tp' + k + ')" stroke="rgba(255,255,255,.55)" stroke-width="1.5"/><path d="M20 11l2.6 5.6 6 .7-4.5 4.1 1.2 6L20 24.4l-5.3 3 1.2-6-4.5-4.1 6-.7z" fill="rgba(255,255,255,.85)"/></svg>'; }
+function tierIcon(n){ const k = TIERMAP[n], c = TIERC[k]; if(!c) return ''; return '<svg viewBox="0 0 40 44" width="14" height="15" style="flex:none;vertical-align:-2px" aria-label="' + c[0] + '"><defs><linearGradient id="tp' + k + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + c[1] + '"/><stop offset="1" stop-color="' + c[2] + '"/></linearGradient></defs><path d="M20 2 37 9v13c0 10-7.5 17-17 20C10.5 39 3 32 3 22V9z" fill="url(#tp' + k + ')" stroke="rgba(255,255,255,.55)" stroke-width="1.5"/><path d="M20 11l2.6 5.6 6 .7-4.5 4.1 1.2 6L20 24.4l-5.3 3 1.2-6-4.5-4.1 6-.7z" fill="rgba(255,255,255,.85)"/></svg>'; }
+/* 2026-12-01 사용자: 티어는 이름 앞에 '방패 + 티어 이름'으로, 꾸민 테두리 안에 */
+function tierPre(n){ const k = TIERMAP[n], c = TIERC[k]; if(!c) return ''; return '<span class="tpre" style="color:' + c[2] + '">' + tierIcon(n) + '<b>' + c[0] + '</b></span>'; }
 function tagName(n, pr){
   const p = (pr || {})[n] || {}, css = tagCss(p.tg);
-  return (css ? '<span class="tgw" style="' + css + '">' + avSpan(n, pr) + '<span style="overflow:hidden;text-overflow:ellipsis">' + escH(n) + '</span></span>' : avSpan(n, pr) + escH(n)) + tierIcon(n);
+  return css ? '<span class="tgw" style="' + css + '">' + avSpan(n, pr) + tierPre(n) + '<span style="overflow:hidden;text-overflow:ellipsis">' + escH(n) + '</span></span>' : avSpan(n, pr) + tierPre(n) + escH(n);
 }
 function avSpan(n, pr){
   const p = (pr || {})[n] || {}, e = p.av || String(n || '').slice(1, 2) || '?';
@@ -764,7 +767,7 @@ function drawRanks(){
     if(!TOP || !TOP.top || !TOP.top[g]){ box.innerHTML = ''; return; }
     const t = TOP.top[g], L = t.list || [];
     if(!L.length){ box.innerHTML = '<div class="r"><span>이번 달 1등이 되어 보세요!</span></div>'; return; }
-    box.innerHTML = L.slice(0,3).map((x,i) => '<div class="r' + (x.n === TOP.me ? ' me' : '') + '"><span>' + medal(i) + ' ' + escH(x.n) + tierIcon(x.n) + '</span><span>' + GAMES[g].f(x.v) + '</span></div>').join('') +
+    box.innerHTML = L.slice(0,3).map((x,i) => '<div class="r' + (x.n === TOP.me ? ' me' : '') + '"><span>' + medal(i) + ' ' + tierPre(x.n) + escH(x.n) + '</span><span>' + GAMES[g].f(x.v) + '</span></div>').join('') +
       (L.length > 3 || (t.me && t.me.rank > 3) ? '<button class="more" data-rank="' + g + '">더보기' + (t.me && t.me.rank > 3 ? ' · 나 ' + t.me.rank + '위' : '') + '</button>' : '');
   });
   document.querySelectorAll('[data-rank]').forEach(b => b.onclick = e => { e.stopPropagation(); showRank(b.dataset.rank); });
@@ -1065,7 +1068,7 @@ function hsBall(r, x, y, z, sx, sy, sz){ return hs(new THREE.SphereGeometry(r,16
 function hsCone(dir, r, h, out){ const d = dir.clone().normalize(); const p = HC.clone().add(d.clone().multiplyScalar(out || .44)); const m = hs(new THREE.ConeGeometry(r, h, 8), p.x, p.y, p.z); m.quaternion.setFromUnitVectors(UPV, d); m.position.add(d.clone().multiplyScalar(h/2 - .05)); return m; }
 function femTouch(id){ /* 여자 머리 표시 (2026-11-29 사용자: 남녀 머리 구분) — 얼굴 옆 잔머리 + 빨간 머리핀 */
   if(!isFem() || ['sBuzz','sMohawk','sSpike','sAfro'].includes(id)) return;
-  if(id !== 'sLong' && id !== 'sPin' && id) [-1,1].forEach(s => hsBall(.1, s*.43,-.18,.07, .6,1.9,.7));
+  /* 2026-12-01 사용자: 얼굴 옆 잔머리(이상한 옆머리)는 뺌 */
   if(id !== 'sPin') return; /* 삔은 '삔 꽂은 머리'를 골랐을 때만 */
   const pin = new THREE.Mesh(new THREE.BoxGeometry(.16,.05,.05), M('#e5484d')); pin.position.set(.3,.3,.3); pin.rotation.set(0,.55,.5); styleG.add(pin);
   const dot = new THREE.Mesh(new THREE.SphereGeometry(.045,10,8), M('#ffd84d')); dot.position.set(.25,.27,.35); styleG.add(dot);
@@ -1085,7 +1088,7 @@ function setStyle(id){
   else if(id === 'sMohawk'){ hairM.scale.set(.97,.86,.97); hairM.position.set(0,.12,-.1); [.55,.2,-.15,-.5,-.85].forEach((a, i) => hsCone(V(0, Math.cos(a), -Math.sin(a)), .1, i === 1 || i === 2 ? .42 : .32, .4)); }
   else if(id === 'sCurly'){ for(let a = 0; a < 12; a++) for(let b = 0; b < 4; b++){ const ph = .25 + b*.42, th = a/12*Math.PI*2, d = V(Math.sin(ph)*Math.cos(th), Math.cos(ph), Math.sin(ph)*Math.sin(th)); if(d.z > .3 && d.y < .55) continue; const p = HC.clone().add(d.multiplyScalar(.46)); hsBall(.1, p.x, p.y, p.z); } }
   else if(id === 'sAfro'){ hairM.scale.set(1.36,1.3,1.36); hairM.position.set(0,.22,-.22); }
-  else if(isFem()){ hsBall(.44, 0,-.2,-.15, 1.12,1.28,.9); [-1,1].forEach(s => hsBall(.17, s*.41,-.27,.03, .62,1.85,.78)); hsBall(.3, 0,.3,.2, 1.3,.38,.6); } /* 여자 기본 = 턱 아래까지 오는 단발 (옆머리 + 앞머리) */
+  else if(isFem()){ } /* 2026-12-01 사용자: 여자 기본(별로 사지 않는 머리)은 원래 동글 머리로 — 옆머리 없앰 */
   else { hairM.scale.set(.99,.88,.99); hairM.position.set(0,.11,-.09); } /* 남자 기본 = 귀가 보이게 짧은 동글 머리 */
   femTouch(id);
 }
