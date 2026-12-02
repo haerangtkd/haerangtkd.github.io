@@ -675,7 +675,10 @@ $('soundBtn').addEventListener('click', () => { S.sound = !S.sound; save(); setS
 /* ---------- 알림 글자 ---------- */
 let toastT;
 function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('on'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('on'),1600); }
-function updateStars(){ $('stars').textContent = '⭐ ' + S.stars; }
+function updateStars(){ $('stars').textContent = '⭐ ' + S.stars; clearTimeout(stT); stT = setTimeout(starSync, 3000); }
+// ⭐ 별이 바뀌면 티어 순위에 바로 (2026-12-02 사용자) — 3초 모아서 한 번, 나갈 때도
+let stT = 0, stSent = -1;
+function starSync(keep){ if(!API || !TOK || S.stars === stSent) return; const v = S.stars; try { fetch(API + '/k/tier-st', {method:'POST', keepalive: !!keep, headers:{'Content-Type':'text/plain'}, body: JSON.stringify({tok: TOK, st: v})}).then(r => r.json()).then(j => { if(j && j.ok) stSent = v; }).catch(() => {}); } catch(e){} }
 updateStars();
 
 /* ---------- 🏆 이번 달 순위 (2026-11-17) ----------
@@ -756,8 +759,8 @@ function flushExit(){
   const sig = JSON.stringify(q); if(sig === exitSig) return; exitSig = sig;
   try { fetch(API + '/k/game', {method:'POST', keepalive:true, headers:{'Content-Type':'text/plain'}, body: JSON.stringify({tok: TOK, recs: q})}); } catch(e){}
 }
-addEventListener('pagehide', flushExit);
-document.addEventListener('visibilitychange', () => { if(document.hidden) flushExit(); });
+addEventListener('pagehide', () => { flushExit(); starSync(true); });
+document.addEventListener('visibilitychange', () => { if(document.hidden){ flushExit(); starSync(true); } });
 if(pendQ()) setTimeout(() => gameSync(false), 2500);
 const medal = i => ['🥇','🥈','🥉'][i] || (i+1) + '위';
 const escH = t => String(t).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
