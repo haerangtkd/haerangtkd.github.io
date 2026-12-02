@@ -1168,8 +1168,8 @@ const prevYm = () => { const d = new Date(Date.UTC(+D.today.slice(0, 4), +D.toda
   function tierRkHtml() {
     if (!tierRk) return '<div class="sub">불러오는 중…</div>';
     const ti = k => { const i = TIERS.findIndex(t => t.k === k); return i < 0 ? 99 : i; };
-    // 2026-12-02 사용자: 순위는 상점 누적 개수 → 뱃지 → 별 순서 (티어는 이름 앞 표시만). 나는 지금 숫자로
-    const L = tierRk.list.map(x => { if (x.n !== D.name) return x; try { const T = tierMe(); return Object.assign({}, x, { sn: T.me.stk | 0, bd: T.me.bd | 0, st: T.me.st | 0 }); } catch (_) { return x; } }).sort((a, b) => (b.sn | 0) - (a.sn | 0) || b.bd - a.bd || b.st - a.st || a.n.localeCompare(b.n, 'ko')), mi = L.findIndex(x => x.n === D.name);
+    // 2026-12-02 사용자: 티어 먼저, 같은 티어 안에서는 상점 누적 개수 → 뱃지 → 별 순서. 나는 지금 숫자로
+    const L = tierRk.list.map(x => { if (x.n !== D.name) return x; try { const T = tierMe(); return Object.assign({}, x, { sn: T.me.stk | 0, bd: T.me.bd | 0, st: T.me.st | 0 }); } catch (_) { return x; } }).sort((a, b) => ti(a.t) - ti(b.t) || (b.sn | 0) - (a.sn | 0) || b.bd - a.bd || b.st - a.st || a.n.localeCompare(b.n, 'ko')), mi = L.findIndex(x => x.n === D.name);
     if (!L.length) return '<div class="sub">아직 순위가 없어요. 제자 앱을 연 친구부터 올라와요!</div>';
     const row = (x, i) => { let t = TIERS[ti(x.t)] || TIERS[TIERS.length - 1]; const me = x.n === D.name;
       // 2026-12-01 사용자: 친구마다 왜 그 티어인지 지금 상황 보이게 (나는 지금 숫자로)
@@ -1178,7 +1178,7 @@ const prevYm = () => { const d = new Date(Date.UTC(+D.today.slice(0, 4), +D.toda
       return '<div class="trk' + (me ? ' me' : '') + '"' + (me ? ' data-tro="' + esc(x.n) + '"' : '') + '><i>' + (i < 3 ? MEDAL[i] : i + 1) + '</i><span class="rav" style="background:' + esc(x.bg || 'var(--brand)') + '">' + avHtml(x.av || firstName(x.n).slice(0, 1)) + '</span><b>' + esc(x.n) + '<small class="tnow">' + (w ? esc(w.now) : '앱을 다시 열면 자세히 보여요') + '</small></b>' + tierIc(t, 22) + '<em style="color:' + t.c1 + '">' + t.n + '</em></div>' +
         (open && me && w ? '<div class="trw">' + (w.next ? '<p><b style="color:' + w.next.c1 + '">' + iGa(w.next.n) + '</b> 되려면</p>' + (w.miss.length ? w.miss.map(m => '<p>✕ ' + esc(m[0]) + ' <small>' + esc(m[1]) + '</small></p>').join('') : '<p>조건을 다 채웠어요! 앱을 다시 열면 올라가요</p>') : '<p>해랑경희 최고 티어예요 👑</p>') + '</div>' : ''); };
     // 2026-12-01 사용자: 안내 글씨는 맨 위로 (낱말 중간에서 줄이 안 끊기게)
-    return '<p class="sub trsum"><span>' + L.length + '명 중 ' + (mi >= 0 ? '<b>' + (mi + 1) + '위</b>' : '아직 순위 없음') + '</span> · <span>상점 누적 → 뱃지 → 별이 많은 순서예요</span></p>' + L.slice(0, 30).map(row).join('') + (mi >= 30 ? '<div class="trk gap">⋯</div>' + row(L[mi], mi) : '');
+    return '<p class="sub trsum"><span>' + L.length + '명 중 ' + (mi >= 0 ? '<b>' + (mi + 1) + '위</b>' : '아직 순위 없음') + '</span> · <span>티어가 같으면 상점 누적 → 뱃지 → 별이 많은 순서예요</span></p>' + L.slice(0, 30).map(row).join('') + (mi >= 30 ? '<div class="trk gap">⋯</div>' + row(L[mi], mi) : '');
   }
   function tierRank() {
     if (!tierRk || Date.now() - tierRkAt > 60000) setTimeout(tierRkLoad, 0);
