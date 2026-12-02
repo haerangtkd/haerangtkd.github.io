@@ -74,7 +74,6 @@ async function setup(env) {
   try { await env.DB.prepare('ALTER TABLE posts ADD COLUMN img TEXT').run(); } catch (_) {}                 // 일정 사진 (홈페이지에서 옮겨 온 photos/… 경로)                  // 일정 ↔ 업무 앱 행사 신청표 id (2026-11-13)
   try { await env.DB.prepare('ALTER TABLE posts ADD COLUMN pubat INTEGER').run(); } catch (_) {}            // ⏰ 일정 예약 발행 시각 (이 때까지 학부모·홈페이지·제자 앱에 안 보임, 2026-11-24)
   try { await env.DB.prepare('ALTER TABLE posts ADD COLUMN pnotify INTEGER DEFAULT 0').run(); } catch (_) {}
-  try { await env.DB.prepare('ALTER TABLE kphotos ADD COLUMN hid INTEGER DEFAULT 0').run(); } catch (_) {} // 📸 사진관 사진은 지우지 않고 숨기기만 (2026-12-02 사용자)
   try { await env.DB.prepare('ALTER TABLE parents ADD COLUMN staff INTEGER DEFAULT 0').run(); } catch (_) {} // 👩‍🏫 지도진 휴대폰 (학부모 앱으로 알림 확인용, 2026-12-01)
   try { await env.DB.prepare('ALTER TABLE posts ADD COLUMN tm TEXT').run(); } catch (_) {} // 🕐 일정 시간 (예: '18:40, 20:00' · '10:00~12:00' · '10:00 유아부, 13:00 초등부', 2026-12-01) // ⏰ 예약 발행될 때 학부모 알림 보내기
   try { await env.DB.prepare('ALTER TABLE parents ADD COLUMN inv TEXT').run(); } catch (_) {}               // 가입할 때 쓴 초대번호
@@ -215,10 +214,10 @@ async function route(path, req, env) {
         const day = await one(env, 'SELECT COUNT(*) AS n FROM kphotos WHERE name = ? AND at > ?', me, Date.now() - 864e5);
         if (day && day.n >= 20) return json({ ok: false, error: '오늘은 사진을 많이 찍었어요. 내일 또 찍어요' });
         await run(env, 'INSERT INTO kphotos (id, name, img, at) VALUES (?, ?, ?, ?)', rid(12), me, img, Date.now());
-        // 2026-12-02 사용자: 레크리에이션 사진은 지워지면 안 됨 → 예전 사진도 남겨 둠 (걸리는 건 그대로 가장 새 사진 한 장)
+        await run(env, 'DELETE FROM kphotos WHERE name = ? AND id NOT IN (SELECT id FROM kphotos WHERE name = ? ORDER BY at DESC LIMIT 1)', me, me); // 2026-11-20 사용자: 사진은 한 장만 (새로 올리면 바뀜)
       }
-      if (path === '/k/photo-del') await run(env, 'UPDATE kphotos SET hid = 1 WHERE id = ? AND name = ?', String(b.id || ''), me); // 지우기 = 사진관에서 내리기만 (사진은 남김, 2026-12-02)
-      const list = await all(env, 'SELECT id, name, img, at FROM kphotos k WHERE COALESCE(hid, 0) = 0 AND at = (SELECT MAX(at) FROM kphotos WHERE name = k.name) ORDER BY at DESC LIMIT 30'); // 제자마다 가장 새 사진 한 장
+      if (path === '/k/photo-del') await run(env, 'DELETE FROM kphotos WHERE id = ? AND name = ?', String(b.id || ''), me);
+      const list = await all(env, 'SELECT id, name, img, at FROM kphotos k WHERE at = (SELECT MAX(at) FROM kphotos WHERE name = k.name) ORDER BY at DESC LIMIT 30'); // 제자마다 가장 새 사진 한 장
       const nm = [...new Set(list.map(x => x.name))];
       const pr = nm.length ? await all(env, 'SELECT k, v FROM kv WHERE k IN (' + nm.flatMap(() => ['?', '?']).join(',') + ')', ...nm.flatMap(n => ['kprof:' + n, 'ktag:' + n])) : [], prof = {};
       for (const r of pr) { if (r.k.startsWith('kprof:')) { const p = J(r.v, {}) || {}; const n = r.k.slice(6); prof[n] = Object.assign(prof[n] || {}, { av: p.av || '', bg: p.bg || '' }); } else { const n = r.k.slice(5); if (r.v) (prof[n] = prof[n] || {}).tg = String(r.v); } }
