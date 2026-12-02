@@ -626,7 +626,13 @@ async function route(path, req, env) {
     const name = cleanNames([b.name])[0];
     if (!name) return json({ ok: false, error: '이름' });
     const r = await send(env, { kind: '출결', title: b.title, body: b.body, children: [name], view: b.view === 'home' ? '' : b.view === 'plan' ? 'plan' : b.view === 'contact' ? 'contact' : 'attendance', att: !b.view || b.view === 'attendance' }); // 'contact' = 사범님께 연락 창 (2026-11-19) // view 'home' = 학부모 연락 확인 알림, 'plan' = 행사 신청 취소 알림
-    if (r.ok && !r.total) return json({ ok: false, error: (await all(env, 'SELECT kids FROM parents WHERE ok = 1')).some(p => J(p.kids, []).includes(name)) ? name + ' 학생은 출결 알림 받을 분이 정해지지 않았어요 (업무 앱 원생 정보에서 골라 주세요)' : name + ' 학생은 알림 앱에 가입한 보호자가 없습니다' });
+    if (r.ok && !r.total) { // 받을 분 0명 — 원인을 나눠서 알려 줌 (2026-12-02: 행사 알림인데 '출결 알림 받을 분' 문구가 나와서)
+      const ps = (await all(env, 'SELECT id, kids, ep FROM parents WHERE ok = 1')).filter(p => J(p.kids, []).includes(name)), att = !b.view || b.view === 'attendance';
+      if (!ps.length) return json({ ok: false, error: name + ' 학생은 학부모 앱에 가입한 보호자가 없어요' });
+      if (!ps.some(p => p.ep)) return json({ ok: false, error: name + ' 보호자님이 학부모 앱 알림을 켜지 않으셨어요 (보호자님께 알림 허용을 부탁해 주세요)' });
+      if (att) { const pk = (await attPicks(env, [name]))[name]; return json({ ok: false, error: pk ? name + ' 학생 출결 알림 받는 보호자님이 알림을 켜지 않으셨어요' : name + ' 학생은 출결 알림 받을 분이 정해지지 않았어요 (업무 앱 원생 정보에서 골라 주세요)' }); }
+      return json({ ok: false, error: name + ' 보호자님께 알림을 보내지 못했어요' });
+    }
     return json({ ...r, ok: !!r.ok && r.sent > 0, error: r.ok && !r.sent ? '보호자 휴대폰에 보내지 못했습니다 (알림이 꺼져 있을 수 있음)' : r.error });
   }
 
