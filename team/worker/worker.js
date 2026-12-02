@@ -315,6 +315,11 @@ async function route(path, req, env, ctx) {
         await shopCancel(env, o, '제자 앱'); await addLog(env, '', 'mile', '🛍 ' + name + ' 주문 취소: ' + o.iname, ''); ctx.waitUntil(pushAll(env, '', '🛍 포인트 샵 주문 취소', name + ' · ' + o.iname, 'home').catch(() => {})); }
       return json({ ok: true, bal: await mileBal(env, name), items: await shopItems(env), orders: await all(env, 'SELECT id, item, iname, emoji, price, status, at, done_at FROM shop_ord WHERE name = ? ORDER BY id DESC LIMIT 20', name) });
     }
+    if (path === '/sync/tier-src') { // 🏅 티어 순위를 지금 값으로 (2026-12-02 사용자: 상점 주자마자 티어가 바뀌게) — 상점 누적 순위·개수·현재 포인트
+      const RL = (await attBelts(env)).list || [], outN = new Set(RL.filter(s => s.status === '퇴관').map(s => s.name));
+      const R = await all(env, "SELECT name, SUM(CASE WHEN kind = 'earn' THEN n ELSE 0 END) AS sn, COALESCE(SUM(amt), 0) AS pt FROM mile GROUP BY name"), S = R.filter(r => +r.sn > 0 && !outN.has(r.name));
+      return json({ ok: true, rows: R.map(r => ({ n: r.name, sn: +r.sn || 0, pt: +r.pt || 0, r: +r.sn > 0 && !outN.has(r.name) ? 1 + S.filter(z => +z.sn > +r.sn).length : 0 })) });
+    }
     if (path === '/sync/mile-list') { // 제자 앱 '나의 마일리지' (2026-11-15): 잔액 · 누적 적립 · 누적 사용 · 기록 (넣은 직원 이름은 안 보냄)
       const name = str(b.name, 20), L = await all(env, 'SELECT kind, n, amt, memo, at FROM mile WHERE name = ? ORDER BY id DESC LIMIT 300', name);
       const earn = L.filter(x => x.amt > 0).reduce((a, x) => a + x.amt, 0), used = -L.filter(x => x.amt < 0).reduce((a, x) => a + x.amt, 0);
