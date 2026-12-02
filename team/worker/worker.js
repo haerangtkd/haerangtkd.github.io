@@ -1846,7 +1846,7 @@ async function esignSet(env, b, kids) {
   if (!b.cancel && d.elig && d.elig.mode && d.elig.mode !== 'all' && !eligOk(d.elig, (await kidBirths(env, [kid]))[kid], +(d.date || day).slice(0, 4), await egrpGet(env), kid)) return { ok: false, error: kid + '은(는) 이 행사 신청 대상이 아니에요' };
   if (!w.canEdit) return { ok: false, error: '신청 기간이 끝났어요. 바꾸실 내용은 도장에 문자로 알려 주세요' };
   const x = b.data || {}, ps = d.products || [];
-  const data = { prods: (Array.isArray(x.prods) ? x.prods : []).map(n => n | 0).filter(n => n >= 0 && n < ps.length), opts: {}, van: x.van === true ? true : x.van === false ? false : null, memo: str(x.memo, 100), fr: (d.fr && Array.isArray(x.fr) ? x.fr : []).slice(0, 5).map(v => str(v, 10).trim()) }; // 👫 같이 신청하는 친구 (이름 모르면 빈칸, 2026-12-01)
+  const data = { prods: (Array.isArray(x.prods) ? x.prods : []).map(n => n | 0).filter(n => n >= 0 && n < ps.length), opts: {}, van: x.van === true ? true : x.van === false ? false : null, memo: str(x.memo, 100), fr: (d.fr && Array.isArray(x.fr) ? x.fr : []).slice(0, 5).map(v => str(v, 10).trim()), fam: (d.fr && Array.isArray(x.fam) ? x.fam : []).slice(0, 5).map(v => str(v, 10).trim()) }; // 👪 fam = 같이 오는 가족(도장 안 다니는 형제, 2026-12-02) · 👫 같이 신청하는 친구 (이름 모르면 빈칸, 2026-12-01)
   for (const o of (d.options || [])) { const v = str((x.opts || {})[o.n], 30); if (v && (!o.c.length || o.c.includes(v))) data.opts[o.n] = v; }
   const cancel = b.cancel ? 1 : 0, now = Date.now(), had = await one(env, 'SELECT cancel FROM esign WHERE ev = ? AND kid = ?', ev, kid);
   if (cancel && !had) return { ok: true };
