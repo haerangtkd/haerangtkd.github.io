@@ -472,6 +472,25 @@
   .msec{font-size:17px;margin:22px 2px 10px;display:flex;align-items:baseline;gap:6px}.msec small{font-size:12.5px;color:var(--muted);font-weight:700}
   .lics{display:flex;gap:10px;overflow-x:auto;margin:0 -14px;padding:0 14px 4px;scroll-snap-type:x mandatory;scroll-padding:0 14px;scrollbar-width:none}.lics::-webkit-scrollbar{display:none}
   .lic{position:relative;flex:0 0 200px;height:122px;scroll-snap-align:start;border:0;border-radius:16px;padding:12px 14px;text-align:left;color:#fff;font:inherit;background:linear-gradient(135deg,var(--c1),var(--c2));box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.25);overflow:hidden;display:flex;flex-direction:column}
+  /* 🤝 제휴 인증 (2026-12-02 사용자: 벌툰 × 해랑경희 · 테스트 중) — 위아래 글자가 흐르고 시계가 움직이면 원본 화면 */
+  .ptb{display:flex;align-items:center;gap:12px;width:100%;border:0;border-radius:16px;padding:14px 16px;font:inherit;text-align:left;color:#fff;background:linear-gradient(135deg,#2B1B17,#A40F16);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.2)}.ptb i{font-style:normal;font-size:28px}.ptb b{display:block;font-size:17px;font-weight:900}.ptb small{font-size:12.5px;opacity:.85;font-weight:700}.ptb em{margin-left:auto;font-style:normal;font-size:20px}
+  .pcv{position:fixed;inset:0;z-index:200;background:#120B0A;display:flex;flex-direction:column;user-select:none;-webkit-user-select:none}
+  .pcv .mq{overflow:hidden;white-space:nowrap;background:#A40F16;color:#FFE9A8;font-size:13.5px;font-weight:800;padding:9px 0;flex:0 0 auto}.pcv .mq span{display:inline-block;padding-left:100%;animation:pcmq 9s linear infinite}.pcv .mq.b span{animation-direction:reverse}
+  @keyframes pcmq{to{transform:translateX(-100%)}}
+  .pcv .mid{flex:1;display:flex;align-items:center;justify-content:center;padding:18px}
+  .pcd{position:relative;width:100%;max-width:360px;border-radius:22px;padding:22px 20px 20px;color:#fff;text-align:center;overflow:hidden;background:linear-gradient(150deg,#3A2420 0%,#A40F16 55%,#5E0A0E 100%);box-shadow:0 20px 50px rgba(0,0,0,.55),inset 0 0 0 2px rgba(255,214,120,.55);animation:pcfl 3.2s ease-in-out infinite}
+  @keyframes pcfl{0%,100%{transform:translateY(0) rotate(-.4deg)}50%{transform:translateY(-6px) rotate(.4deg)}}
+  .pcd::before{content:'';position:absolute;top:-60%;left:-80%;width:60%;height:220%;background:linear-gradient(100deg,transparent,rgba(255,240,200,.38),transparent);transform:rotate(18deg);animation:pcsh 2.6s ease-in-out infinite}
+  @keyframes pcsh{0%{left:-80%}60%,100%{left:130%}}
+  .pcd .co{font-size:13px;font-weight:900;letter-spacing:2px;color:#FFE2A0}.pcd .co b{font-size:20px;letter-spacing:1px;color:#fff}
+  .pcd .av{display:inline-flex;width:76px;height:76px;border-radius:50%;align-items:center;justify-content:center;font-size:42px;margin:16px auto 8px;box-shadow:0 0 0 3px #FFD36B}
+  .pcd .nm{font-size:27px;font-weight:900;letter-spacing:1px}.pcd .bl{font-size:13px;opacity:.85;font-weight:700;margin-top:2px}
+  .pcd .ok{margin:14px 0 0;font-size:15px;line-height:1.6;font-weight:700}
+  .pcd .seal{position:absolute;right:14px;top:58px;width:58px;height:58px;border-radius:50%;border:2.5px solid #FFD36B;color:#FFD36B;font-size:13px;font-weight:900;display:flex;align-items:center;justify-content:center;transform:rotate(-14deg);animation:pcse 1.6s ease-in-out infinite}
+  @keyframes pcse{0%,100%{transform:rotate(-14deg) scale(1);opacity:1}50%{transform:rotate(-14deg) scale(1.1);opacity:.75}}
+  .pcd .clk{margin-top:14px;font-size:22px;font-weight:900;font-variant-numeric:tabular-nums;color:#FFE9A8}.pcd .dt{font-size:12.5px;opacity:.8;font-weight:700}
+  .pcd .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#3BE37A;margin-right:6px;animation:pcdo 1s infinite}@keyframes pcdo{50%{opacity:.2}}
+  .pcv .cx{flex:0 0 auto;margin:0 18px 16px;border:0;border-radius:14px;padding:14px;font:inherit;font-weight:800;font-size:16px;background:#2B201E;color:#fff}
   .lic .lt{font-size:10.5px;font-weight:800;letter-spacing:1px;opacity:.85}.lic i{position:absolute;right:12px;top:12px;font-style:normal;font-size:30px}.lic b{margin-top:auto;font-size:19px;font-weight:900}.lic small{font-size:12px;opacity:.9;font-weight:700}
   .lic.off{filter:grayscale(.85) brightness(.55)}.lic.off em{position:absolute;right:12px;bottom:10px;font-style:normal;font-size:18px}
   .mrows{background:#151517;border-radius:16px;overflow:hidden}.mrows button{display:flex;align-items:center;gap:12px;width:100%;border:0;border-bottom:1px solid #222225;background:none;color:var(--ink);font:inherit;padding:14px 16px;text-align:left}.mrows button:last-child{border-bottom:0}
@@ -1245,6 +1264,7 @@ const prevYm = () => { const d = new Date(Date.UTC(+D.today.slice(0, 4), +D.toda
       { k: 'jr', n: '줄넘기 급수', s: '곧 시험이 열려요', c1: '#4C8DF6', c2: '#1B3D8F', ic: '🪢' }, { k: 'bk', n: '격파 급수', s: '곧 시험이 열려요', c1: '#F08A24', c2: '#7A3A0A', ic: '💥' },
       { k: 'ps', n: '품새 급수', s: '곧 시험이 열려요', c1: '#2E9E4F', c2: '#0F4A24', ic: '🥋' }, { k: 'en', n: '태권도 영어', s: '곧 시험이 열려요', c1: '#7B4FB8', c2: '#35195E', ic: '🔤' }];
     h += '<h2 class="msec">나의 자격증<small>' + LIC.filter(x => x.on).length + '개</small></h2><div class="lics">' + LIC.map(x => '<button class="lic' + (x.on ? '' : ' off') + '" ' + (x.k === 'sb' && x.on ? 'data-act="sb"' : 'data-lic="' + x.k + '"') + ' style="--c1:' + x.c1 + ';--c2:' + x.c2 + '"><span class="lt">해랑경희 자격증</span><i>' + x.ic + '</i><b>' + x.n + '</b><small>' + (x.on ? x.s : x.k === 'sb' ? '선범단이 되면 받아요' : x.s) + '</small>' + (x.on ? '' : '<em>🔒</em>') + '</button>').join('') + '</div>';
+    h += '<h2 class="msec">🤝 제휴 인증<small>테스트 중</small></h2><button class="ptb" data-act="partner"><i>🤝</i><div><b>벌툰 × 해랑경희</b><small>제휴 매장에서 이 화면을 보여 주세요</small></div><em>' + (ptOk() ? '›' : '🔒') + '</em></button>'; // 2026-12-02 사용자 (비밀번호로 잠금)
     // 메뉴 — 다른 곳에 없는 것만
     const ROW = [['env', '📩', '받은 봉투', unread ? '새 봉투 ' + unread + '개' : ''],]; // 랭킹 티어는 위 프로필 옆 티어 표시를 누르면 열려요 (겹쳐서 줄은 뺌)
     h += '<h2 class="msec">메뉴</h2><div class="mrows">' + ROW.map(([k, ic, t, sm]) => '<button data-act="' + k + '"><i>' + ic + '</i><b>' + t + '</b><small>' + esc(sm) + '</small><em>›</em></button>').join('') + '</div>';
@@ -1284,6 +1304,29 @@ const prevYm = () => { const d = new Date(Date.UTC(+D.today.slice(0, 4), +D.toda
     return h + sq;
   }
   // ── 아래에서 올라오는 창 ──
+  // 🤝 제휴 인증 카드 (2026-12-02 사용자: 벌툰 × 해랑경희, 테스트 중이라 비밀번호로 잠금)
+  const PT_KEY = 'haerang-partner-ok', ptOk = () => { try { return localStorage.getItem(PT_KEY) === '1'; } catch (_) { return false; } };
+  function partnerGate() {
+    if (ptOk()) return partnerCard();
+    const el = sheet('<h3>🔒 제휴 인증 (테스트 중)</h3><p class="sub" style="font-size:15px;line-height:1.7">지금은 테스트 중이에요.</p><input id="ptPw" type="password" placeholder="테스트 비밀번호" autocomplete="off" style="width:100%;box-sizing:border-box;margin:6px 0 10px;padding:12px;border-radius:10px;border:1px solid #444;background:#1E1E21;color:#fff;font-size:16px"><button class="big" data-ok style="width:100%;max-width:none">열기</button><button class="out" data-x>닫기</button>', async (e, el) => {
+      if (!e.target.closest('[data-ok]')) return; const v = el.querySelector('#ptPw').value.trim();
+      const h = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(v)))].map(b => b.toString(16).padStart(2, '0')).join(''); // 비밀번호는 저장소에 안 적음 (공개 저장소)
+      if (h !== '469770769c31e86223e254b0a28ae2f8645bcf130675ba4c296ab72521cc28bf') return alert('비밀번호가 맞지 않아요');
+      try { localStorage.setItem(PT_KEY, '1'); } catch (_) {} el.remove(); draw(); partnerCard(); });
+    setTimeout(() => { const i = el.querySelector('#ptPw'); if (i) i.focus(); }, 80);
+  }
+  function partnerCard() {
+    const av = profAv(), msg = '● 이 화면은 캡처되지 않은 원본이에요 · 글자가 흐르고 시계가 움직이면 원본, 멈춰 있으면 캡처한 화면이에요 ● ', p2 = n => String(n).padStart(2, '0');
+    const el = document.createElement('div'); el.className = 'pcv';
+    el.innerHTML = '<div class="mq"><span>' + msg.repeat(2) + '</span></div><div class="mid"><div class="pcd"><div class="co"><b>벌툰</b> × <b>해랑경희</b></div><span class="seal">인증</span>' +
+      '<span class="av" style="background:' + esc(av.bg) + '">' + avHtml(av.e) + '</span><div class="nm">' + esc(D.name) + '</div><div class="bl">해랑경희 태권도장 · ' + esc(D.belt || '') + '</div>' +
+      '<p class="ok">' + esc(D.name) + ' 학생은 제휴 혜택을 받을 수 있는<br>인증된 해랑경희 제자입니다</p><div class="clk"><span class="dot"></span><span id="pcClk"></span></div><div class="dt" id="pcDt"></div></div></div>' +
+      '<div class="mq b"><span>' + msg.repeat(2) + '</span></div><button class="cx">닫기</button>';
+    const W = ['일', '월', '화', '수', '목', '금', '토'], tick = () => { const n = new Date(), c = el.querySelector('#pcClk'); if (!c) return clearInterval(t); c.textContent = p2(n.getHours()) + ':' + p2(n.getMinutes()) + ':' + p2(n.getSeconds()); el.querySelector('#pcDt').textContent = n.getFullYear() + '. ' + (n.getMonth() + 1) + '. ' + n.getDate() + ' (' + W[n.getDay()] + ') 지금 시각'; };
+    const t = setInterval(tick, 1000); tick();
+    el.querySelector('.cx').onclick = () => { clearInterval(t); el.remove(); };
+    document.body.appendChild(el);
+  }
   function sheet(html, onClick) { const el = document.createElement('div'); el.className = 'sheet'; el.innerHTML = '<div class="box">' + html + '</div>'; el.onclick = e => { if (e.target === el || e.target.closest('[data-x]')) return el.remove(); onClick && onClick(e, el); }; document.body.appendChild(el); return el; }
   // 🛍 2026-11-28 사용자: 상점은 '준비 중' — 시험하는 직원만 비밀 열쇠로 들어감 (제자들이 못 들어오게 하는 용도). 다 열 때는 SHOP_LIVE = true
   const SHOP_LIVE = true, /* 2026-11-30 사용자: 잠금 풀고 모두에게 열기 */ SHOP_KEY = '8224ce1f3b455f582f7cd23f2b123ef533be0aa3935c8f652994c2d6924ef83f'; // 열쇠 글자는 적지 않고 지문(SHA-256)만
@@ -1422,7 +1465,7 @@ const prevYm = () => { const d = new Date(Date.UTC(+D.today.slice(0, 4), +D.toda
     const bi = e.target.closest('[data-bi]'); if (bi && !bi.disabled) { bestI += +bi.dataset.bi; $('bestC').innerHTML = bestCard(); return; }
     const ac = e.target.closest('[data-act]'); if (ac) { const k = ac.dataset.act;
       if (k === 'sb') { view = 'fame'; fameSub = 'sb'; scrollTo(0, 0); return draw(); } if (k === 'badge') return badgePage(); if (k === 'mile') return milePage(); if (k === 'qr') return qrSheet(); if (k === 'deco') return profSheet();
-      if (k === 'goal') return textSheet('🎯 내 목표', 'mygoal', 100, '예: 이번 달 돌려차기 높이 차기!'); if (k === 'cal') return logCal(); if (k === 'all') return allBadgeSheet(); if (k === 'env') return envList(); if (k === 'tier') return tierSheet(); if (k === 'shop') return shopGate(() => shopPage(() => draw())); }
+      if (k === 'goal') return textSheet('🎯 내 목표', 'mygoal', 100, '예: 이번 달 돌려차기 높이 차기!'); if (k === 'cal') return logCal(); if (k === 'all') return allBadgeSheet(); if (k === 'env') return envList(); if (k === 'tier') return tierSheet(); if (k === 'partner') return partnerGate(); if (k === 'shop') return shopGate(() => shopPage(() => draw())); }
     if (e.target.closest('[data-lic]')) return sheet('<h3>🎫 자격증은 준비 중이에요</h3><p class="sub" style="font-size:15px;line-height:1.7">급수 시험이 열리면 여기에 자격증이 생겨요. 자격증을 따면 할 수 있는 일이 늘어나요!</p><button class="big" data-x style="width:100%">닫기</button>');
     if (e.target.closest('#songP')) { const au = songAu(); if (au.paused) au.play().catch(() => alert('노래를 틀지 못했어요. 무음 모드를 끄고 다시 눌러 주세요')); else au.pause(); return; }
     if (e.target.closest('#songAll')) return songLyrics();
