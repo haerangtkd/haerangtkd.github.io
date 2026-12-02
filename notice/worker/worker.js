@@ -259,6 +259,10 @@ async function route(path, req, env) {
         pins: (Array.isArray(b.pins) ? b.pins : old.pins || []).map(x => T(x, 20)).slice(0, 3), seen: Array.isArray(b.seen) ? b.seen.map(x => T(x, 20)).slice(0, 150) : old.seen }; // seen 이 없으면 '처음' (뱃지 축하 없이 기억만)
       await run(env, 'INSERT INTO kv (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v', 'kprof:' + name, JSON.stringify(v)); return json({ ok: true, prof: v });
     }
+    if (path === '/k/tier-st') { // ⭐ 레크리에이션에서 별이 바뀌면 바로 (2026-12-02 사용자) — 티어는 티어 순위에서 서버가 다시 계산
+      const st = Math.max(0, Math.min(1e6, Math.floor(+b.st || 0))), o = (await kvj(env, 'ktier:' + name)) || { t: 'beg', bd: 0, r: 0, sn: 0, pt: 0 };
+      await run(env, 'INSERT INTO kv (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v', 'ktier:' + name, JSON.stringify(Object.assign({}, o, { st, at: Date.now() }))); return json({ ok: true });
+    }
     if (path === '/k/tier') { // 🏅 티어 순위 (2026-11-30 사용자): 폰에서 계산한 티어·별·뱃지 수를 서버에도 (별·뱃지는 폰에서 셈)
       const t = String(b.t || ''); if (!['imm', 'tra', 'dia', 'pla', 'gol', 'sil', 'bro', 'beg'].includes(t)) return json({ ok: false, error: '티어를 확인해 주세요' });
       const st = Math.max(0, Math.min(1e6, Math.floor(+b.st || 0))), bd = Math.max(0, Math.min(500, Math.floor(+b.bd || 0)));
