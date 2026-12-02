@@ -270,6 +270,10 @@ async function route(path, req, env) {
       const pr = Object.fromEntries((await all(env, "SELECT k, v FROM kv WHERE k LIKE 'kprof:%'")).map(x => [String(x.k).slice(6), J(x.v, {}) || {}]));
       const list = (await all(env, "SELECT k, v FROM kv WHERE k LIKE 'ktier:%'")).map(x => ({ n: String(x.k).slice(6), ...(J(x.v, {}) || {}) })).filter(x => x.n in belt)
         .map(x => ({ n: x.n, t: x.t, st: x.st | 0, bd: x.bd | 0, r: x.r == null ? null : x.r | 0, sn: x.sn | 0, pt: x.pt | 0, av: (pr[x.n] || {}).av || '', bg: (pr[x.n] || {}).bg || '', belt: belt[x.n] }));
+      try { // 🏅 2026-12-02 사용자: 상점·포인트를 주자마자 티어가 바뀌게 — 상점 순위·포인트·띠는 서버의 지금 값으로 다시 계산 (별·뱃지는 제자 폰에서 보낸 값)
+        const src = await teamSync(env, '/sync/tier-src', {}), M = new Map(((src && src.ok && src.rows) || []).map(y => [y.n, y]));
+        if (src && src.ok) list.forEach(x => { const y = M.get(x.n) || { r: 0, sn: 0, pt: 0 }; x.r = y.r | 0; x.sn = y.sn | 0; x.pt = Math.max(0, y.pt | 0); x.t = tierCalc(x); });
+      } catch (_) {}
       return json({ ok: true, me: name, list });
     }
     if (path === '/k/day') return json({ ok: false, error: '사범님이 업무 앱에서 체크해요' }); // 2026-11-29 사용자: 점퍼·가방 정리 · 도복 접어 넣기는 사범님이 체크 (제자는 보기만)
@@ -1312,6 +1316,10 @@ async function bestProfiles(env, best, more) { // 최우수 수련생 프로필 
   return Object.fromEntries(names.map(n => { const p = J((pr.find(x => x.k === 'kprof:' + n) || {}).v, {}) || {}; return [n, { av: p.av || '', bg: p.bg || '', belt: belt[n] || '' }]; }));
 }
 async function sbCard(env, name) { const d = (await kvj(env, 'ksb')) || {}; return Object.assign({ no: '', date: '', warn: 0 }, (d.info || {})[name] || {}, { pledge: d.pledge || '', photo: (await kvj(env, 'ksbph:' + name)) || '' }); }
+// 🏅 랭킹 티어 (제자 앱 TIERS와 같은 조건, 2026-11-29·30 사용자 결정) — 위에서부터 조건을 모두 채운 첫 티어
+const TIER_Q = [['imm', 1, 3, 30000, 70, 2000], ['tra', 2, 2, 20000, 50, 1500], ['dia', 5, 2, 10000, 30, 1000], ['pla', 10, 2, 5000, 20, 800], ['gol', 20, 1, 3000, 10, 500], ['sil', 25, 1, 1500, 0, 300], ['bro', 40, 0, 0, 0, 100]];
+function tierCalc(x) { const m = /^(\d)품$/.exec(x.belt || ''), pum = m ? +m[1] : 0;
+  const q = TIER_Q.find(([, r, p, pt, bd, st]) => (!r || (x.r && x.r <= r)) && pum >= p && x.pt >= pt && x.bd >= bd && x.st >= st); return q ? q[0] : 'beg'; }
 async function teamSync(env, path, body) {
   if (!env.TEAM || !env.SYNC_KEY) return { ok: false, error: '행사 신청은 아직 준비 중이에요' };
   try { const r = await env.TEAM.fetch('https://team' + path, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Sync-Key': env.SYNC_KEY }, body: JSON.stringify(body) }); return await r.json(); }
