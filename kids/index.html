@@ -159,6 +159,8 @@
   .sbc .b:before{content:'';position:absolute;inset:0;background:rgba(9,49,111,.72)}.sbc .b>*{position:relative}
   .sbc .b small{font-size:11px;letter-spacing:3px;color:#E9CF86;font-weight:800}.sbc .b h4{margin:4px 0 0;font-size:17px}.sbc .b p{white-space:pre-wrap;line-height:1.6;font-size:15px;margin:8px 0 0;font-weight:700}
   .sbc.warn .f{box-shadow:0 0 0 4px #F2B705,0 10px 24px rgba(160,120,0,.35)}
+  .sbc.green .f{box-shadow:0 0 0 4px #3bfc06,0 10px 24px rgba(59,252,6,.35)}
+  .sbc .wn.gn{background:#0E3300;color:#3bfc06}
   .pled{display:block;width:100%;margin-top:10px;border:0;border-radius:14px;padding:12px;background:#FFF6D6;color:#5A3B00;font-size:15px;font-weight:900}
   .flipn{text-align:center;color:var(--muted);font-size:12.5px;margin-top:6px}
   .stp{display:flex;flex-wrap:wrap;gap:5px}.st{width:30px;height:30px;border-radius:50%;border:2px dashed #D9B9B9;display:flex;align-items:center;justify-content:center;font-size:16px}.st.on{border:2px solid #C0392B;background:#FFEDEA;transform:rotate(-8deg)}
@@ -1274,15 +1276,15 @@ const prevYm = () => { const d = new Date(Date.UTC(+D.today.slice(0, 4), +D.toda
   }
   // ── ⭐ 선범단: 내 카드(본인만) · 도장 모으기(모두 봄) · 명단 ──
   function sbView() {
-    const me = D.name, c = D.sbCard, sun = D.sun || [], mon = +D.today.slice(5, 7), sm = (D.prep || {}).sunMe || null, warn = Math.max((c && c.warn) || 0, sm && sm.warn || 0);
+    const me = D.name, c = D.sbCard, sun = D.sun || [], mon = +D.today.slice(5, 7), sm = (D.prep || {}).sunMe || null, warn = Math.max((c && c.warn) || 0, sm && sm.warn || 0); const green = !warn && !(sm && sm.out) && !!(sm && sm.green);
     let h = '';
     if (D.sb && c) {
  const dk = c.date ? (+c.date.slice(0, 4)) + '년 ' + (+c.date.slice(5, 7)) + '월 ' + (+c.date.slice(8, 10)) + '일' : '';
       // 임명장 모양 (2026-11-15 사용자: 미리캔버스 임명장 따라 — 바탕은 선범단 그림)
       const pled = (D.prof && D.prof.pledge) || c.pledge || '나는 도장의 모범이 되고, 친구를 도와주며, 배운 것을 나누겠습니다.';
       const av = profAv();
-      h += '<div class="sbc' + (warn ? ' warn' : '') + '" id="sbc"><div class="in"><div class="fl"><div class="f">' +
-        '<div class="hd"><div><b>해랑경희 태권도장</b><small>先範團 · 선범단 학생증</small></div></div>' + (warn ? '<span class="wn">⚠ 경고 ' + warn + '</span>' : '') +
+      h += '<div class="sbc' + (warn ? ' warn' : green ? ' green' : '') + '" id="sbc"><div class="in"><div class="fl"><div class="f">' +
+        '<div class="hd"><div><b>해랑경희 태권도장</b><small>先範團 · 선범단 학생증</small></div></div>' + (warn ? '<span class="wn">⚠ 경고 ' + warn + '</span>' : green ? '<span class="wn gn">🟢 그린 카드</span>' : '') +
         '<div class="bdy"><div class="ph"' + (c.photo ? ' style="background-image:url(' + c.photo + ')"' : ' style="background:' + esc(av.bg) + ';color:#fff"') + '>' + (c.photo ? '' : avHtml(av.e)) + '</div>' +
         '<div class="rows"><div class="nm">' + esc(me) + '</div><div class="rn">' + esc(romName(me)) + '</div>' +
         '<div class="rw"><span>띠</span><b>' + esc(D.belt || '-') + '</b></div>' + (dk ? '<div class="rw"><span>임명일</span><b>' + dk + '</b></div>' : '') + '<div class="rw"><span>소속</span><b>해랑경희 선범단</b></div></div></div>' +
@@ -1296,7 +1298,7 @@ const prevYm = () => { const d = new Date(Date.UTC(+D.today.slice(0, 4), +D.toda
     const SC = { teach: ['🧑‍🏫', '가르침'], model: ['🌟', '모범'], skill: ['🥋', '실력'] }, need = (sm && sm.need) || 5, by = {};
     sun.forEach(x => { (by[x.name] = by[x.name] || []).push(x); });
     const stamps = L => { let o = ''; for (let i = 0; i < Math.max(need, L.length); i++) { const x = L[i], cc = x && SC[x.cat]; o += '<span class="st' + (x ? ' on' : '') + '" title="' + (cc ? cc[1] : '') + '">' + (x ? (cc ? cc[0] : '⭐') : '') + '</span>'; } return o; };
-    if (D.sb && sm) { const k = (by[me] || []).length; h += '<section class="card"><h2>🔴 내 도장<small>' + k + ' / ' + need + '</small></h2><div class="stp">' + stamps(by[me] || []) + '</div><p class="sub">' + (k >= need ? '이번 달 도장을 다 모았어요! 🎉' : '이번 달 ' + (need - k) + '개 더 모으면 돼요. 친구를 가르쳐 주고, 모범을 보이고, 실력을 보여 줘요') + (sm.out ? '<br><b style="color:#C0392B">두 달 연속 못 채웠어요. 사범님과 이야기해요</b>' : sm.warn ? '<br><b style="color:#B07800">⚠ 경고 ' + sm.warn + ' · 이번 달 ' + need + '개를 채우면 없어져요</b>' : '') + '</p></section>'; }
+    if (D.sb && sm) { const k = (by[me] || []).length; h += '<section class="card"><h2>🔴 내 도장<small>' + k + ' / ' + need + '</small></h2><div class="stp">' + stamps(by[me] || []) + '</div><p class="sub">' + (k >= need ? '이번 달 도장을 다 모았어요! 🎉' : '이번 달 ' + (need - k) + '개 더 모으면 돼요. 친구를 가르쳐 주고, 모범을 보이고, 실력을 보여 줘요') + (sm.out ? '<br><b style="color:#C0392B">연속으로 못 채웠어요. 사범님과 이야기해요</b>' : sm.warn ? '<br><b style="color:#B07800">⚠ 경고 ' + sm.warn + ' · 이번 달 ' + need + '개를 채우면 없어져요</b>' : sm.green ? '<br><b style="color:#1F8A00">🟢 그린 카드 · 목숨이 1개 더 있어요. 한 달 못 채우면 그린 카드가 없어져요</b>' : k >= need ? '<br><b style="color:#1F8A00">다음 달에 🟢 그린 카드를 받아요</b>' : '') + '</p></section>'; }
     const sq = '<section class="card"><h2>⭐ 선범단 단원<small>' + (D.sbList || []).length + '명</small></h2>' + ((D.sbList || []).length ? '<div class="sbq">' + D.sbList.map(x => { const p = (D.bestProf || {})[x.name] || {}; return '<div class="' + (x.name === me ? 'me' : '') + '"><span class="av" style="background:' + esc(p.bg || '#C9A227') + '">' + avHtml(p.av || firstName(x.name).slice(0, 1)) + '</span><b>' + tT(x.name) + esc(x.name) + '</b><small>' + beltDot(x.belt) + esc(x.belt || '') + '</small></div>'; }).join('') + '</div>' : '<div class="empty">곧 발표돼요</div>') + '</section>';
     if (!D.sb) return h + sq; // 2026-11-16 사용자: 선범단이 아니면 단원들만 네모칸으로, 선범단이면 선범단끼리 (도장 모으기 등)
     const names = (D.sbList || []).map(x => x.name); Object.keys(by).forEach(n => { if (!names.includes(n)) names.push(n); });
