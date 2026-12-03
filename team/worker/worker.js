@@ -2005,7 +2005,7 @@ async function sbNames(env) { // 선범단 = 출석부 원생 정보 (2026-11-15
   return ((data && data.students) || []).filter(k => k && k.name && sb[k.name + '|' + k.birth] && status[k.name + '|' + k.birth] !== '퇴관').map(k => ({ name: k.name, sid: k.sid || '', belt: belts[k.name + '|' + k.birth] || k.belt0 || '' }));
 }
 // ⭐ 선범단 도장 (2026-11-15 사용자 결정): 다른 사람을 가르침 / 모범을 보임 / 태권도 실력 — 하나 하면 도장 1개. 한 달(1일~말일)에 5개.
-// 못 채운 달이 이어지면 경고 1(노란 카드), 두 달 연속이면 '자격 박탈 확인'(앱은 표시만, 명단에서 빼는 건 사범님). 다음 달 채우면 경고 없어짐.
+// 못 채운 달이 이어지면 경고 1(노란 카드), 두 달 연속이면 '자격 박탈 확인'(그린 카드가 있으면 한 번 더 버팀)(앱은 표시만, 명단에서 빼는 건 사범님). 다음 달 채우면 경고 없어짐.
 // 선범단이 된 달(앱이 처음 본 달, kv 'sunSince')은 셈하지 않음 — 그다음 달부터. 선범단에서 빠지면 지움(다시 되면 새로).
 const SUN_CATS = { teach: '가르침', model: '모범', skill: '실력' }, SUN_NEED = 5;
 const monAdd = (m, n) => { const d = new Date(Date.parse(m + '-01T00:00:00Z')); d.setUTCMonth(d.getUTCMonth() + n); return d.toISOString().slice(0, 7); };
@@ -2017,10 +2017,15 @@ async function sunStatus(env, sb) {
   if (ch) await run(env, "INSERT INTO kv (k, v) VALUES ('sunSince', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v", JSON.stringify(since));
   const cache = {}, cnt = async (m, n) => { if (!cache[m]) cache[m] = J((await one(env, 'SELECT v FROM kv WHERE k = ?', 'sun:' + m) || {}).v, []) || []; return cache[m].filter(x => x.name === n).length; };
   const out = {};
+  // 🟢 그린 카드 (2026-12-03 사용자 결정): 옐로카드가 없던 상태에서 5개를 채우면 그린 카드 = 목숨 1개 더.
+  // 채움: 없음→그린, 그린→그린(쌓이지 않음), 옐로→없음, 박탈 확인→없음 / 못 채움: 그린→없음, 없음→옐로, 옐로→박탈 확인
   for (const n of names) {
-    let miss = 0, m = monAdd(cur, -1);
-    while (m > since[n] && miss < 2) { if (await cnt(m, n) >= SUN_NEED) break; miss++; m = monAdd(m, -1); }
-    out[n] = { n: await cnt(cur, n), warn: miss >= 2 ? 0 : miss, out: miss >= 2, since: since[n] };
+    let s = '';
+    for (let m = monAdd(since[n], 1); m < cur; m = monAdd(m, 1)) {
+      const ok = await cnt(m, n) >= SUN_NEED;
+      s = ok ? (s === '' || s === 'green' ? 'green' : '') : (s === 'green' ? '' : s === '' ? 'yellow' : 'out');
+    }
+    out[n] = { n: await cnt(cur, n), warn: s === 'yellow' ? 1 : 0, out: s === 'out', green: s === 'green', since: since[n] };
   }
   return out;
 }
