@@ -241,7 +241,9 @@ async function feeInfoPush(env) {
   }
   return notice(env, { list }, '/ledger/fee-info');
 }
+const FEE_NOTICE_PAUSED = true; // ⏸ 2026-12-03 사용자 결정: 미납 가정 학부모 앱 안내 보류 — 다시 켜려면 false로
 async function feeNoticeRun(env, force) {
+  if (FEE_NOTICE_PAUSED) return { ok: true, skip: '회비 안내는 멈춰 있어요' };
   const today = kstToday(), ym = today.slice(0, 7), key = 'snapshots/feenotice-' + ym;
   if (!force && today.slice(8) !== '05') return { ok: true, skip: '5일이 아니에요' };
   if (await one(env, 'SELECT path FROM docs WHERE path = ? AND del = 0', key)) return { ok: true, skip: '이번 달은 이미 보냈어요' };
