@@ -233,10 +233,11 @@ function bestOf(k, ev) { let best = null; ev.months.filter(m => m <= S.mo || ev.
 function drawRank(ev) {
   const G = [['중고등', '중고등부'], ['초등 남', '초등부 남자'], ['초등 여', '초등부 여자'], ['유치 남', '유치부 남자'], ['유치 여', '유치부 여자']];
   const upto = ev.months.slice(0, ev.months.indexOf(S.mo) + 1).map(m => m + '월').join('·');
-  let h = '<p class="help" style="margin-top:10px">' + upto + ' 가운데 가장 좋은 기록으로 순위를 매겨요. 같은 기록은 같은 순위예요.' + (ev.pf ? ' 실패한 달은 빼요.' : '') + '</p>';
+  let h = '<p class="help" style="margin-top:10px">' + upto + ' 가운데 가장 좋은 기록으로 순위를 매겨요. 같은 기록이면 나이가 더 어린 제자가 앞이에요.' + (ev.pf ? ' 실패한 달은 빼요.' : '') + '</p>';
   G.forEach(([g, t]) => {
-    const L = S.kids.filter(k => k.status === '재원' && groupOf(k) === g).map(k => ({ k, v: bestOf(k, ev) })).filter(x => x.v != null).sort((a, b) => ev.lower ? a.v - b.v : b.v - a.v);
-    let r = 0; L.forEach((x, i) => { if (i === 0 || x.v !== L[i - 1].v) r = i + 1; x.r = r; });
+    // 같은 기록이면 나이가 더 어린 제자가 앞 (2026-12-07 사용자) — 생일까지 같을 때만 공동 순위
+    const bd = k => String(k.birth || ''), L = S.kids.filter(k => k.status === '재원' && groupOf(k) === g).map(k => ({ k, v: bestOf(k, ev) })).filter(x => x.v != null).sort((a, b) => (ev.lower ? a.v - b.v : b.v - a.v) || bd(b.k).localeCompare(bd(a.k)));
+    let r = 0; L.forEach((x, i) => { if (i === 0 || x.v !== L[i - 1].v || bd(x.k) !== bd(L[i - 1].k)) r = i + 1; x.r = r; });
     const cell = (n, cls) => { const T = L.filter(x => x.r === n); return '<div class="' + cls + '">' + (T.length ? '<span class="rkn">' + n + '위' + (T.length > 1 ? ' 공동' : '') + '</span>' + T.slice(0, 3).map(x => '<b>' + esc(x.k.name) + '</b><small>' + esc(x.k.grade) + '</small>').join('') + '<strong>' + fmt(T[0].v) + '<small style="display:inline">' + esc(ev.unit) + '</small></strong>' : '<small>도전자를 기다려요</small>') + '</div>'; };
     const ranks = [...new Set(L.map(x => x.r))];
     h += '<div class="rk"><h3>' + t + ' <small style="color:var(--muted);font-weight:500">' + L.length + '명</small></h3>' + (L.length ? '<div class="pod">' + cell(ranks[1] || 99, 'p2') + cell(ranks[0], 'p1') + cell(ranks[2] || 99, 'p3') + '</div>' +

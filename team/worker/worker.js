@@ -2126,12 +2126,13 @@ function guinBest(data, RL, yr0, cm0) {
   const bySid = new Map(R.filter(s => s.id).map(s => [s.id, s])), byName = new Map(R.map(s => [s.name, s])), out = [];
   for (let m = 1; m <= cm; m++) {
     const ev = evs.find(e => (e.months || []).includes(m)); if (!ev) continue;
-    const sy = m >= 3 ? yr : yr - 1, G = {}, V = {};
+    const sy = m >= 3 ? yr : yr - 1, G = {}, V = {}, B = {};
     for (const k of L) {
       const raw = ((k.rec || {})[ev.name] || {})[m]; if (raw == null || raw === '' || typeof raw === 'object') continue; const n = +raw; if (!isFinite(n)) continue;
       const r = (k.sid && bySid.get(k.sid)) || byName.get(k.name), name = r ? r.name : k.name, by = +String((r && r.birth) || k.birth || '').slice(0, 4); if (!by || !name) continue;
       const g = sy - by - 6, sex = (r && r.gender) || k.gender || '', grp = g <= 0 ? (sex ? '유치부 ' + sex : '') : g <= 6 ? (sex ? '초등부 ' + sex : '') : '중고등부'; if (!grp) continue;
-      if (V[grp] == null || (ev.lower ? n < V[grp] : n > V[grp])) { V[grp] = n; G[grp] = [name]; } else if (n === V[grp] && !G[grp].includes(name)) G[grp].push(name);
+      const bd = String((r && r.birth) || k.birth || ''); // 같은 기록이면 나이가 더 어린 제자 (2026-12-07 사용자) — 생일까지 같으면 함께
+      if (V[grp] == null || (ev.lower ? n < V[grp] : n > V[grp]) || (n === V[grp] && bd > B[grp])) { V[grp] = n; B[grp] = bd; G[grp] = [name]; } else if (n === V[grp] && bd === B[grp] && !G[grp].includes(name)) G[grp].push(name);
     }
     if (Object.keys(G).length) out.push({ q: yr + '-' + String(m).padStart(2, '0'), ev: ev.name, unit: ev.unit || '', g: G, v: V });
   }
@@ -2142,14 +2143,15 @@ function guinBest(data, RL, yr0, cm0) {
 function guinQuarter(data, RL, yr, lastM) {
   const q0 = Math.floor((lastM - 1) / 3) * 3 + 1, ev = ((data && data.events) || []).find(e => (e.months || []).includes(lastM)); if (!ev) return null;
   const L = (data && data.students) || [], R = RL || [], bySid = new Map(R.filter(s => s.id).map(s => [s.id, s])), byName = new Map(R.map(s => [s.name, s]));
-  const sy = lastM >= 3 ? yr : yr - 1, G = {}, V = {};
+  const sy = lastM >= 3 ? yr : yr - 1, G = {}, V = {}, B = {};
   for (const k of L) {
     let best = null; for (let m = q0; m <= lastM; m++) { if (!(ev.months || []).includes(m)) continue; const raw = ((k.rec || {})[ev.name] || {})[m]; if (raw == null || raw === '' || typeof raw === 'object') continue; const n = +raw; if (!isFinite(n)) continue; if (best == null || (ev.lower ? n < best : n > best)) best = n; }
     if (best == null) continue;
     const r = (k.sid && bySid.get(k.sid)) || byName.get(k.name); if (r && r.status === '퇴관') continue;
     const name = r ? r.name : k.name, by = +String((r && r.birth) || k.birth || '').slice(0, 4); if (!by || !name) continue;
     const g = sy - by - 6, sex = (r && r.gender) || k.gender || '', grp = g <= 0 ? (sex ? '유치부 ' + sex : '') : g <= 6 ? (sex ? '초등부 ' + sex : '') : '중고등부'; if (!grp) continue;
-    if (V[grp] == null || (ev.lower ? best < V[grp] : best > V[grp])) { V[grp] = best; G[grp] = [name]; } else if (best === V[grp] && !G[grp].includes(name)) G[grp].push(name);
+    const bd = String((r && r.birth) || k.birth || ''); // 같은 기록이면 나이가 더 어린 제자 (2026-12-07 사용자) — 생일까지 같으면 함께
+    if (V[grp] == null || (ev.lower ? best < V[grp] : best > V[grp]) || (best === V[grp] && bd > B[grp])) { V[grp] = best; B[grp] = bd; G[grp] = [name]; } else if (best === V[grp] && bd === B[grp] && !G[grp].includes(name)) G[grp].push(name);
   }
   return { key: yr + '-Q' + Math.ceil(lastM / 3), label: q0 + '~' + (q0 + 2) + '월', ev: ev.name, unit: ev.unit || '', g: G, v: V };
 }
