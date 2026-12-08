@@ -1394,6 +1394,8 @@ function applySign(ev, x, hold) {
 async function signAck(x, hold, inSheet) {
   if (hold && !confirm(x.kid + ' 신청을 보류할까요?\n학부모님께 \'신청 인원이 마감되어 보류되었습니다. 인원 증가 및 여유 자리가 생길 경우 연락드리겠습니다.\' 알림이 가요.\n신청표에는 대기로 들어가요.')) return false;
   const it0 = S.items.get(x.ev); if (!it0) { toast('없어진 신청표예요'); return false; }
+  if (!hold) { const t = evTake(it0), over = []; if (+it0.cap > 0 && t.tot > it0.cap) over.push('전체 ' + t.tot + '/' + it0.cap + '명'); (it0.options || []).forEach(o => { const v = ((x.data || {}).opts || {})[o.n], n = v && +(o.lim || {})[v]; if (n && ((t.by[o.n] || {})[v] || 0) > n) over.push(v + ' ' + t.by[o.n][v] + '/' + n + '명'); });
+    if (over.length && !confirm('인원 제한을 넘어요 (' + over.join(' · ') + ').\n그래도 참가로 확인할까요?\n\n취소 → 보류(대기)로 하려면 \'보류\'를 눌러 주세요')) return false; } // 2026-12-08
   const ev = inSheet || JSON.parse(JSON.stringify(it0)); applySign(ev, x, hold);
   if (!inSheet) { const id = await saveItem(ev, '🎟 ' + ev.title + ': ' + x.kid + (hold ? ' 보류 (대기)' : ' 신청 확인')); if (!id) return false; }
   const j = await api('/api/esign-ack', { ev: x.ev, kid: x.kid, hold: !!hold }); if (!j.ok) { toast(j.error || '알림을 보내지 못했어요'); return false; }
@@ -2080,6 +2082,17 @@ const egrps = () => (S.egrps && S.egrps.length ? S.egrps : EGRP0);
 const eligTxt = e => !e || !e.mode || e.mode === 'all' ? '' : e.mode === 'age' ? (e.from || '') + '~' + (e.to || '') + '살' : e.mode === 'kids' ? (e.kids || []).slice(0, 3).join('·') + ((e.kids || []).length > 3 ? ' 외 ' + (e.kids.length - 3) + '명' : '') : (e.grps || []).join('·');
 // 지급 칸: 물품 신청은 늘, 행사는 '나눠 줄 것이 있어요'를 켰을 때만 (예전 행사는 지급 체크가 하나라도 있으면) — 2026-11-13
 const giveOn = x => x.give != null ? !!x.give : (x.kind === 'goods' || (x.rows || []).some(r => r.given));
+// 👥 인원 세기 (2026-12-08 사용자: 전체·선택지별 인원 제한) — 명단(대기·학부모 취소 빼고) + 아직 확인 안 한 학부모 앱 신청. 친구·가족 줄은 데려온 제자의 선택을 따라감
+function evTake(ev) {
+  const rows = (ev.rows || []).filter(r => !r.wait && !r.appCancel), own = {}; rows.forEach(r => { if (!r.guest) own[r.name] = r; });
+  const by = {}; let tot = 0;
+  const add = (opts, n) => { tot += n; (ev.options || []).forEach(o => { const v = (opts || {})[o.n]; if (v) { by[o.n] = by[o.n] || {}; by[o.n][v] = (by[o.n][v] || 0) + n; } }); };
+  rows.forEach(r => add(r.guest && r.via && own[r.via] && !Object.values(r.opts || {}).some(Boolean) ? own[r.via].opts : r.opts, 1));
+  if (ev.id) signsOf(ev.id).forEach(x => { if (x.state !== '' || x.cancel || own[x.kid]) return; const d = x.data || {}; add(d.opts, 1 + (d.fr || []).length + (d.fam || []).length); });
+  return { tot, by };
+}
+const evGrp = ev => (ev.options || []).find(o => o.grp && (o.c || []).length) || null; // 명단 나누기 항목
+const capTxt = (n, cap) => cap > 0 ? n + '/' + cap + '명' + (n >= cap ? ' 마감' : '') : n + '명';
 function tableStat(x) {
   if (x.type === 'buy') { const r = x.rows || [], d = r.filter(y => y.done).length; return { pct: r.length ? Math.round(d / r.length * 100) : 0, line: '품목 <b>' + r.length + '개</b> 구매 <b>' + d + '개</b> 합계 <b>' + won(r.reduce((a, y) => a + (+y.price || 0) * (+y.qty || 1), 0)) + '</b>' }; }
   // 학부모 앱에서 들어온 신청(아직 신청표를 안 열어서 명단에 안 들어간 것)도 숫자에 넣음 (2026-11-13: '신청했는데 안 보여요')
@@ -2088,9 +2101,9 @@ function tableStat(x) {
   const unTxt = un ? '<b class="o">' + un + '명</b>' : '<b class="o">없음</b>', wait = (x.rows || []).filter(r => r.wait).length;
   if (isFree(x)) return catOf(x) === 'goods'
     ? { pct: n ? Math.round(given / n * 100) : 0, line: '<span>주문 <b>' + n + '명</b></span><span>지급 <b>' + given + '명</b></span><span>무료</span>' }
-    : { pct: n ? 100 : 0, line: '<span>신청 <b>' + n + '명</b></span><span>무료</span>' + (wait ? '<span>대기 <b>' + wait + '명</b></span>' : '') };
+    : { pct: n ? 100 : 0, line: '<span>신청 <b>' + (+x.cap > 0 ? capTxt(evTake(x).tot, +x.cap) : n + '명') + '</b></span><span>무료</span>' + (wait ? '<span>대기 <b>' + wait + '명</b></span>' : '') };
   if (catOf(x) === 'goods') return { pct: n ? Math.round((paid + given) / (2 * n) * 100) : 0, line: '<span>주문 <b>' + n + '명</b></span><span>결제 <b>' + paid + '명</b> · 지급 <b>' + given + '명</b></span><span>미결제 ' + unTxt + '</span>' };
-  return { pct: n ? Math.round(paid / n * 100) : 0, line: '<span>신청 <b>' + n + '명</b></span><span>결제 <b>' + paid + '명</b></span><span>미결제 ' + unTxt + '</span>' + (wait ? '<span>대기 <b>' + wait + '명</b></span>' : '') };
+  return { pct: n ? Math.round(paid / n * 100) : 0, line: '<span>신청 <b>' + (+x.cap > 0 ? capTxt(evTake(x).tot, +x.cap) : n + '명') + '</b></span><span>결제 <b>' + paid + '명</b></span><span>미결제 ' + unTxt + '</span>' + (wait ? '<span>대기 <b>' + wait + '명</b></span>' : '') };
 }
 const fullDate = d => d.slice(0, 4) + '년 ' + (+d.slice(5, 7)) + '월 ' + (+d.slice(8)) + '일 (' + wd(d) + ')';
 // 학부모 앱 행사 신청: 아직 행사표에 안 넣은 것 (행사표를 열면 자동으로 들어감)
@@ -2153,6 +2166,7 @@ function eventSetup(ev0, isNew) {
     '<label class="f">비회원 금액 <small style="color:var(--muted)">(비워 두면 기본 금액과 같아요 · 품목이 있으면 품목 금액)</small></label><input class="inp" id="eGB" inputmode="numeric" placeholder="예: 60000" value="' + (ev.gbase != null && ev.gbase !== '' ? ev.gbase : '') + '">' +
     // 2026-12-01 사용자: 예전 신청표처럼 한 줄씩 칸으로 (품목·선택 항목·체크 칸)
     '<label class="f">품목 · 금액 <small style="color:var(--muted)">(품목이 없으면 기본 금액 하나로 계산해요)</small></label><div id="ePR"></div><div class="chips" style="margin-top:6px"><button data-ad="prod">+ 품목 추가</button></div>' +
+    '<label class="f">전체 인원 제한 <small style="color:var(--muted)">(비워 두면 제한 없어요 · 다 차면 학부모 앱에 \'신청 마감\')</small></label><input class="inp" id="eCap" inputmode="numeric" placeholder="예: 40" value="' + (+ev.cap > 0 ? +ev.cap : '') + '">' + // 2026-12-08 사용자: 전체 인원 제한
     '<label class="f">선택 항목 (색상·사이즈·시간 등) <small style="color:var(--muted)">(보기를 쉼표로 적으면 고르는 칸, 비우면 직접 적는 칸)</small></label><div id="eOR"></div><div class="chips" style="margin-top:6px"><button data-ad="opt">+ 항목 추가</button><button data-ad="cloth">+ 옷 사이즈</button><button data-ad="shoe">+ 신발 사이즈</button><button data-ad="dobok">품도복 양식 넣기</button></div>' +
     '<label class="f">체크 칸 <small style="color:var(--muted)">(예: 양말, 신발)</small></label><div id="eCR"></div><div style="margin-top:6px"><input class="inp" id="eCNew" placeholder="체크 칸 이름을 다 적은 뒤 &#39;체크 칸 만들기&#39;를 눌러 주세요" style="width:100%;font-size:14px"><div class="chips" style="margin-top:6px"><button data-ad="chk">+ 체크 칸 만들기</button></div></div>' +
     '<label class="f">준비물 (학부모 앱 신청 화면에도 보여요)</label><textarea class="inp" id="ePrep" rows="2" maxlength="300" placeholder="예: 도복, 물통, 실내화">' + esc(ev.prep || '') + '</textarea>' +
@@ -2172,14 +2186,19 @@ function eventSetup(ev0, isNew) {
     '<div id="eEGrp"' + (elg.mode === 'grp' ? '' : ' hidden') + '><div class="chips" id="eEg" style="margin-top:8px">' + egrps().map(g => '<button data-eg="' + esc(g.n) + '" class="' + ((elg.grps || []).includes(g.n) ? 'on' : '') + '">' + esc(g.n) + ' <small>' + g.a + '~' + g.b + '살</small></button>').join('') + '</div><p class="help">여러 개 고를 수 있어요. 분류를 더 만들거나 나이를 바꾸려면 관리자가 설정 → 행사 신청 분류에서 해요.</p></div></div></div>' +
     '<div class="foot">' + (!isNew ? '<button class="del" id="eX">삭제</button>' : '') + '<span class="sp"></span><button data-close>취소</button><button class="save" id="eOk">' + (isNew ? '만들기' : '저장') + '</button></div>', ov => {
     const g = id => ov.querySelector('#' + id);
-    const RP = (ev.products || []).map(p => ({ n: p.n, p: p.p ? String(p.p) : '' })), RO = (ev.options || []).map(o => ({ n: o.n, c: (o.c || []).join(', ') })), RC = (ev.checks || []).slice();
+    const RP = (ev.products || []).map(p => ({ n: p.n, p: p.p ? String(p.p) : '' })), RO = (ev.options || []).map(o => ({ n: o.n, c: (o.c || []).join(', '), lim: { ...(o.lim || {}) }, grp: !!o.grp })), RC = (ev.checks || []).slice();
     const rIn = (k, i, j, v, ph, w) => '<input class="inp" data-rv="' + k + '" data-i="' + i + '" data-j="' + j + '" value="' + esc(v) + '" placeholder="' + ph + '" style="min-width:0;' + (w ? 'width:' + w + 'px;flex:none' : 'flex:1') + '">';
     const rX = (k, i) => '<button class="btn" data-rx="' + k + '" data-i="' + i + '" style="flex:none;padding:0 12px" aria-label="지우기">✕</button>';
     const drawR = () => { g('ePR').innerHTML = RP.map((p, i) => '<div class="row" style="margin-top:6px">' + rIn('p', i, 'n', p.n, '품목 이름 (예: 도복)') + rIn('p', i, 'p', p.p, '금액', 100) + rX('p', i) + '</div>').join('');
-      g('eOR').innerHTML = RO.map((o, i) => '<div class="row" style="margin-top:6px">' + rIn('o', i, 'n', o.n, '항목 이름', 100) + rIn('o', i, 'c', o.c, '보기 (쉼표로 구분)') + rX('o', i) + '</div>').join('');
+      // 2026-12-08 사용자: 선택지마다 인원 제한 · 그 항목으로 명단 나누기(구분)
+      g('eOR').innerHTML = RO.map((o, i) => { const ch = String(o.c).split(/[,，]/).map(x => x.trim()).filter(Boolean);
+        return '<div style="margin-top:6px"><div class="row">' + rIn('o', i, 'n', o.n, '항목 이름', 100) + rIn('o', i, 'c', o.c, '보기 (쉼표로 구분)') + rX('o', i) + '</div>' +
+        (ch.length ? '<div style="margin:6px 0 2px 4px;font-size:13px;color:var(--muted)"><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-og="' + i + '"' + (o.grp ? ' checked' : '') + ' style="width:18px;height:18px;accent-color:var(--brand)"> 이 항목으로 명단 나누기 (구분)</label>' +
+          '<div style="margin-top:6px">보기별 인원 제한 <small>(비우면 제한 없음)</small></div><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px">' + ch.map(c => '<label style="display:flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:10px;padding:2px 6px 2px 8px"><span style="color:var(--ink);font-weight:700">' + esc(c) + '</span><input class="inp" data-ol="' + i + '" data-c="' + esc(c) + '" inputmode="numeric" placeholder="-" value="' + (+(o.lim || {})[c] > 0 ? +o.lim[c] : '') + '" style="width:54px;min-width:0;padding:6px;text-align:center">명</label>').join('') + '</div></div>' : '') + '</div>'; }).join('');
       g('eCR').innerHTML = RC.map((c, i) => '<div class="row" style="margin-top:6px">' + rIn('c', i, '', c, '체크 칸 이름') + rX('c', i) + '</div>').join(''); };
     drawR();
-    ov.addEventListener('input', e => { const t = e.target; if (!t.dataset.rv) return; const i = +t.dataset.i; if (t.dataset.rv === 'p') RP[i][t.dataset.j] = t.value; else if (t.dataset.rv === 'o') RO[i][t.dataset.j] = t.value; else RC[i] = t.value; });
+    ov.addEventListener('input', e => { const t = e.target; if (t.dataset.ol != null) { const o = RO[+t.dataset.ol]; o.lim = o.lim || {}; const n = +t.value.replace(/\D/g, ''); if (n > 0) o.lim[t.dataset.c] = n; else delete o.lim[t.dataset.c]; return; } if (!t.dataset.rv) return; const i = +t.dataset.i; if (t.dataset.rv === 'p') RP[i][t.dataset.j] = t.value; else if (t.dataset.rv === 'o') RO[i][t.dataset.j] = t.value; else RC[i] = t.value; });
+    ov.addEventListener('change', e => { const t = e.target; if (t.dataset.og != null) { const i = +t.dataset.og; RO.forEach((o, k) => { o.grp = k === i ? t.checked : false; }); drawR(); return; } if (t.dataset.rv === 'o' && t.dataset.j === 'c') drawR(); }); // 보기를 다 적고 나오면 인원 칸이 생김
     ov.addEventListener('click', e => { const x = e.target.closest('[data-rx]'), a = e.target.closest('[data-ad]'); if (!x && !a) return; e.preventDefault();
       if (x) ({ p: RP, o: RO, c: RC })[x.dataset.rx].splice(+x.dataset.i, 1);
       if (a) { const k = a.dataset.ad; if (k === 'prod') RP.push({ n: '', p: '' }); if (k === 'opt') RO.push({ n: '', c: '' }); if (k === 'chk') { const nv = g('eCNew').value.split(/[,，]/).map(x => x.trim()).filter(Boolean); if (!nv.length) { g('eCNew').focus(); return toast('체크 칸 이름을 먼저 적어 주세요'); } nv.forEach(x => { if (!RC.includes(x)) RC.push(x); }); g('eCNew').value = ''; }
@@ -2204,7 +2223,8 @@ function eventSetup(ev0, isNew) {
       ev.title = g('eT').value.trim(); if (!ev.title) return toast('이름을 적어 주세요');
       ev.date = g('eD').value; ev.base = +g('eB').value.replace(/\D/g, '') || 0; { const gb = g('eGB').value.replace(/\D/g, ''); ev.gbase = gb === '' ? '' : +gb; }
       ev.products = RP.map(p => ({ n: String(p.n).trim(), p: +String(p.p).replace(/[^\d]/g, '') || 0 })).filter(p => p.n);
-      ev.options = RO.filter(o => String(o.n).trim()).map(o => { let ch = String(o.c).split(/[,，]/).map(x => x.trim()).filter(Boolean); if (!ch.length && /사이즈/.test(o.n)) for (let s = 90; s <= 190; s += 10) ch.push(String(s)); return { n: o.n.trim(), c: ch }; });
+      ev.options = RO.filter(o => String(o.n).trim()).map(o => { let ch = String(o.c).split(/[,，]/).map(x => x.trim()).filter(Boolean); if (!ch.length && /사이즈/.test(o.n)) for (let s = 90; s <= 190; s += 10) ch.push(String(s)); const lim = {}; ch.forEach(c => { const n = +(o.lim || {})[c] || 0; if (n > 0) lim[c] = n; }); return { n: o.n.trim(), c: ch, ...(Object.keys(lim).length ? { lim } : {}), ...(o.grp && ch.length ? { grp: true } : {}) }; });
+      ev.cap = +g('eCap').value.replace(/\D/g, '') || 0;
       ev.checks = [...new Set(RC.map(x => String(x).trim()).filter(Boolean))];
       ev.free = !ev.base && !(ev.gbase > 0) && !ev.products.some(p => p.p > 0); // 금액을 하나도 안 적으면 무료 (2026-12-01)
       ev.prep = g('ePrep').value.trim(); ev.give = g('eG').checked; if (g('eComp')) ev.comp = g('eComp').checked;
@@ -2272,15 +2292,28 @@ function eventSheet(ev0) {
     S._evDraw = () => { const sh = document.querySelector('.sheet.full'); if (!sh) return; const y = sh.scrollTop; sh.querySelector('#evBody').innerHTML = body(); sh.scrollTop = y; };
     const pend0 = pendSigns(), pendBox = pend0.length ? '<div class="ckq" style="margin:0 0 12px"><div class="sh"><h2>학부모 앱 새 신청 <em>' + pend0.length + '</em></h2></div>' + pend0.map(x => '<div class="cki" data-sg="' + esc(x.ev + '|' + x.kid) + '"><div class="ch"><b>' + esc(x.kid) + '</b><span class="when">' + esc(x.rel || '학부모') + ' · ' + whenAt(x.upd || x.at) + '</span></div>' + (signInfo(x) ? '<p><small>' + esc(signInfo(x)) + '</small></p>' : '') + '<div class="pb2"><button class="btn g" data-sgs="ok">확인했어요</button><button class="btn" data-sgs="hold">보류 (인원 마감)</button></div></div>').join('') + '</div>' : '';
     const nWait = rows.filter(r => r.wait).length, unpaid = act.filter(r => !r.paid);
+    // 👥 인원 제한 · 구분 (2026-12-08 사용자)
+    const tk = evTake(ev), G = evGrp(ev), ownR = {}; rows.forEach(r => { if (!r.guest) ownR[r.name] = r; });
+    const chOf = r => { if (!G) return ''; const v = (r.opts || {})[G.n]; return v || (r.guest && r.via && ownR[r.via] ? (ownR[r.via].opts || {})[G.n] || '' : ''); };
+    const limBox = () => { const L = (ev.options || []).filter(o => o.lim && Object.keys(o.lim).length); if (!(+ev.cap > 0) && !L.length && !G) return '';
+      const chip = (k, n, cap) => '<span style="display:inline-flex;gap:4px;align-items:center;padding:4px 10px;border-radius:999px;font-size:13px;font-weight:700;' + (cap > 0 && n >= cap ? 'background:#FDECEC;color:#B3261E' : 'background:#F2F4F7;color:var(--ink)') + '">' + esc(k) + ' <b>' + capTxt(n, cap) + '</b></span>';
+      return '<div class="card" style="margin-top:10px;padding:10px 12px"><b>👥 인원</b> <small style="color:var(--muted)">학부모 앱 새 신청 포함 · 대기 빼고</small><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">' + chip('전체', tk.tot, +ev.cap || 0) +
+        [...new Set([...(G ? [G] : []), ...L])].map(o => o.c.map(c => chip(c, ((tk.by[o.n] || {})[c]) || 0, +(o.lim || {})[c] || 0)).join('')).join('') + '</div></div>'; };
+    const capWarn = () => { const w = []; if (+ev.cap > 0 && tk.tot > ev.cap) w.push('전체 ' + tk.tot + '/' + ev.cap + '명'); (ev.options || []).forEach(o => Object.entries(o.lim || {}).forEach(([c, n]) => { const v = (tk.by[o.n] || {})[c] || 0; if (v > n) w.push(c + ' ' + v + '/' + n + '명'); })); return w.length ? '<p class="help" style="color:#B3261E;font-weight:700">⚠ 인원 제한을 넘었어요: ' + esc(w.join(' · ')) + '</p>' : ''; };
+    const okF = r => flt === '전체' || (flt.startsWith('g:') ? !r.wait && !r.appCancel && chOf(r) === flt.slice(2) : flt === '대기' ? r.wait : flt === '미결제' ? !r.wait && !r.appCancel && !r.paid : !r.wait && !r.appCancel && r.paid);
+    const listHtml = () => { const L = rows.map((r, i) => [r, i]).filter(([r]) => okF(r)); if (!L.length) return '<p class="empty">' + (flt.startsWith('g:') ? flt.slice(2) : flt) + '인 사람이 없어요</p>';
+      if (!G || flt !== '전체') return L.map(([r, i]) => card(r, i)).join('');
+      const keys = [...G.c, '']; return keys.map(k => { const M = L.filter(([r]) => chOf(r) === k); if (!M.length) return ''; const lim = k ? +(G.lim || {})[k] || 0 : 0, n = k ? ((tk.by[G.n] || {})[k] || 0) : M.filter(([r]) => !r.wait && !r.appCancel).length;
+        return '<div style="margin:14px 2px 6px;padding:8px 12px;border-radius:12px;background:' + (k ? 'var(--brand)' : '#98A2B3') + ';color:#fff;font-weight:800;display:flex;justify-content:space-between"><span>' + esc(k || G.n + ' 아직 안 고름') + '</span><span>' + (k ? capTxt(n, lim) : n + '명') + '</span></div>' + M.map(([r, i]) => card(r, i)).join(''); }).join(''); };
     const body = () => pendBox + (free ? '<div class="sumbar"><div><small>' + W + ' 인원</small><b>' + act.length + '명</b></div><div><small>대기</small><b>' + nWait + '명</b></div><div><small>' + (goods ? '지급' : ev.van ? '하원차' : '참가비') + '</small><b>' + (goods ? act.filter(r => r.given).length + '/' + act.length : ev.van ? act.filter(r => r.van).length + '명' : '무료') + '</b></div></div>'
       : '<div class="sumbar"><div><small>' + W + ' 인원</small><b>' + act.length + '명</b></div><div style="background:var(--okbg)"><small>결제 완료</small><b style="color:var(--ok)">' + (act.length - unpaid.length) + '명</b></div><div style="background:#FFF1E6"><small>미결제</small><b style="color:#B54708">' + unpaid.length + '명</b></div></div>' + (goods && give ? '<p class="help">지급 ' + act.filter(r => r.given).length + '/' + act.length + '</p>' : '')) +
       (free ? '' : act.some(r => !r.paid) ? '<p class="help">미결제: ' + act.filter(r => !r.paid).map(r => esc(r.name)).join(', ') + '</p>' /* 합산 금액은 안 보여 줌 (2026-12-02 사용자) */ : act.length ? '<p class="help" style="color:var(--ok)">모두 결제했어요</p>' : '') +
-      compBox() + (act.filter(r => !r.guest).length && catOf(ev) !== 'buy' ? '<button class="btn" id="evJournal" style="width:100%;margin-top:10px">📣 ' + W + '한 제자 보호자에게 알림장 쓰기</button>' : '') + // 2026-11-16: 행사·물품 신청표 → 알림장
+      limBox() + capWarn() + compBox() + (act.filter(r => !r.guest).length && catOf(ev) !== 'buy' ? '<button class="btn" id="evJournal" style="width:100%;margin-top:10px">📣 ' + W + '한 제자 보호자에게 알림장 쓰기</button>' : '') + // 2026-11-16: 행사·물품 신청표 → 알림장
       (rows.some(r => r.guest && !r.appCancel) ? '<button class="btn" id="evGuests" style="width:100%;margin-top:10px">📋 비회원 ' + rows.filter(r => r.guest && !r.appCancel).length + '명 연락처 모아 보기</button>' : '') +
       '<div class="row" style="margin-top:12px"><button class="btn g" id="evAdd" style="flex:1">+ 사람 추가</button><button class="btn" id="evSet">설정</button><button class="btn" id="evDone">' + (ev.closed ? '다시 진행' : '완료로') + '</button></div>' +
       tally() +
-      (rows.length ? '<div class="flt">' + (free ? [['전체', rows.length], ['대기', nWait]] : [['전체', rows.length], ['미결제', unpaid.length], ['결제 완료', act.length - unpaid.length], ['대기', nWait]]).map(([k, n]) => '<button data-flt="' + k + '"' + (flt === k ? ' class="on"' : '') + '>' + k + ' ' + n + '</button>').join('') + '<button data-pdf="1" style="margin-left:auto">PDF 저장</button></div>' : '') +
-      (rows.length ? '<div class="evrows">' + (rows.map((r, i) => [r, i]).filter(([r]) => flt === '전체' || (flt === '대기' ? r.wait : flt === '미결제' ? !r.wait && !r.appCancel && !r.paid : !r.wait && !r.appCancel && r.paid)).map(([r, i]) => card(r, i)).join('') || '<p class="empty">' + flt + '인 사람이 없어요</p>') + '</div>' : '<p class="empty">+ 사람 추가로 명단을 넣어 주세요</p>') + // 2026-11-20 사용자: 명단 칸 안 스크롤 때문에 화면이 끊겨서 → 칸 없이 화면 전체로 스크롤
+      (rows.length ? '<div class="flt">' + (free ? [['전체', rows.length], ['대기', nWait]] : [['전체', rows.length], ['미결제', unpaid.length], ['결제 완료', act.length - unpaid.length], ['대기', nWait]]).concat(G ? G.c.map(c => ['g:' + c, act.filter(r => chOf(r) === c).length]) : []).map(([k, n]) => '<button data-flt="' + esc(k) + '"' + (flt === k ? ' class="on"' : '') + '>' + esc(k.startsWith('g:') ? k.slice(2) : k) + ' ' + n + '</button>').join('') + '<button data-pdf="1" style="margin-left:auto">PDF 저장</button></div>' : '') +
+      (rows.length ? '<div class="evrows">' + listHtml() + '</div>' : '<p class="empty">+ 사람 추가로 명단을 넣어 주세요</p>') + // 2026-11-20 사용자: 명단 칸 안 스크롤 때문에 화면이 끊겨서 → 칸 없이 화면 전체로 스크롤
       '<h3>댓글 ' + cms.length + '</h3>' + cmList(cms) + '<div class="row" style="margin-top:8px"><input class="inp" id="evC" placeholder="댓글 달기"><button class="btn g" id="evCo">등록</button></div>';
     return body();
   };
@@ -2323,7 +2356,7 @@ function eventSheet(ev0) {
       if (a === 'towait') { r.wait = true; redraw(); return queue(r.name + ' 대기로'); }
       if (a === 'ginfo') return guestEdit(ev, r, () => { redraw(); queue(r.name + ' 비회원 정보'); });
     });
-    ov.addEventListener('change', e => { const el = e.target, box = el.closest('.er'); if (!box) return; const r = ev.rows[box.dataset.i]; if (el.dataset.a === 'opt' || el.dataset.a === 'optt') { r.opts = r.opts || {}; r.opts[el.dataset.o] = el.value; queue(r.name + ' ' + el.dataset.o + ' ' + el.value); } if (el.dataset.a === 'memo') { r.memo = el.value; queue(r.name + ' 비고'); } });
+    ov.addEventListener('change', e => { const el = e.target, box = el.closest('.er'); if (!box) return; const r = ev.rows[box.dataset.i]; if (el.dataset.a === 'opt' || el.dataset.a === 'optt') { r.opts = r.opts || {}; r.opts[el.dataset.o] = el.value; queue(r.name + ' ' + el.dataset.o + ' ' + el.value); if ((evGrp(ev) || {}).n === el.dataset.o || (ev.options || []).some(o => o.n === el.dataset.o && o.lim)) redraw(); } if (el.dataset.a === 'memo') { r.memo = el.value; queue(r.name + ' 비고'); } });
     ov.addEventListener('keydown', e => { if (e.target.id === 'evC' && e.key === 'Enter' && !e.isComposing) ov.querySelector('#evCo').click(); });
     sheetOnClose = flush;
     if (adopted) queue('학부모 앱 신청 ' + adopted + '건 반영');

@@ -1827,16 +1827,28 @@ async function growData(env, names) {
       const evMap = L => (L || []).map(e => ({ name: e.name, unit: e.unit, lower: !!e.lower, months: e.months, pf: !!e.pf })), eventsY = {}; Object.keys(snaps).forEach(y => { eventsY[y] = evMap(evsOfY(+y)); });
       return { ok: true, year: y0, events: evMap(evs), eventsY, kids };
 }
+// 👥 인원 세기 (2026-12-08 사용자: 전체·선택지별 인원 제한) — 업무 앱 evTake와 같은 규칙. 명단(대기·학부모 취소 빼고) + 아직 확인 안 한 학부모 앱 신청(+같이 오는 친구·가족). skip = 그 제자 자리는 빼고 셈(신청 내용 바꿀 때)
+function evTaken(d, pend, skip) {
+  const rows = (d.rows || []).filter(r => r && !r.wait && !r.appCancel && !(skip && (r.name === skip && !r.guest || r.guest && r.via === skip))), own = {}; rows.forEach(r => { if (!r.guest) own[r.name] = r; });
+  const by = {}; let tot = 0;
+  const add = (opts, n) => { tot += n; for (const o of (d.options || [])) { const v = (opts || {})[o.n]; if (v) { by[o.n] = by[o.n] || {}; by[o.n][v] = (by[o.n][v] || 0) + n; } } };
+  rows.forEach(r => add(r.guest && r.via && own[r.via] && !Object.values(r.opts || {}).some(Boolean) ? own[r.via].opts : r.opts, 1));
+  for (const p of pend) { if (p.kid === skip || own[p.kid]) continue; const x = J(p.data, {}); add(x.opts, 1 + (x.fr || []).length + (x.fam || []).length); }
+  return { tot, by };
+}
+const evHasLim = d => +d.cap > 0 || (d.options || []).some(o => o.lim && Object.keys(o.lim).length);
 async function openEvents(env, kids, preview) {
   const day = kstDay(), rows = await all(env, "SELECT id, data FROM items WHERE type = 'event' AND del = 0");
   const mine = kids.length ? await all(env, 'SELECT ev, kid, data, cancel, state, at FROM esign WHERE kid IN (' + kids.map(() => '?').join(',') + ')', ...kids) : [];
+  const pendAll = rows.some(r => evHasLim(J(r.data, {}))) ? await all(env, "SELECT ev, kid, data FROM esign WHERE cancel = 0 AND state = ''") : [];
   const out = [], grps = await egrpGet(env), births = rows.some(r => { const e = J(r.data, {}).elig; return e && e.mode && e.mode !== 'all'; }) ? await kidBirths(env, kids) : {};
   for (const r of rows) {
     const d = J(r.data, {}); if (!d.pub || d.closed || d.kind === 'goods') continue;
     const yr = +(d.date || day).slice(0, 4), okKids = kids.filter(k => eligOk(d.elig, births[k], yr, grps, k)); if (!okKids.length && !preview) continue; // 신청 대상이 아닌 가정에는 안 보임 (2026-11-13)
     const w = evWindow(d, day); if (!w.open || (d.date && d.date < day)) continue;
     const staff = new Set((d.rows || []).filter(x => x && !x.guest).map(x => x.name)); // 비회원 줄은 빼고 (회원과 이름이 같아도 '신청됨'으로 안 보이게, 2026-11-16)
-    out.push({ id: r.id, title: d.title, date: d.date || '', desc: str(d.desc, 1000), prep: str(d.prep, 300), elig: okKids, eligText: eligText(d.elig, grps), base: +d.base || 0, gbase: d.gbase === '' || d.gbase == null ? null : +d.gbase || 0, products: (d.products || []).map(p => ({ n: p.n, p: +p.p || 0 })), options: (d.options || []).map(o => ({ n: o.n, c: o.c || [] })), van: !!d.van, fr: !!d.fr, close: w.close, canEdit: w.canEdit,
+    out.push({ id: r.id, title: d.title, date: d.date || '', desc: str(d.desc, 1000), prep: str(d.prep, 300), elig: okKids, eligText: eligText(d.elig, grps), base: +d.base || 0, gbase: d.gbase === '' || d.gbase == null ? null : +d.gbase || 0, products: (d.products || []).map(p => ({ n: p.n, p: +p.p || 0 })), options: (d.options || []).map(o => ({ n: o.n, c: o.c || [], ...(o.lim ? { lim: o.lim } : {}) })), van: !!d.van, fr: !!d.fr, close: w.close, canEdit: w.canEdit,
+      ...(evHasLim(d) ? { cap: +d.cap || 0, taken: evTaken(d, pendAll.filter(p => p.ev === r.id)) } : {}),
       mine: kids.map(k => { const m0 = mine.find(x => x.ev === r.id && x.kid === k), m = m0 && m0.state === 'staff' && staff.has(k) ? null : m0; // 도장에서 뺐다가 다시 넣으면 다시 '도장에서 접수'
         return { kid: k, applied: !!(m && !m.cancel) || (!m && staff.has(k)), byStaff: !m && staff.has(k), cancel: !!(m && m.cancel), staffCx: !!(m && m.cancel && m.state === 'staff'), hold: !!(m && !m.cancel && m.state === 'hold'), okd: !!(m && !m.cancel && m.state === 'in'), data: m ? J(m.data, {}) : null }; }) });
   }
@@ -1853,6 +1865,11 @@ async function esignSet(env, b, kids) {
   const x = b.data || {}, ps = d.products || [];
   const data = { prods: (Array.isArray(x.prods) ? x.prods : []).map(n => n | 0).filter(n => n >= 0 && n < ps.length), opts: {}, van: x.van === true ? true : x.van === false ? false : null, memo: str(x.memo, 100), fr: (d.fr && Array.isArray(x.fr) ? x.fr : []).slice(0, 5).map(v => str(v, 10).trim()), fam: (d.fr && Array.isArray(x.fam) ? x.fam : []).slice(0, 5).map(v => str(v, 10).trim()) }; // 👪 fam = 같이 오는 가족(도장 안 다니는 형제, 2026-12-02) · 👫 같이 신청하는 친구 (이름 모르면 빈칸, 2026-12-01)
   for (const o of (d.options || [])) { const v = str((x.opts || {})[o.n], 30); if (v && (!o.c.length || o.c.includes(v))) data.opts[o.n] = v; }
+  if (!b.cancel && evHasLim(d)) { // 👥 자리가 다 찼으면 받지 않음 (2026-12-08 사용자)
+    const t = evTaken(d, await all(env, "SELECT ev, kid, data FROM esign WHERE ev = ? AND cancel = 0 AND state = ''", ev), kid), need = 1 + data.fr.length + data.fam.length;
+    if (+d.cap > 0 && t.tot + need > d.cap) return { ok: false, full: true, error: '신청 인원이 다 찼어요' + (d.cap - t.tot > 0 ? ' (남은 자리 ' + (d.cap - t.tot) + '명)' : '') + '. 도장으로 문의해 주세요' };
+    for (const o of (d.options || [])) { const v = data.opts[o.n], n = v && +(o.lim || {})[v]; if (n && ((t.by[o.n] || {})[v] || 0) + need > n) { const left = n - ((t.by[o.n] || {})[v] || 0); return { ok: false, full: true, error: v + '은(는) 자리가 다 찼어요' + (left > 0 ? ' (남은 자리 ' + left + '명)' : '') + '. 다른 ' + o.n + '을(를) 골라 주세요' }; } }
+  }
   const cancel = b.cancel ? 1 : 0, now = Date.now(), had = await one(env, 'SELECT cancel FROM esign WHERE ev = ? AND kid = ?', ev, kid);
   if (cancel && !had) return { ok: true };
   await run(env, "INSERT INTO esign (ev, kid, data, rel, cancel, state, at, upd) VALUES (?, ?, ?, ?, ?, '', ?, ?) ON CONFLICT(ev, kid) DO UPDATE SET data = excluded.data, rel = excluded.rel, cancel = excluded.cancel, state = '', upd = excluded.upd", ev, kid, JSON.stringify(data), str(b.rel, 10), cancel, now, now);

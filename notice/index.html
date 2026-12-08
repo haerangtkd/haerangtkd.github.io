@@ -1015,13 +1015,18 @@
   }
   document.addEventListener('click', e => { if (e.target.closest('[data-qwin]')) { e.preventDefault(); return openPage('grow'); } }); // 🏆 분기 1위 카드 → 성장 리포트
   document.addEventListener('click', e => { const b = e.target.closest('[data-env]'); if (!b) return; e.stopPropagation(); e.preventDefault(); openEnv(+b.dataset.env); }, true);
+  // 👥 인원 제한 (2026-12-08): 남은 자리 = 제한 - 지금 신청한 사람 (내 신청은 다시 더해 줌)
+  const evOwnN = m => m && m.applied && !m.cancel ? 1 + ((m.data || {}).fr || []).length + ((m.data || {}).fam || []).length : 0;
+  const evCapLeft = (ev, m) => ev.cap > 0 && ev.taken ? ev.cap - ev.taken.tot + evOwnN(m) : Infinity;
+  const evOptLeft = (ev, o, c, m) => { const n = +(o.lim || {})[c]; if (!n || !ev.taken) return Infinity; return n - (((ev.taken.by || {})[o.n] || {})[c] || 0) + (m && ((m.data || {}).opts || {})[o.n] === c ? evOwnN(m) : 0); };
+  const evFull = (ev, m) => !(m && m.applied) && evCapLeft(ev, m) <= 0;
   function evSection(k) {
     if (!evFor(k).length) return '';
     return '<section class="sec" id="secEv"><h2>행사 신청</h2>' + evFor(k).map(ev => {
       const m = (ev.mine || []).find(x => x.kid === k) || {};
-      const st = m.hold ? '<span class="ev-st c">보류 (인원 마감)</span>' : m.applied ? '<span class="ev-st">' + (m.byStaff ? '도장에서 접수했어요' : m.okd ? '도장에서 확인했어요' : '신청했어요 · 확인 중') + '</span>' : m.cancel ? '<span class="ev-st c">' + (m.staffCx ? '도장에서 취소했어요' : '취소했어요') + '</span>' : !ev.canEdit ? '<span class="ev-st c">신청 마감</span>' : '';
+      const st = m.hold ? '<span class="ev-st c">보류 (인원 마감)</span>' : m.applied ? '<span class="ev-st">' + (m.byStaff ? '도장에서 접수했어요' : m.okd ? '도장에서 확인했어요' : '신청했어요 · 확인 중') + '</span>' : m.cancel ? '<span class="ev-st c">' + (m.staffCx ? '도장에서 취소했어요' : '취소했어요') + '</span>' : !ev.canEdit ? '<span class="ev-st c">신청 마감</span>' : evFull(ev, m) ? '<span class="ev-st c">인원 마감</span>' : '';
       return '<button class="evc" data-ev="' + esc(ev.id) + '"><div class="eh"><b>' + esc(ev.title) + '</b>' + st + '</div><div class="em">' + esc([ev.date ? evDay(ev.date) : '', evPrice(ev), ev.canEdit && ev.close ? evShort(ev.close) + '까지 신청' : ''].filter(Boolean).join(' · ')) + '</div>' + (ev.prep ? '<div class="em">🎒 ' + esc(ev.prep) + '</div>' : '') + (ev.eligText ? '<div class="em">👥 대상 ' + esc(ev.eligText) + '</div>' : '') +
-        (!m.applied && ev.canEdit ? '<span class="ack-btn">' + ((me() || {}).staff ? '신청표 미리보기' : m.cancel ? '다시 신청하기' : '신청하기') + '</span>' : '') + '</button>';
+        (!m.applied && ev.canEdit && !evFull(ev, m) ? '<span class="ack-btn">' + ((me() || {}).staff ? '신청표 미리보기' : m.cancel ? '다시 신청하기' : '신청하기') + '</span>' : '') + '</button>';
     }).join('') + '</section>';
   }
   function evSheet(id, kidArg, chain = [], pre = null) { // chain = 이어서 신청할 형제 · pre = 앞 형제가 고른 것 (2026-12-01)
@@ -1041,14 +1046,15 @@
     const total = () => ev.products.length ? st.prods.reduce((a, i) => a + ((ev.products[i] || {}).p || 0), 0) : ev.base;
     const famFee = () => ev.products.length ? total() : (ev.gbase != null ? ev.gbase : ev.base); // 가족은 비회원 금액(없으면 기본 금액)
     const famTot = () => st.fam.length * famFee();
+    const need = () => 1 + st.fr.length + st.fam.length, capL = () => evCapLeft(ev, m); // 👥 2026-12-08
     const frIn = (L, key, ph, x) => L.map((f, i) => '<div style="display:flex;gap:6px;margin-top:6px"><input class="m" data-' + key + '="' + i + '" maxlength="10" placeholder="' + ph + ' ' + (i + 1) + ' 이름" value="' + esc(f) + '" style="flex:1;min-width:0">' + (x ? '<button class="frx" data-' + key + 'x="' + i + '" style="border:1.5px solid var(--line);background:#fff;border-radius:12px;width:46px;font-size:18px;color:var(--muted)">×</button>' : '') + '</div>').join('');
     const sh = document.createElement('div'); sh.className = 'sheet ev-sh';
     const draw = () => {
       const edit = ev.canEdit && !m.byStaff;
       sh.innerHTML = '<div class="in"><h3>' + esc(ev.title) + '</h3><p class="help-l">' + (chain.length || pre ? '<b style="color:var(--brand)">👫 같이 신청 · </b>' : '') + esc([k, ev.date ? evDay(ev.date) : '', ev.canEdit && ev.close ? evShort(ev.close) + '까지 신청' : ''].filter(Boolean).join(' · ')) + '</p>' +
-        (ev.desc ? '<p class="d">' + esc(ev.desc) + '</p>' : '') + (ev.prep ? '<p class="d"><b>🎒 준비물</b> ' + esc(ev.prep) + '</p>' : '') +
+        (ev.desc ? '<p class="d">' + esc(ev.desc) + '</p>' : '') + (capL() !== Infinity ? '<p class="d" style="font-weight:700;color:' + (capL() < need() ? '#B3261E' : 'var(--ink)') + '">👥 ' + (capL() <= 0 ? '신청 인원이 다 찼어요' : '남은 자리 ' + capL() + '명') + '</p>' : '') + (ev.prep ? '<p class="d"><b>🎒 준비물</b> ' + esc(ev.prep) + '</p>' : '') +
         (ev.products.length ? '<label class="f">신청할 항목</label><div class="opts" data-g="prod">' + ev.products.map((p, i) => '<button data-v="' + i + '" class="' + (st.prods.includes(i) ? 'on' : '') + '">' + esc(p.n) + (+p.p ? ' ' + won(p.p) : '') + '</button>').join('') + '</div>' : '') +
-        ev.options.map(o => '<label class="f">' + esc(o.n) + '</label>' + (o.c.length ? '<div class="opts" data-g="opt" data-o="' + esc(o.n) + '">' + o.c.map(c => '<button data-v="' + esc(c) + '" class="' + (st.opts[o.n] === c ? 'on' : '') + '">' + esc(c) + '</button>').join('') + '</div>' : '<input class="m" data-o="' + esc(o.n) + '" maxlength="30" value="' + esc(st.opts[o.n] || '') + '">')).join('') +
+        ev.options.map(o => '<label class="f">' + esc(o.n) + '</label>' + (o.c.length ? '<div class="opts" data-g="opt" data-o="' + esc(o.n) + '">' + o.c.map(c => { const lf = evOptLeft(ev, o, c, m), no = lf < need() && st.opts[o.n] !== c; return '<button data-v="' + esc(c) + '" class="' + (st.opts[o.n] === c ? 'on' : '') + '"' + (no ? ' data-full="1" style="opacity:.45"' : '') + '>' + esc(c) + (lf !== Infinity ? ' <small style="font-weight:600;color:' + (lf <= 0 ? '#B3261E' : 'var(--muted)') + '">· ' + (lf <= 0 ? '마감' : '남은 자리 ' + lf + '명') + '</small>' : '') + '</button>'; }).join('') + '</div>' : '<input class="m" data-o="' + esc(o.n) + '" maxlength="30" value="' + esc(st.opts[o.n] || '') + '">')).join('') +
         (ev.van ? '<label class="f">하원차</label><div class="opts" data-g="van"><button data-v="1" class="' + (st.van === true ? 'on' : '') + '">타요</button><button data-v="0" class="' + (st.van === false ? 'on' : '') + '">안 타요</button></div>' : '') +
         ((ev.fr && edit) || st.fr.length || st.fam.length ? '<label class="f">가족·친구도 같이 신청할게요</label>' + // 👪👫 가족 추가 | 친구 추가 (2026-12-02 사용자)
           (st.fam.length ? '<p class="help-l" style="margin:8px 4px 0;font-weight:700">👪 가족 (도장 안 다니는 형제)</p>' + frIn(st.fam, 'fa', '가족', edit) : '') +
@@ -1062,6 +1068,7 @@
         (m.hold ? '<p class="help-l" style="margin-top:14px;color:#B3261E">신청 인원이 마감되어 보류되었습니다. 인원 증가 및 여유 자리가 생길 경우 연락드리겠습니다.</p>' : '') + // 2026-11-18
         ((me() || {}).staff ? '<p class="help-l" style="margin-top:14px;text-align:center;color:var(--brand);font-weight:700">👩‍🏫 지도진 미리보기예요. 학부모님은 여기서 신청하기 버튼이 보여요</p>'
           : m.byStaff ? '<p class="help-l" style="margin-top:14px">도장에서 이미 접수했어요. 바꾸실 내용은 도장에 문자로 알려 주세요.</p>'
+          : edit && capL() < need() && !mineApp ? '<p class="help-l" style="margin-top:14px;color:#B3261E">' + (capL() <= 0 ? '신청 인원이 다 찼어요.' : '남은 자리가 ' + capL() + '명이에요. 같이 신청하는 인원을 줄여 주세요.') + ' 궁금한 점은 도장으로 연락 주세요.</p>'
           : edit ? '<button class="btn" id="evGo">' + (mineApp ? '바꾼 내용 저장' : '신청하기') + '</button>' + (mineApp ? '<p class="help-l" style="margin-top:10px;text-align:center">신청 취소는 도장으로 연락 주세요.</p>' : '') /* 신청 취소 버튼 없앰 (2026-12-02 사용자) */
           : '<p class="help-l" style="margin-top:14px">신청 기간이 끝났어요. 바꾸실 내용은 도장에 문자로 알려 주세요.</p>') +
         '<button class="cx" id="evClose">닫기</button></div>';
@@ -1087,10 +1094,12 @@
       if (e.target.closest('#evGo')) {
         if (ev.products.length && !st.prods.length) return toast('신청할 항목을 골라 주세요');
         const miss = ev.options.find(o => o.c.length && !st.opts[o.n]); if (miss) return toast('아직 안 고른 항목이 있어요: ' + miss.n);
+        if (capL() < need()) return toast(capL() <= 0 ? '신청 인원이 다 찼어요' : '남은 자리가 ' + capL() + '명이에요');
+        const fo = ev.options.find(o => st.opts[o.n] && evOptLeft(ev, o, st.opts[o.n], m) < need()); if (fo) return toast(st.opts[fo.n] + '은(는) 남은 자리가 모자라요');
         if (ev.van && st.van == null) return toast('하원차를 탈지 골라 주세요');
         return send(false);
       }
-      const b = e.target.closest('.opts button'); if (!b || b.disabled) return; const g = b.parentNode.dataset.g, v = b.dataset.v;
+      const b = e.target.closest('.opts button'); if (!b || b.disabled) return; if (b.dataset.full) return toast(b.dataset.v + '은(는) 자리가 다 찼어요'); const g = b.parentNode.dataset.g, v = b.dataset.v;
       if (g === 'prod') { const i = +v; st.prods = st.prods.includes(i) ? st.prods.filter(x => x !== i) : [...st.prods, i].sort((a, c) => a - c); }
       if (g === 'opt') st.opts[b.parentNode.dataset.o] = v;
       if (g === 'van') st.van = v === '1';
@@ -1162,7 +1171,7 @@
     if ((me() || {}).staff) return ev.canEdit ? '<span class="evp go" data-ev="' + esc(ev.id) + '">신청표 미리보기</span>' : '<span class="evp c">신청 마감</span>'; // 👩‍🏫 지도진 (2026-12-01)
     const KS = myKids().filter(kk => !ev.elig || ev.elig.includes(kk)), many = myKids().length > 1;
     return KS.map(kk => { const m = (ev.mine || []).find(x => x.kid === kk) || {}, nm = many ? esc(kk) + ' ' : '';
-      const [cls, t] = m.hold ? ['c', '보류'] : m.applied ? ['ok', m.okd || m.byStaff ? '접수 완료' : '신청했어요'] : m.cancel && m.staffCx ? ['c', '도장에서 취소'] : !ev.canEdit ? ['c', '신청 마감'] : ['go', m.cancel ? '다시 신청' : '신청하기'];
+      const [cls, t] = m.hold ? ['c', '보류'] : m.applied ? ['ok', m.okd || m.byStaff ? '접수 완료' : '신청했어요'] : m.cancel && m.staffCx ? ['c', '도장에서 취소'] : !ev.canEdit ? ['c', '신청 마감'] : evFull(ev, m) ? ['c', '인원 마감'] : ['go', m.cancel ? '다시 신청' : '신청하기'];
       return '<span class="evp ' + cls + '" data-ev="' + esc(ev.id) + '" data-evk="' + esc(kk) + '">' + nm + t + '</span>'; }).join('');
   }
   function upSection() {
