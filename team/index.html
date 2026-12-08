@@ -2091,7 +2091,7 @@ function evTake(ev) {
   if (ev.id) signsOf(ev.id).forEach(x => { if (x.state !== '' || x.cancel || own[x.kid]) return; const d = x.data || {}; add(d.opts, 1 + (d.fr || []).length + (d.fam || []).length); });
   return { tot, by };
 }
-const evGrp = ev => (ev.options || []).find(o => o.grp && (o.c || []).length) || null; // 명단 나누기 항목
+const evGrp = ev => { const O = (ev.options || []).filter(o => (o.c || []).length); return O.find(o => o.grp) || O.find(o => o.c.length >= 2 && o.c.length <= 6) || null; }; // 명단 나누기 항목 — 따로 안 고르면 보기 2~6개인 첫 항목으로 자동 (2026-12-08 사용자: 자동으로)
 const capTxt = (n, cap) => cap > 0 ? n + '/' + cap + '명' + (n >= cap ? ' 마감' : '') : n + '명';
 function tableStat(x) {
   if (x.type === 'buy') { const r = x.rows || [], d = r.filter(y => y.done).length; return { pct: r.length ? Math.round(d / r.length * 100) : 0, line: '품목 <b>' + r.length + '개</b> 구매 <b>' + d + '개</b> 합계 <b>' + won(r.reduce((a, y) => a + (+y.price || 0) * (+y.qty || 1), 0)) + '</b>' }; }
@@ -2193,7 +2193,7 @@ function eventSetup(ev0, isNew) {
       // 2026-12-08 사용자: 선택지마다 인원 제한 · 그 항목으로 명단 나누기(구분)
       g('eOR').innerHTML = RO.map((o, i) => { const ch = String(o.c).split(/[,，]/).map(x => x.trim()).filter(Boolean);
         return '<div style="margin-top:6px"><div class="row">' + rIn('o', i, 'n', o.n, '항목 이름', 100) + rIn('o', i, 'c', o.c, '보기 (쉼표로 구분)') + rX('o', i) + '</div>' +
-        (ch.length ? '<div style="margin:6px 0 2px 4px;font-size:13px;color:var(--muted)"><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-og="' + i + '"' + (o.grp ? ' checked' : '') + ' style="width:18px;height:18px;accent-color:var(--brand)"> 이 항목으로 명단 나누기 (구분)</label>' +
+        (ch.length ? '<div style="margin:6px 0 2px 4px;font-size:13px;color:var(--muted)"><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-og="' + i + '"' + (o.grp ? ' checked' : '') + ' style="width:18px;height:18px;accent-color:var(--brand)"> 이 항목으로 명단 나누기 <small>(안 고르면 보기가 2~6개인 첫 항목으로 자동)</small></label>' +
           '<div style="margin-top:6px">보기별 인원 제한 <small>(비우면 제한 없음)</small></div><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px">' + ch.map(c => '<label style="display:flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:10px;padding:2px 6px 2px 8px"><span style="color:var(--ink);font-weight:700">' + esc(c) + '</span><input class="inp" data-ol="' + i + '" data-c="' + esc(c) + '" inputmode="numeric" placeholder="-" value="' + (+(o.lim || {})[c] > 0 ? +o.lim[c] : '') + '" style="width:54px;min-width:0;padding:6px;text-align:center">명</label>').join('') + '</div></div>' : '') + '</div>'; }).join('');
       g('eCR').innerHTML = RC.map((c, i) => '<div class="row" style="margin-top:6px">' + rIn('c', i, '', c, '체크 칸 이름') + rX('c', i) + '</div>').join(''); };
     drawR();
