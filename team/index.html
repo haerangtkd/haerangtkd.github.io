@@ -2278,7 +2278,7 @@ function eventSheet(ev0) {
     // 📊 주문 집계 (품목·선택 항목·체크 칸·하원차 몇 개씩)
     const tally = () => { const T = []; const P = ev.products || [];
       if (P.length) T.push(['품목', P.map((p, k) => [p.n, act.filter(r => (r.prods || []).includes(k)).length])]);
-      (ev.options || []).forEach(o => { const cnt = {}; act.forEach(r => { const v = (r.opts || {})[o.n]; if (v) cnt[v] = (cnt[v] || 0) + 1; }); const L = o.c.length ? o.c.map(c => [c, cnt[c] || 0]) : Object.entries(cnt); const none = act.filter(r => !(r.opts || {})[o.n]).length; if (none) L.push(['아직 안 고름', none]); T.push([o.n, L]); });
+      (ev.options || []).forEach(o => { if (o === G || (o.lim && Object.keys(o.lim).length)) return; /* 명단 나누기·인원 칸에 이미 보이는 항목은 빼기 (2026-12-08 사용자) */ const cnt = {}; act.forEach(r => { const v = (r.opts || {})[o.n]; if (v) cnt[v] = (cnt[v] || 0) + 1; }); const L = o.c.length ? o.c.map(c => [c, cnt[c] || 0]) : Object.entries(cnt); const none = act.filter(r => !(r.opts || {})[o.n]).length; if (none) L.push(['아직 안 고름', none]); T.push([o.n, L]); });
       if ((ev.checks || []).length) T.push(['체크 칸', ev.checks.map(c => [c, act.filter(r => (r.chk || {})[c]).length])]);
       if (ev.van) T.push(['하원차', [['타요', act.filter(r => r.van).length]]]);
       if (give) T.push(['지급', [['지급했어요', act.filter(r => r.given).length], ['아직', act.filter(r => !r.given).length]]]);
