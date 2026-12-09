@@ -975,6 +975,7 @@
   const evShort = date => { const d = md(date); return d.m + '/' + d.d; };
   // 🗓 시간표 신청 (2026-12-10): 고른 테마 개수만큼 금액 (첫 테마, 2개째, 3개째부터…)
   const ttSum = (P, n) => { let a = 0; for (let i = 0; i < n && (P || []).length; i++) a += +P[Math.min(i, P.length - 1)] || 0; return a; };
+  const ttAllK = ev => { const L = []; ev.tt.weeks.forEach((w, i) => (w.c || []).forEach((c, j) => { if (c && j < ev.tt.slots.length) L.push(i + '-' + j); })); return L; };
   const ttOk = (ev, L) => [...new Set(L || [])].filter(k => { const a = String(k).split('-'), w = ev.tt.weeks[a[0]]; return !!(w && w.c && w.c[a[1]]); });
   const evPrice = ev => ev.tt ? '1테마 ' + won(ttSum(ev.tt.price, 1)) + ' · 많이 들을수록 할인' : !(+ev.base) && !ev.products.some(p => +p.p) ? '무료' : ev.products.length ? ev.products.map(p => p.n + (+p.p ? ' ' + won(p.p) : '')).join(' / ') : '참가비 ' + won(ev.base);
   async function loadEvents() {
@@ -1066,7 +1067,7 @@
         (ev.tt ? (() => { const T = ev.tt, K = new Set(st.tt), n = K.size, amt = total(), full = n * (+(T.price || [])[0] || 0);
           return '<label class="f">들을 테마를 눌러 주세요</label><div class="ttg" style="grid-template-columns:64px repeat(' + T.slots.length + ',minmax(0,1fr))"><div class="hd"></div>' + T.slots.map(s => '<div class="hd">' + esc(s.t) + (s.n ? '<small>' + esc(s.n) + '</small>' : '') + '</div>').join('') +
             T.weeks.map((w, i) => w.gap != null ? '<div class="gap">' + esc(w.gap) + '</div>' : '<div class="wk">' + esc(w.n) + (w.d ? '<small>' + esc(w.d) + '</small>' : '') + '</div>' + T.slots.map((s, j) => (w.c || [])[j] ? '<button class="ttc' + (K.has(i + '-' + j) ? ' on' : '') + '" data-tt="' + i + '-' + j + '">' + (K.has(i + '-' + j) ? '✓ ' : '') + esc(w.c[j]) + '</button>' : '<div></div>').join('')).join('') + '</div>' +
-            '<div class="ttsum"><span>총 ' + n + '테마' + (full > amt ? '<small>' + won(full - amt) + ' 할인</small>' : '') + '</span><b>' + won(amt) + '</b></div>'; })() : '') +
+            '<div class="ttsum"><span>총 ' + n + '테마' + (full > amt ? '<small>' + won(full - amt) + ' 할인</small>' : '') + '</span><b>' + won(amt) + '</b></div>' + '<div class="opts" style="margin-top:8px"><button data-ttall="1">' + (n >= ttAllK(ev).length ? '전체 지우기' : '전체 고르기') + '</button></div>'; })() : '') +
         (ev.products.length ? '<label class="f">신청할 항목</label><div class="opts" data-g="prod">' + ev.products.map((p, i) => '<button data-v="' + i + '" class="' + (st.prods.includes(i) ? 'on' : '') + '">' + esc(p.n) + (+p.p ? ' ' + won(p.p) : '') + '</button>').join('') + '</div>' : '') +
         ev.options.map(o => '<label class="f">' + esc(o.n) + '</label>' + (o.c.length ? '<div class="opts" data-g="opt" data-o="' + esc(o.n) + '">' + o.c.map(c => { const lf = evOptLeft(ev, o, c, m), no = lf < need() && st.opts[o.n] !== c; return '<button data-v="' + esc(c) + '" class="' + (st.opts[o.n] === c ? 'on' : '') + '"' + (no ? ' data-full="1" style="opacity:.45"' : '') + '>' + esc(c) + (lf !== Infinity ? ' <small style="font-weight:600;color:' + (lf <= 0 ? '#B3261E' : 'var(--muted)') + '">· ' + (lf <= 0 ? '마감' : '남은 자리 ' + lf + '명') + '</small>' : '') + '</button>'; }).join('') + '</div>' : '<input class="m" data-o="' + esc(o.n) + '" maxlength="30" value="' + esc(st.opts[o.n] || '') + '">')).join('') +
         (ev.van ? '<label class="f">하원차</label><div class="opts" data-g="van"><button data-v="1" class="' + (st.van === true ? 'on' : '') + '">타요</button><button data-v="0" class="' + (st.van === false ? 'on' : '') + '">안 타요</button></div>' : '') +
@@ -1114,6 +1115,7 @@
         if (ev.van && st.van == null) return toast('하원차를 탈지 골라 주세요');
         return send(false);
       }
+      if (e.target.closest('[data-ttall]')) { const A = ttAllK(ev), box = sh.querySelector('.in'), y = box ? box.scrollTop : 0; st.tt = st.tt.length >= A.length ? [] : A; draw(); const nb = sh.querySelector('.in'); if (nb) nb.scrollTop = y; return; } // 전체 고르기·지우기 (2026-12-10 사용자)
       const tc = e.target.closest('.ttc'); if (tc) { if (tc.disabled) return; const k = tc.dataset.tt, box = sh.querySelector('.in'), y = box ? box.scrollTop : 0; st.tt = st.tt.includes(k) ? st.tt.filter(x => x !== k) : [...st.tt, k]; draw(); const nb = sh.querySelector('.in'); if (nb) nb.scrollTop = y; return; }
       const b = e.target.closest('.opts button'); if (!b || b.disabled) return; if (b.dataset.full) return toast(b.dataset.v + '은(는) 자리가 다 찼어요'); const g = b.parentNode.dataset.g, v = b.dataset.v;
       if (g === 'prod') { const i = +v; st.prods = st.prods.includes(i) ? st.prods.filter(x => x !== i) : [...st.prods, i].sort((a, c) => a - c); }
