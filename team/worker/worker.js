@@ -1854,12 +1854,16 @@ async function openEvents(env, kids, preview) {
     const w = evWindow(d, day); if (!w.open || (d.date && d.date < day)) continue;
     const staff = new Set((d.rows || []).filter(x => x && !x.guest).map(x => x.name)); // 비회원 줄은 빼고 (회원과 이름이 같아도 '신청됨'으로 안 보이게, 2026-11-16)
     out.push({ id: r.id, title: d.title, date: d.date || '', desc: str(d.desc, 1000), prep: str(d.prep, 300), elig: okKids, eligText: eligText(d.elig, grps), base: +d.base || 0, gbase: d.gbase === '' || d.gbase == null ? null : +d.gbase || 0, products: (d.products || []).map(p => ({ n: p.n, p: +p.p || 0 })), options: (d.options || []).map(o => ({ n: o.n, c: o.c || [], ...(o.lim ? { lim: o.lim } : {}) })), van: !!d.van, fr: !!d.fr, close: w.close, canEdit: w.canEdit,
+      ...(ttOnS(d) ? { tt: { slots: d.tt.slots, weeks: d.tt.weeks, price: d.tt.price || [], gprice: d.tt.gprice || [] } } : {}), // 🗓 시간표 신청표 (2026-12-10)
       ...(evHasLim(d) ? { cap: +d.cap || 0, taken: evTaken(d, pendAll.filter(p => p.ev === r.id)) } : {}),
       mine: kids.map(k => { const m0 = mine.find(x => x.ev === r.id && x.kid === k), m = m0 && m0.state === 'staff' && staff.has(k) ? null : m0; // 도장에서 뺐다가 다시 넣으면 다시 '도장에서 접수'
         return { kid: k, applied: !!(m && !m.cancel) || (!m && staff.has(k)), byStaff: !m && staff.has(k), cancel: !!(m && m.cancel), staffCx: !!(m && m.cancel && m.state === 'staff'), hold: !!(m && !m.cancel && m.state === 'hold'), okd: !!(m && !m.cancel && m.state === 'in'), data: m ? J(m.data, {}) : null }; }) });
   }
   return out.sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999'));
 }
+// 🗓 시간표 신청표 (2026-12-10 사용자: 방학특강 — 학부모 앱에서 시간표를 눌러 테마를 고름). 고른 칸은 '주차번호-시간번호'
+const ttOnS = d => !!(d && d.tt && !d.tt.off && Array.isArray(d.tt.weeks) && d.tt.weeks.length && Array.isArray(d.tt.slots) && d.tt.slots.length);
+const ttKeysS = (d, L) => ttOnS(d) ? [...new Set((Array.isArray(L) ? L : []).map(k => str(k, 8)))].filter(k => { const a = k.split('-'), w = d.tt.weeks[a[0]]; return /^\d+-\d+$/.test(k) && !!(w && w.c && w.c[a[1]]) && +a[1] < d.tt.slots.length; }).slice(0, 80) : [];
 async function esignSet(env, b, kids) {
   const kid = str(b.kid, 20), ev = str(b.ev, 40);
   if (!kids.includes(kid)) return { ok: false, error: '제자 이름을 확인해 주세요' };
@@ -1871,6 +1875,7 @@ async function esignSet(env, b, kids) {
   const x = b.data || {}, ps = d.products || [];
   const data = { prods: (Array.isArray(x.prods) ? x.prods : []).map(n => n | 0).filter(n => n >= 0 && n < ps.length), opts: {}, van: x.van === true ? true : x.van === false ? false : null, memo: str(x.memo, 100), fr: (d.fr && Array.isArray(x.fr) ? x.fr : []).slice(0, 5).map(v => str(v, 10).trim()), fam: (d.fr && Array.isArray(x.fam) ? x.fam : []).slice(0, 5).map(v => str(v, 10).trim()) }; // 👪 fam = 같이 오는 가족(도장 안 다니는 형제, 2026-12-02) · 👫 같이 신청하는 친구 (이름 모르면 빈칸, 2026-12-01)
   for (const o of (d.options || [])) { const v = str((x.opts || {})[o.n], 30); if (v && (!o.c.length || o.c.includes(v))) data.opts[o.n] = v; }
+  if (ttOnS(d)) { data.tt = ttKeysS(d, x.tt); if (!b.cancel && !data.tt.length) return { ok: false, error: '들을 테마를 시간표에서 눌러 주세요' }; }
   if (!b.cancel && evHasLim(d)) { // 👥 자리가 다 찼으면 받지 않음 (2026-12-08 사용자)
     const t = evTaken(d, await all(env, "SELECT ev, kid, data FROM esign WHERE ev = ? AND cancel = 0 AND state = ''", ev), kid), need = 1 + data.fr.length + data.fam.length;
     if (+d.cap > 0 && t.tot + need > d.cap) return { ok: false, full: true, error: '신청 인원이 다 찼어요' + (d.cap - t.tot > 0 ? ' (남은 자리 ' + (d.cap - t.tot) + '명)' : '') + '. 도장으로 문의해 주세요' };
