@@ -780,8 +780,9 @@ async function route(path, req, env) {
     for (const r of await all(env, 'SELECT name, COUNT(*) AS n FROM ksess GROUP BY name')) if (!KSTAFF.includes(r.name)) g(r.name).k = r.n;
     return json({ ok: true, apps: o });
   }
-  if (path === '/sync/kid-family' || path === '/sync/invite-save') {
+  if (path === '/sync/kid-family' || path === '/sync/invite-save' || path === '/sync/fam-refresh') {
     if (!env.SYNC_KEY || !(await sameText(req.headers.get('X-Sync-Key') || '', env.SYNC_KEY))) return json({ ok: false, error: 'sync key' }, 401);
+    if (path === '/sync/fam-refresh') { await run(env, "DELETE FROM kv WHERE k = 'kidStatus'"); try { await kidStatus(env); } catch (_) {} return json({ ok: true }); } // 업무 앱에서 형제·자매를 묶으면 10분을 안 기다리고 바로 보호자 앱에 (2026-12-10 사용자)
     if (path === '/sync/invite-save') { await run(env, "DELETE FROM kv WHERE k = 'kidStatus'"); try { await kidStatus(env); } catch (_) {} return json(await inviteSave(env, b)); } // 방금 등록한 원생도 바로 명단에
     const name = cleanNames([b.name])[0]; if (!name) return json({ ok: false, error: '이름' });
     const k = await one(env, 'SELECT codes FROM kids WHERE name = ?', name);
