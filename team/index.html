@@ -2091,6 +2091,8 @@ function evTake(ev) {
   if (ev.id) signsOf(ev.id).forEach(x => { if (x.state !== '' || x.cancel || own[x.kid]) return; const d = x.data || {}; add(d.opts, 1 + (d.fr || []).length + (d.fam || []).length); });
   return { tot, by };
 }
+const EV_SORTS = [['in', '신청순'], ['inr', '신청 역순'], ['ga', 'ㄱㄴㄷ순'], ['gar', 'ㄱㄴㄷ 역순']]; // 신청 명단 정렬 (2026-12-09)
+const evSortK = () => { try { return localStorage.getItem('haerang-ev-sort') || 'in'; } catch (e) { return 'in'; } };
 const evGrp = ev => { const O = (ev.options || []).filter(o => (o.c || []).length); return O.find(o => o.grp) || O.find(o => o.c.length >= 2 && o.c.length <= 6) || null; }; // 명단 나누기 항목 — 따로 안 고르면 보기 2~6개인 첫 항목으로 자동 (2026-12-08 사용자: 자동으로)
 const capTxt = (n, cap) => cap > 0 ? n + '/' + cap + '명' + (n >= cap ? ' 마감' : '') : n + '명';
 function tableStat(x) {
@@ -2301,7 +2303,10 @@ function eventSheet(ev0) {
         [...new Set([...(G ? [G] : []), ...L])].map(o => o.c.map(c => chip(c, ((tk.by[o.n] || {})[c]) || 0, +(o.lim || {})[c] || 0)).join('')).join('') + '</div></div>'; };
     const capWarn = () => { const w = []; if (+ev.cap > 0 && tk.tot > ev.cap) w.push('전체 ' + tk.tot + '/' + ev.cap + '명'); (ev.options || []).forEach(o => Object.entries(o.lim || {}).forEach(([c, n]) => { const v = (tk.by[o.n] || {})[c] || 0; if (v > n) w.push(c + ' ' + v + '/' + n + '명'); })); return w.length ? '<p class="help" style="color:#B3261E;font-weight:700">⚠ 인원 제한을 넘었어요: ' + esc(w.join(' · ')) + '</p>' : ''; };
     const okF = r => flt === '전체' || (flt.startsWith('g:') ? !r.wait && !r.appCancel && chOf(r) === flt.slice(2) : flt === '대기' ? r.wait : flt === '미결제' ? !r.wait && !r.appCancel && !r.paid : !r.wait && !r.appCancel && r.paid);
-    const listHtml = () => { const L = rows.map((r, i) => [r, i]).filter(([r]) => okF(r)); if (!L.length) return '<p class="empty">' + (flt.startsWith('g:') ? flt.slice(2) : flt) + '인 사람이 없어요</p>';
+    // ↕ 정렬 (2026-12-09 사용자: 신청순·신청 역순·ㄱㄴㄷ순·역순) — 기기에 기억
+    const SORTS = EV_SORTS, sk = evSortK();
+    const sortL = L => { const c = (a, b) => String(a[0].name || '').localeCompare(String(b[0].name || ''), 'ko'); return sk === 'inr' ? L.slice().reverse() : sk === 'ga' ? L.slice().sort(c) : sk === 'gar' ? L.slice().sort((a, b) => c(b, a)) : L; };
+    const listHtml = () => { const L = sortL(rows.map((r, i) => [r, i]).filter(([r]) => okF(r))); if (!L.length) return '<p class="empty">' + (flt.startsWith('g:') ? flt.slice(2) : flt) + '인 사람이 없어요</p>';
       if (!G || flt !== '전체') return L.map(([r, i]) => card(r, i)).join('');
       const keys = [...G.c, '']; return keys.map(k => { const M = L.filter(([r]) => chOf(r) === k); if (!M.length) return ''; const lim = k ? +(G.lim || {})[k] || 0 : 0, n = k ? ((tk.by[G.n] || {})[k] || 0) : M.filter(([r]) => !r.wait && !r.appCancel).length;
         return '<div style="margin:14px 2px 6px;padding:8px 12px;border-radius:12px;background:' + (k ? 'var(--brand)' : '#98A2B3') + ';color:#fff;font-weight:800;display:flex;justify-content:space-between"><span>' + esc(k || G.n + ' 아직 안 고름') + '</span><span>' + (k ? capTxt(n, lim) : n + '명') + '</span></div>' + M.map(([r, i]) => card(r, i)).join(''); }).join(''); };
@@ -2312,7 +2317,7 @@ function eventSheet(ev0) {
       (rows.some(r => r.guest && !r.appCancel) ? '<button class="btn" id="evGuests" style="width:100%;margin-top:10px">📋 비회원 ' + rows.filter(r => r.guest && !r.appCancel).length + '명 연락처 모아 보기</button>' : '') +
       '<div class="row" style="margin-top:12px"><button class="btn g" id="evAdd" style="flex:1">+ 사람 추가</button><button class="btn" id="evSet">설정</button><button class="btn" id="evDone">' + (ev.closed ? '다시 진행' : '완료로') + '</button></div>' +
       tally() +
-      (rows.length ? '<div class="flt">' + (free ? [['전체', rows.length], ['대기', nWait]] : [['전체', rows.length], ['미결제', unpaid.length], ['결제 완료', act.length - unpaid.length], ['대기', nWait]]).concat(G ? G.c.map(c => ['g:' + c, act.filter(r => chOf(r) === c).length]) : []).map(([k, n]) => '<button data-flt="' + esc(k) + '"' + (flt === k ? ' class="on"' : '') + '>' + esc(k.startsWith('g:') ? k.slice(2) : k) + ' ' + n + '</button>').join('') + '<button data-pdf="1" style="margin-left:auto">PDF 저장</button></div>' : '') +
+      (rows.length ? '<div class="flt">' + (free ? [['전체', rows.length], ['대기', nWait]] : [['전체', rows.length], ['미결제', unpaid.length], ['결제 완료', act.length - unpaid.length], ['대기', nWait]]).concat(G ? G.c.map(c => ['g:' + c, act.filter(r => chOf(r) === c).length]) : []).map(([k, n]) => '<button data-flt="' + esc(k) + '"' + (flt === k ? ' class="on"' : '') + '>' + esc(k.startsWith('g:') ? k.slice(2) : k) + ' ' + n + '</button>').join('') + '<button data-sortm="1" style="margin-left:auto">↕ ' + (SORTS.find(x => x[0] === sk) || SORTS[0])[1] + ' ▾</button><button data-pdf="1">PDF 저장</button></div>' : '') +
       (rows.length ? '<div class="evrows">' + listHtml() + '</div>' : '<p class="empty">+ 사람 추가로 명단을 넣어 주세요</p>') + // 2026-11-20 사용자: 명단 칸 안 스크롤 때문에 화면이 끊겨서 → 칸 없이 화면 전체로 스크롤
       '<h3>댓글 ' + cms.length + '</h3>' + cmList(cms) + '<div class="row" style="margin-top:8px"><input class="inp" id="evC" placeholder="댓글 달기"><button class="btn g" id="evCo">등록</button></div>';
     return body();
@@ -2330,6 +2335,11 @@ function eventSheet(ev0) {
         x.state = hold ? 'hold' : 'in'; redraw(); toast(x.kid + (hold ? ' 보류했어요' : ' 확인했어요') + (j.pushed ? ' · 학부모님께 알림을 보냈어요' : '')); return; }
       if (b.dataset.flt) { flt = b.dataset.flt; return redraw(); }
       if (b.dataset.pdf) return evPdf(ev);
+      if (b.dataset.sortm) { const old = ov.querySelector('.sortmenu'); if (old) { old.remove(); return; } const m = document.createElement('div'); m.className = 'sortmenu'; const r0 = b.getBoundingClientRect();
+        m.style.cssText = 'position:fixed;z-index:200;right:' + Math.max(8, innerWidth - r0.right) + 'px;top:' + (r0.bottom + 6) + 'px;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.15);padding:6px;min-width:150px';
+        m.innerHTML = EV_SORTS.map(([k, t]) => '<button data-sortk="' + k + '" style="display:flex;width:100%;gap:10px;align-items:center;padding:11px 12px;border:0;background:none;font-size:15px;text-align:left;border-radius:10px"><span style="width:10px">' + (k === evSortK() ? '●' : '') + '</span>' + t + '</button>').join('');
+        ov.appendChild(m); setTimeout(() => document.addEventListener('click', function f(e2) { if (!m.contains(e2.target)) { m.remove(); document.removeEventListener('click', f, true); } }, true)); return; }
+      if (b.dataset.sortk) { try { localStorage.setItem('haerang-ev-sort', b.dataset.sortk); } catch (e) {} ov.querySelectorAll('.sortmenu').forEach(x => x.remove()); return redraw(); }
       if (b.id === 'evSet') { await flush(); return eventSetup(ev); }
       if (b.id === 'evDsDate') { ev.date = b.dataset.d; queue('날짜 ' + md(ev.date)); await flush(); closeSheet(); return eventSheet(S.items.get(ev.id) || ev); }
       if (b.dataset.aw) { ev.awards = ev.awards || {}; if (ev.awards[b.dataset.aw] === b.dataset.m) delete ev.awards[b.dataset.aw]; else ev.awards[b.dataset.aw] = b.dataset.m; redraw(); queue('대회 결과'); return; }
