@@ -1521,6 +1521,7 @@ async function route(path, req, env, ctx) {
       await attSync(env, '/sync/fam-set', { sids: ids, famId: fam, who: me.name });
     }
     await addLog(env, me.id, 'pickup', '👨‍👩‍👧 형제·자매 ' + (b.off ? '묶음 풀기: ' + a.name : '묶음: ' + a.name), '');
+    if (!b.off) { try { await noticeSync(env, '/sync/fam-refresh', {}); } catch (_) {} } // 묶자마자 학부모 앱에 바로 (2026-12-10 사용자: 10분 기다리기 없이)
     return json({ ok: true });
   }
   if (path === '/api/inv-tpl') { // 가족 초대 안내 문구 (관리자가 기본 문구 저장)
