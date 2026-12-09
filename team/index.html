@@ -478,6 +478,13 @@
   .paybig{width:100%;margin-top:8px;border:0;border-radius:12px;padding:10px;font-weight:900;font-size:15px;background:#FFF1E6;color:#B54708}.paybig.on{background:var(--okbg);color:var(--ok)}
   .ogrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:8px}.ogrid label{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--muted);font-weight:700}
   .ogrid select,.ogrid input{border:1px solid var(--line);border-radius:10px;padding:7px 8px;font-size:14px;background:#fff;color:var(--ink);width:100%;min-width:0}
+  /* 🗓 시간표 신청표 (2026-12-10) */
+  .ttg{display:grid;gap:5px;margin-top:10px}.ttg .hd{font-size:12.5px;font-weight:800;text-align:center;color:var(--ink);padding:2px 0;line-height:1.25}.ttg small{display:block;font-size:11px;font-weight:600;color:var(--muted)}
+  .ttg .wk{font-size:13px;font-weight:800;display:flex;flex-direction:column;justify-content:center;text-align:center;line-height:1.25}.ttg .wk small{color:var(--red)}
+  .ttg .gap{grid-column:1/-1;background:#E4E7EC;color:#475467;border-radius:8px;text-align:center;font-size:12.5px;font-weight:700;padding:5px}
+  .ttc{border:1.5px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);font-size:14.5px;font-weight:700;padding:13px 4px;min-height:50px;word-break:keep-all;line-height:1.2}
+  .ttc.on{background:var(--red);border-color:var(--red);color:#fff;font-weight:900;box-shadow:0 2px 8px rgba(164,15,22,.35)}
+  .ttsum{display:flex;justify-content:space-between;align-items:center;margin-top:10px;padding:11px 14px;border-radius:12px;background:#FBE5E6;color:var(--ink);font-size:15px;font-weight:700}.ttsum b{color:var(--red);font-size:18px;font-weight:900}.ttsum small{color:var(--red);font-weight:700;margin-left:4px}
   .amtl{display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:13px;color:var(--muted)}.amtl b{color:var(--brand);font-size:16px;font-weight:900}
   .flt{display:flex;gap:6px;margin-top:12px;flex-wrap:wrap}.flt button{flex:none;border:1px solid var(--line);background:#fff;border-radius:99px;padding:6px 12px;font-size:13.5px;font-weight:700;color:var(--muted)}.flt button.on{background:var(--brand);border-color:var(--brand);color:#fff}
   .tally summary{cursor:pointer;list-style:none}.tally .tl{display:flex;gap:10px;padding:6px 0;border-top:1px solid var(--line);margin-top:6px;font-size:13.5px}.tally .tl>b{flex:none;width:72px}.tally .tl div{display:flex;flex-wrap:wrap;gap:4px 10px}
@@ -2137,7 +2144,30 @@ $('v-table').onclick = e => {
     return sheet('<div class="grab"></div><h2>무엇을 만들까요?</h2><div class="tiles" id="mkT">' + [['event', '🎟', '행사', '#FBE5E6'], ['goods', '👕', '물품 신청', '#E8EEF8'], ['buy', '🛒', '구매표', '#FFF0DC']].map(([k, e, n, c]) => '<button data-k="' + k + '"><span style="background:' + c + '">' + e + '</span>' + n + '</button>').join('') + '</div><p class="help" style="margin-top:12px">행사: 참가 신청·결제 / 물품 신청: 도복·띠처럼 주문·결제·지급 / 구매표: 도장에서 살 물건</p>', ov => { ov.querySelector('#mkT').onclick = ev => { const b = ev.target.closest('button'); if (b) newOf(b.dataset.k); }; }); }
   const c = e.target.closest('.tc'); if (c) openTable(S.items.get(c.dataset.id));
 };
-function rowAmt(ev, r) { const ps = ev.products || []; return ps.length ? (r.prods || []).reduce((a, i) => a + (+(ps[i] || {}).p || 0), 0) : (r.guest && ev.gbase !== '' && ev.gbase != null ? +ev.gbase : (+ev.base || 0)); } // 비회원 금액(gbase)이 있으면 비회원은 그 금액 (2026-11-15)
+// 🗓 시간표 신청표 (2026-12-10 사용자: 방학특강 — 시간표를 그대로 눌러 고르고 '총 ㅇ테마 · 얼마'가 나오게). 지금은 업무 앱에서만 (학부모 앱은 아직)
+// ev.tt = { slots:[{t,n}], weeks:[{n,d,c:[테마…]} 또는 {gap:'설 휴관'}], price:[첫 테마, 2개째, 3개째부터…], gprice:[비회원] } · 줄에는 r.tt = ['주차번호-시간번호']
+const ttOn = ev => !!(ev && ev.tt && !ev.tt.off && (ev.tt.weeks || []).length && (ev.tt.slots || []).length);
+const ttKeys = (ev, r) => ttOn(ev) ? [...new Set(r.tt || [])].filter(k => { const a = String(k).split('-'), w = ev.tt.weeks[a[0]]; return !!(w && w.c && w.c[a[1]]); }) : [];
+const ttP = (ev, guest) => (guest && (ev.tt.gprice || []).length ? ev.tt.gprice : ev.tt.price) || [];
+const ttPrice = (ev, n, guest) => { const P = ttP(ev, guest); let a = 0; for (let i = 0; i < n && P.length; i++) a += +P[Math.min(i, P.length - 1)] || 0; return a; };
+const ttNames = (ev, r) => ttKeys(ev, r).sort((a, b) => { const x = a.split('-'), y = b.split('-'); return x[0] - y[0] || x[1] - y[1]; }).map(k => { const a = k.split('-'); return ev.tt.weeks[a[0]].c[a[1]]; });
+const ttAll = ev => { const L = []; ev.tt.weeks.forEach((w, i) => (w.c || []).forEach((c, j) => { if (c && j < ev.tt.slots.length) L.push(i + '-' + j); })); return L; };
+const ttText = tt => ({ sl: (tt.slots || []).map(s => s.t + (s.n ? ' | ' + s.n : '')).join('\n'), wk: (tt.weeks || []).map(w => w.gap != null ? '- ' + w.gap : [w.n, w.d, (w.c || []).join(', ')].join(' | ')).join('\n'), p: (tt.price || []).join(', '), gp: (tt.gprice || []).join(', ') });
+function ttParse(sl, wk, p, gp) {
+  const L = v => String(v || '').split('\n').map(x => x.trim()).filter(Boolean), nums = v => String(v || '').split(/[,，\/]/).map(x => +x.replace(/\D/g, '') || 0).filter(x => x > 0).slice(0, 12);
+  const slots = L(sl).map(x => { const a = x.split('|').map(y => y.trim()); return { t: a[0].slice(0, 20), n: (a[1] || '').slice(0, 20) }; }).filter(x => x.t).slice(0, 4);
+  const weeks = L(wk).map(x => { if (/^[-–—]/.test(x)) return { gap: x.replace(/^[-–—\s]+/, '').slice(0, 30) }; const a = x.split('|').map(y => y.trim()); return { n: (a[0] || '').slice(0, 12), d: (a[1] || '').slice(0, 20), c: (a[2] || '').split(/[,，]/).map(y => y.trim().slice(0, 16)).slice(0, slots.length) }; }).slice(0, 20);
+  return slots.length && weeks.some(w => w.c && w.c.some(Boolean)) ? { slots, weeks, price: nums(p), gprice: nums(gp) } : null;
+}
+const TT_WINTER = { title: '2027 겨울방학특강', sl: '오전 10시 | 스포츠 체력반\n오전 11시 30분 | 스포츠 플레이반', wk: '1주 | 1/11~1/15 | 줄넘기 1, 피구 1\n2주 | 1/18~1/22 | 줄넘기 2, 피구 2\n3주 | 1/25~1/29 | 체력왕 1, 실내축구 1\n4주 | 2/1~2/5 | 체력왕 2, 실내축구 2\n- 설 휴관 2/8~2/12\n5주 | 2/15~2/19 | 기계체조 1, 짐스포츠 1\n6주 | 2/22~2/26 | 기계체조 2, 짐스포츠 2', p: '35000, 25000, 20000', gp: '40000, 30000, 25000' };
+function ttGrid(ev, r) {
+  const T = ev.tt, K = new Set(ttKeys(ev, r)), n = K.size, amt = ttPrice(ev, n, r.guest), full = n * (+ttP(ev, r.guest)[0] || 0);
+  return '<div class="ttg" style="grid-template-columns:62px repeat(' + T.slots.length + ',minmax(0,1fr))"><div class="hd"></div>' + T.slots.map(s => '<div class="hd">' + esc(s.t) + (s.n ? '<small>' + esc(s.n) + '</small>' : '') + '</div>').join('') +
+    T.weeks.map((w, i) => w.gap != null ? '<div class="gap">' + esc(w.gap) + '</div>' : '<div class="wk">' + esc(w.n) + (w.d ? '<small>' + esc(w.d) + '</small>' : '') + '</div>' + T.slots.map((s, j) => (w.c || [])[j] ? '<button class="ttc' + (K.has(i + '-' + j) ? ' on' : '') + '" data-a="tt" data-k="' + i + '-' + j + '">' + (K.has(i + '-' + j) ? '✓ ' : '') + esc(w.c[j]) + '</button>' : '<div></div>').join('')).join('') + '</div>' +
+    '<div class="ttsum"><span>총 ' + n + '테마' + (full > amt ? '<small>' + won(full - amt) + ' 할인</small>' : '') + '</span><b>' + won(amt) + '</b></div>' +
+    '<div class="sub"><button class="tg" data-a="ttall">모두 고르기</button><button class="tg" data-a="ttnone">모두 지우기</button></div>';
+}
+function rowAmt(ev, r) { if (ttOn(ev)) return ttPrice(ev, ttKeys(ev, r).length, r.guest); const ps = ev.products || []; return ps.length ? (r.prods || []).reduce((a, i) => a + (+(ps[i] || {}).p || 0), 0) : (r.guest && ev.gbase !== '' && ev.gbase != null ? +ev.gbase : (+ev.base || 0)); } // 비회원 금액(gbase)이 있으면 비회원은 그 금액 (2026-11-15)
 // 비회원 정보 (2026-11-15 사용자 결정: 합숙 등 친구가 올 때) — 학년·보호자 연락처·비상 연락처·데려온 제자
 const guestLine = r => [r.gGrade, r.gPh ? '보호자 ' + r.gPh : '', r.gEm ? '비상 ' + r.gEm : '', r.gBy ? r.gBy + ' 친구' : ''].filter(Boolean).join(' · ');
 const pastGuests = ev => { const m = new Map(); for (const it of itemsOf('event').sort((a, b) => (b.upd || 0) - (a.upd || 0))) { if (it.id === ev.id) continue; for (const r of it.rows || []) if (r && r.guest && r.name) { const k = r.name + '|' + (r.gPh || ''); if (!m.has(k)) m.set(k, { name: r.name, gGrade: r.gGrade || '', gPh: r.gPh || '', gEm: r.gEm || '', gBy: r.gBy || '', from: it.title }); } } return [...m.values()].slice(0, 60); };
@@ -2168,6 +2198,13 @@ function eventSetup(ev0, isNew) {
     '<label class="f">비회원 금액 <small style="color:var(--muted)">(비워 두면 기본 금액과 같아요 · 품목이 있으면 품목 금액)</small></label><input class="inp" id="eGB" inputmode="numeric" placeholder="예: 60000" value="' + (ev.gbase != null && ev.gbase !== '' ? ev.gbase : '') + '">' +
     // 2026-12-01 사용자: 예전 신청표처럼 한 줄씩 칸으로 (품목·선택 항목·체크 칸)
     '<label class="f">품목 · 금액 <small style="color:var(--muted)">(품목이 없으면 기본 금액 하나로 계산해요)</small></label><div id="ePR"></div><div class="chips" style="margin-top:6px"><button data-ad="prod">+ 품목 추가</button></div>' +
+    '<div style="border:1px solid var(--line);border-radius:14px;padding:4px 12px 12px;margin-top:14px"><label class="ck" style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:15px;font-weight:700"><input type="checkbox" id="eTt"' + (ttOn(ev) ? ' checked' : '') + ' style="width:20px;height:20px;accent-color:var(--brand)"> 🗓 시간표로 고르기</label>' +
+    '<div id="eTtF"' + (ttOn(ev) ? '' : ' hidden') + '><p class="help">방학특강처럼 주차·시간별 테마를 시간표에서 눌러 고르고, 고른 개수만큼 금액이 계산돼요. 지금은 업무 앱에서만 써요 (학부모 앱 신청은 아직 안 돼요).</p>' +
+    '<div class="chips"><button data-ad="ttw">2027 겨울방학특강 양식 넣기</button></div>' +
+    '<label class="f">시간 <small style="color:var(--muted)">(한 줄에 하나 · 시간 | 반 이름)</small></label><textarea class="inp" id="eTtS" rows="2" placeholder="오전 10시 | 스포츠 체력반">' + esc(ev.tt ? ttText(ev.tt).sl : '') + '</textarea>' +
+    '<label class="f">주차 <small style="color:var(--muted)">(한 줄에 하나 · 주차 | 날짜 | 시간 순서대로 테마, 쉼표로 · 쉬는 주는 앞에 -)</small></label><textarea class="inp" id="eTtW" rows="7" style="font-size:14px" placeholder="1주 | 1/11~1/15 | 줄넘기 1, 피구 1&#10;- 설 휴관 2/8~2/12">' + esc(ev.tt ? ttText(ev.tt).wk : '') + '</textarea>' +
+    '<label class="f">금액 <small style="color:var(--muted)">(첫 테마, 2개째, 3개째부터 · 쉼표로 · 마지막 금액이 그 뒤로 계속)</small></label><input class="inp" id="eTtP" placeholder="예: 35000, 25000, 20000" value="' + esc(ev.tt ? ttText(ev.tt).p : '') + '">' +
+    '<label class="f">비회원 금액 <small style="color:var(--muted)">(비우면 위와 같아요)</small></label><input class="inp" id="eTtG" placeholder="예: 40000, 30000, 25000" value="' + esc(ev.tt ? ttText(ev.tt).gp : '') + '"></div></div>' +
     '<label class="f">전체 인원 제한 <small style="color:var(--muted)">(비워 두면 제한 없어요 · 다 차면 학부모 앱에 \'신청 마감\')</small></label><input class="inp" id="eCap" inputmode="numeric" placeholder="예: 40" value="' + (+ev.cap > 0 ? +ev.cap : '') + '">' + // 2026-12-08 사용자: 전체 인원 제한
     '<label class="f">선택 항목 (색상·사이즈·시간 등) <small style="color:var(--muted)">(보기를 쉼표로 적으면 고르는 칸, 비우면 직접 적는 칸)</small></label><div id="eOR"></div><div class="chips" style="margin-top:6px"><button data-ad="opt">+ 항목 추가</button><button data-ad="cloth">+ 옷 사이즈</button><button data-ad="shoe">+ 신발 사이즈</button><button data-ad="dobok">품도복 양식 넣기</button></div>' +
     '<label class="f">체크 칸 <small style="color:var(--muted)">(예: 양말, 신발)</small></label><div id="eCR"></div><div style="margin-top:6px"><input class="inp" id="eCNew" placeholder="체크 칸 이름을 다 적은 뒤 &#39;체크 칸 만들기&#39;를 눌러 주세요" style="width:100%;font-size:14px"><div class="chips" style="margin-top:6px"><button data-ad="chk">+ 체크 칸 만들기</button></div></div>' +
@@ -2203,6 +2240,7 @@ function eventSetup(ev0, isNew) {
     ov.addEventListener('change', e => { const t = e.target; if (t.dataset.og != null) { const i = +t.dataset.og; RO.forEach((o, k) => { o.grp = k === i ? t.checked : false; }); drawR(); return; } if (t.dataset.rv === 'o' && t.dataset.j === 'c') drawR(); }); // 보기를 다 적고 나오면 인원 칸이 생김
     ov.addEventListener('click', e => { const x = e.target.closest('[data-rx]'), a = e.target.closest('[data-ad]'); if (!x && !a) return; e.preventDefault();
       if (x) ({ p: RP, o: RO, c: RC })[x.dataset.rx].splice(+x.dataset.i, 1);
+      if (a && a.dataset.ad === 'ttw') { if ((g('eTtS').value.trim() || g('eTtW').value.trim()) && !confirm('적어 둔 시간표를 겨울방학특강 양식으로 바꿀까요?')) return; g('eTtS').value = TT_WINTER.sl; g('eTtW').value = TT_WINTER.wk; g('eTtP').value = TT_WINTER.p; g('eTtG').value = TT_WINTER.gp; if (!g('eT').value.trim()) g('eT').value = TT_WINTER.title; return; }
       if (a) { const k = a.dataset.ad; if (k === 'prod') RP.push({ n: '', p: '' }); if (k === 'opt') RO.push({ n: '', c: '' }); if (k === 'chk') { const nv = g('eCNew').value.split(/[,，]/).map(x => x.trim()).filter(Boolean); if (!nv.length) { g('eCNew').focus(); return toast('체크 칸 이름을 먼저 적어 주세요'); } nv.forEach(x => { if (!RC.includes(x)) RC.push(x); }); g('eCNew').value = ''; }
         if (k === 'size') RO.push({ n: '사이즈', c: '90, 100, 110, 120, 130, 140, 150, 160, 170, 180, 190' });
         if (k === 'cloth') RO.push({ n: '옷 사이즈', c: '90, 100, 110, 120, 130, 140, 150, 160, 170, 180' }); if (k === 'shoe') RO.push({ n: '신발 사이즈', c: '140, 145, 150, 155, 160, 165, 170, 175, 180, 185, 190, 195, 200, 205, 210, 215, 220, 225, 230, 235, 240, 245, 250, 255, 260' }); // 2026-12-01 사용자 양식
@@ -2210,6 +2248,7 @@ function eventSetup(ev0, isNew) {
       drawR(); if (a && a.dataset.ad !== 'chk') { const box = g(a.dataset.ad === 'chk' ? 'eCR' : a.dataset.ad === 'prod' ? 'ePR' : 'eOR'), f = [...box.querySelectorAll('input')].find(x => !x.value); if (f) f.focus(); } });
     g('eK').onclick = e => { const b = e.target.closest('button'); if (!b) return; ev.kind = b.dataset.k; g('eK').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); g('ePubBox').hidden = ev.kind === 'goods'; g('eDashL').style.display = ev.kind === 'goods' ? 'flex' : 'none'; if (ev.kind === 'goods') g('eG').checked = true; };
     g('ePub').onchange = () => { g('ePubF').hidden = !g('ePub').checked; };
+    g('eTt').onchange = () => { g('eTtF').hidden = !g('eTt').checked; };
     // 이름으로 (2026-11-13: 심사처럼 도장에서 고른 제자만) — 학부모 앱에는 다른 제자 이름이 안 보임
     elg.kids = elg.kids || [];
     const drawK = () => { const q = g('eEq').value.trim(), L = [...new Set([...elg.kids, ...S.roster])].filter(n => !q || n.includes(q) || elg.kids.includes(n)).sort((a, b) => (elg.kids.includes(b) - elg.kids.includes(a)) || a.localeCompare(b, 'ko'));
@@ -2228,7 +2267,8 @@ function eventSetup(ev0, isNew) {
       ev.options = RO.filter(o => String(o.n).trim()).map(o => { let ch = String(o.c).split(/[,，]/).map(x => x.trim()).filter(Boolean); if (!ch.length && /사이즈/.test(o.n)) for (let s = 90; s <= 190; s += 10) ch.push(String(s)); const lim = {}; ch.forEach(c => { const n = +(o.lim || {})[c] || 0; if (n > 0) lim[c] = n; }); return { n: o.n.trim(), c: ch, ...(Object.keys(lim).length ? { lim } : {}), ...(o.grp && ch.length ? { grp: true } : {}) }; });
       ev.cap = +g('eCap').value.replace(/\D/g, '') || 0;
       ev.checks = [...new Set(RC.map(x => String(x).trim()).filter(Boolean))];
-      ev.free = !ev.base && !(ev.gbase > 0) && !ev.products.some(p => p.p > 0); // 금액을 하나도 안 적으면 무료 (2026-12-01)
+      if (g('eTt').checked) { const tt = ttParse(g('eTtS').value, g('eTtW').value, g('eTtP').value, g('eTtG').value); if (!tt) return toast('시간표의 시간과 주차·테마를 적어 주세요'); if (!tt.price.length) return toast('시간표 금액을 적어 주세요'); ev.tt = tt; } else if (ev.tt) ev.tt = { ...ev.tt, off: true }; // 껐어도 적어 둔 시간표·고른 테마는 지우지 않음
+      ev.free = !ttOn(ev) && !ev.base && !(ev.gbase > 0) && !ev.products.some(p => p.p > 0); // 금액을 하나도 안 적으면 무료 (2026-12-01)
       ev.prep = g('ePrep').value.trim(); ev.give = g('eG').checked; if (g('eComp')) ev.comp = g('eComp').checked;
       if (elg.mode === 'age') { elg.from = +g('eEf').value || 0; elg.to = +g('eEt').value || 0; if (!elg.from && !elg.to) return toast('몇 살부터 몇 살까지인지 적어 주세요'); if (elg.from && elg.to && elg.from > elg.to) return toast('나이 순서를 확인해 주세요'); }
       if (elg.mode === 'grp' && !(elg.grps || []).length) return toast('신청 대상 분류를 골라 주세요');
@@ -2236,9 +2276,10 @@ function eventSetup(ev0, isNew) {
       ev.elig = elg.mode === 'all' ? null : elg.mode === 'age' ? { mode: 'age', from: elg.from, to: elg.to } : elg.mode === 'kids' ? { mode: 'kids', kids: elg.kids } : { mode: 'grp', grps: elg.grps };
       ev.van = g('eV').checked; ev.fr = !!(g('eFr') && g('eFr').checked); ev.rows = ev.rows || []; ev.dash = ev.kind === 'goods' && g('eDash').checked;
       ev.pub = ev.kind !== 'goods' && g('ePub').checked; ev.openAt = g('eOpen').value; ev.closeAt = g('eClose').value; ev.desc = g('eDesc').value.trim();
+      if (ttOn(ev) && ev.pub) { ev.pub = false; toast('시간표 신청표는 아직 학부모 앱에서 받을 수 없어요 · 업무 앱에서만 저장했어요'); }
       if (ev.pub && ev.closeAt && ev.openAt && ev.closeAt < ev.openAt) return toast('마감일이 시작일보다 빨라요');
       if (ev.pub && ev.date && ev.closeAt && ev.closeAt > ev.date) return toast('마감일이 행사 날짜보다 늦어요');
-      if (isNew && ev.kind !== 'goods' && !ev.pub && confirm('학부모님께 전달할까요?\n\n확인 = 학부모 앱에서 신청 받기' + (ev.date ? ' + 학부모 앱 일정표에도 올리기' : '') + '\n취소 = 업무 앱에서만 (나중에 설정에서 켤 수 있어요)')) { ev.pub = true; ev.openAt = ev.openAt || today(); }
+      if (isNew && ev.kind !== 'goods' && !ev.pub && !ttOn(ev) && confirm('학부모님께 전달할까요?\n\n확인 = 학부모 앱에서 신청 받기' + (ev.date ? ' + 학부모 앱 일정표에도 올리기' : '') + '\n취소 = 업무 앱에서만 (나중에 설정에서 켤 수 있어요)')) { ev.pub = true; ev.openAt = ev.openAt || today(); }
       if (ev.pub && ev.date && !ev.sp && (isNew || !ev0.pub)) ev._toP = true; // 처음 전달할 때만 일정표에 넣음 (예전 행사는 중복될 수 있어서 자동으로 안 넣음)
       const id = await saveItem(ev, isNew ? '🎟 ' + CAT[catOf(ev)] + ' 신청표 만듦: ' + ev.title : '🎟 ' + ev.title + ' 설정 수정');
       if (id) eventSheet(S.items.get(id));
@@ -2269,16 +2310,18 @@ function eventSheet(ev0) {
     const card = (r, i) => { const live = !r.wait && !r.appCancel;
       return '<div class="er' + (r.wait ? ' wait' : '') + '" data-i="' + i + '"><div class="h"><b>' + esc(r.name) + (kAgeOf(r) ? ' <small style="font-weight:500;color:var(--muted)">' + kAgeOf(r) + '</small>' : '') + (r.wait ? ' <span class="tag y">대기</span>' : '') + (r.guest ? ' <span class="tag">비회원</span>' : '') + (r.app ? ' <span class="tag g">앱' + (r.rel ? ' · ' + esc(r.rel) : '') + '</span>' : '') + (r.appCancel ? ' <span class="tag r">학부모 취소</span>' : '') + '</b><button class="lbtn" data-a="rm">✕</button></div>' +
       (free || !live ? '' : '<button class="paybig' + (r.paid ? ' on' : '') + '" data-a="paid">' + (r.paid ? '✓ 결제 완료' : '미결제 · 누르면 결제 완료') + '</button>') +
+      (ttOn(ev) ? ttGrid(ev, r) : '') +
       ((ev.products || []).length ? '<div class="sub">' + ev.products.map((p, k) => '<button class="tg' + ((r.prods || []).includes(k) ? ' on' : '') + '" data-a="prod" data-k="' + k + '">' + esc(p.n) + (+p.p ? ' <small>' + won(p.p) + '</small>' : '') + '</button>').join('') + '</div>' : '') +
       '<div class="sub">' + (ev.checks || []).map(c => '<button class="tg' + ((r.chk || {})[c] ? ' on' : '') + '" data-a="chk" data-c="' + esc(c) + '">' + ((r.chk || {})[c] ? '☑ ' : '☐ ') + esc(c) + '</button>').join('') +
       (give ? '<button class="tg pay' + (r.given ? ' on' : '') + '" data-a="given">' + (r.given ? '✓ 지급' : '지급') + '</button>' : '') + (ev.van ? '<button class="tg' + (r.van ? ' on' : '') + '" data-a="van">' + (r.van ? '✓ 하원차' : '하원차') + '</button>' : '') + (r.wait ? '<button class="tg" data-a="unwait">참가로</button>' : r.appCancel ? '' : '<button class="tg" data-a="towait">대기로</button>') + '</div>' +
       ((ev.options || []).length ? '<div class="ogrid">' + ev.options.map(o => '<label><small>' + esc(o.n) + '</small>' + (o.c.length ? '<select data-a="opt" data-o="' + esc(o.n) + '"><option value="">선택</option>' + o.c.map(c => '<option' + ((r.opts || {})[o.n] === c ? ' selected' : '') + '>' + esc(c) + '</option>').join('') + '</select>' : '<input data-a="optt" data-o="' + esc(o.n) + '" placeholder="직접 적기" value="' + esc((r.opts || {})[o.n] || '') + '">') + '</label>').join('') + '</div>' : '') +
-      (free ? '' : '<div class="amtl"><span>금액</span><b>' + won(rowAmt(ev, r)) + '</b></div>') +
+      (free || ttOn(ev) ? '' : '<div class="amtl"><span>금액</span><b>' + won(rowAmt(ev, r)) + '</b></div>') +
       (r.pmemo ? '<p class="help" style="margin:4px 2px 0">학부모님 말: ' + esc(r.pmemo) + '</p>' : '') +
       (r.guest ? '<div class="sub" style="align-items:center"><button class="tg" data-a="ginfo">✏️ 비회원 정보</button><span class="help" style="margin:0 4px">' + (esc(guestLine(r)) || '학년·보호자 연락처를 넣어 주세요') + '</span></div>' : '') +
       '<input class="memo2" data-a="memo" placeholder="비고 적기" value="' + esc(r.memo || '') + '"></div>'; };
     // 📊 주문 집계 (품목·선택 항목·체크 칸·하원차 몇 개씩)
     const tally = () => { const T = []; const P = ev.products || [];
+      if (ttOn(ev)) T.push(['테마', ttAll(ev).map(k => { const a = k.split('-'); return [ev.tt.weeks[a[0]].c[a[1]], act.filter(r => ttKeys(ev, r).includes(k)).length]; })]);
       if (P.length) T.push(['품목', P.map((p, k) => [p.n, act.filter(r => (r.prods || []).includes(k)).length])]);
       (ev.options || []).forEach(o => { if (o === G || (o.lim && Object.keys(o.lim).length)) return; /* 명단 나누기·인원 칸에 이미 보이는 항목은 빼기 (2026-12-08 사용자) */ const cnt = {}; act.forEach(r => { const v = (r.opts || {})[o.n]; if (v) cnt[v] = (cnt[v] || 0) + 1; }); const L = o.c.length ? o.c.map(c => [c, cnt[c] || 0]) : Object.entries(cnt); const none = act.filter(r => !(r.opts || {})[o.n]).length; if (none) L.push(['아직 안 고름', none]); T.push([o.n, L]); });
       if ((ev.checks || []).length) T.push(['체크 칸', ev.checks.map(c => [c, act.filter(r => (r.chk || {})[c]).length])]);
@@ -2322,7 +2365,7 @@ function eventSheet(ev0) {
       '<h3>댓글 ' + cms.length + '</h3>' + cmList(cms) + '<div class="row" style="margin-top:8px"><input class="inp" id="evC" placeholder="댓글 달기"><button class="btn g" id="evCo">등록</button></div>';
     return body();
   };
-  sheet('<div class="shead"><button class="btn" data-close>‹</button><h2>' + esc(ev.title) + '</h2><span class="bdg ' + catOf(ev) + '" style="background:rgba(255,255,255,.18);color:#fff">' + CAT[catOf(ev)] + '</span></div><p class="help">' + [ev.date ? fullDate(ev.date) + (ev.tm ? ' 🕐 ' + ev.tm : '') + ' · ' + dday(ev.date) : '', isFree(ev) ? '무료' : (ev.products || []).length ? ev.products.map(p => p.n + (+p.p ? ' ' + won(p.p) : '')).join(' / ') : '기본 ' + won(ev.base)].filter(Boolean).join(' · ') + '</p>' + (ev.prep ? '<p class="help">🎒 준비물: ' + esc(ev.prep) + '</p>' : '') + (eligTxt(ev.elig) ? '<p class="help">👥 신청 대상: ' + esc(eligTxt(ev.elig)) + '</p>' : '') + (ev.date ? '' : (() => { const m = dsMatch(ev); return '<div class="notice" id="evNoDate" style="margin:8px 0">📅 이 신청표에는 날짜가 없어요' + (m ? '. 알림 관리 일정표에 <b>' + esc(m.title) + ' ' + md(m.date) + '</b>이 있어요 <button class="btn g" id="evDsDate" data-d="' + esc(m.date) + '" style="margin-left:6px">이 날짜 넣기</button>' : ' · 설정에서 날짜를 넣어 주세요') + '</div>'; })()) +
+  sheet('<div class="shead"><button class="btn" data-close>‹</button><h2>' + esc(ev.title) + '</h2><span class="bdg ' + catOf(ev) + '" style="background:rgba(255,255,255,.18);color:#fff">' + CAT[catOf(ev)] + '</span></div><p class="help">' + [ev.date ? fullDate(ev.date) + (ev.tm ? ' 🕐 ' + ev.tm : '') + ' · ' + dday(ev.date) : '', isFree(ev) ? '무료' : ttOn(ev) ? '🗓 시간표 신청 · 1테마 ' + won(ttPrice(ev, 1)) + ' · ' + ttAll(ev).length + '테마 모두 ' + won(ttPrice(ev, ttAll(ev).length)) : (ev.products || []).length ? ev.products.map(p => p.n + (+p.p ? ' ' + won(p.p) : '')).join(' / ') : '기본 ' + won(ev.base)].filter(Boolean).join(' · ') + '</p>' + (ev.prep ? '<p class="help">🎒 준비물: ' + esc(ev.prep) + '</p>' : '') + (eligTxt(ev.elig) ? '<p class="help">👥 신청 대상: ' + esc(eligTxt(ev.elig)) + '</p>' : '') + (ev.date ? '' : (() => { const m = dsMatch(ev); return '<div class="notice" id="evNoDate" style="margin:8px 0">📅 이 신청표에는 날짜가 없어요' + (m ? '. 알림 관리 일정표에 <b>' + esc(m.title) + ' ' + md(m.date) + '</b>이 있어요 <button class="btn g" id="evDsDate" data-d="' + esc(m.date) + '" style="margin-left:6px">이 날짜 넣기</button>' : ' · 설정에서 날짜를 넣어 주세요') + '</div>'; })()) +
     '<div id="evBody">' + draw() + '</div>', ov => {
     ov.classList.add('full'); if (!S.kids) loadKids(true).then(() => redraw());
     const redraw = () => { draw(); S._evDraw(); };
@@ -2359,6 +2402,8 @@ function eventSheet(ev0) {
       if (b.id === 'evCo') { const v = ov.querySelector('#evC').value.trim(); if (!v || !ev.id) return; await flush(); const j = await api('/api/comment', { item: ev.id, text: v }); if (!j.ok) return toast(j.error); const l = S.comments.get(ev.id) || []; l.push({ id: j.id, item: ev.id, mid: S.me.id, text: v, at: j.at }); S.comments.set(ev.id, l); return redraw(); }
       const box = b.closest('.er'); if (!box) return; const r = ev.rows[box.dataset.i], a = b.dataset.a;
       if (a === 'rm') { if (!isBoss() && (r.app || r.paid)) return toast('학부모 앱 신청·결제한 사람은 관리자만 뺄 수 있어요. 관리자에게 말해 주세요'); if (!confirm(r.name + '을(를) 명단에서 뺄까요?' + (!goods && !r.guest && !r.wait && !r.appCancel && (r.app || ev.pub) ? '\n학부모 앱에도 \'도장에서 취소했어요\'로 바뀌고 보호자 휴대폰에 취소 알림이 가요.' : ''))) return; ev.rows.splice(box.dataset.i, 1); (ev._rm = ev._rm || []).push(r.name); redraw(); return queue(r.name + ' 빠짐'); }
+      if (a === 'tt') { const k = b.dataset.k, K = ttKeys(ev, r); r.tt = K.includes(k) ? K.filter(x => x !== k) : [...K, k]; redraw(); return queue(r.name + ' 테마 ' + r.tt.length + '개'); }
+      if (a === 'ttall' || a === 'ttnone') { r.tt = a === 'ttall' ? ttAll(ev) : []; redraw(); return queue(r.name + ' 테마 ' + r.tt.length + '개'); }
       if (a === 'prod') { const k = +b.dataset.k; r.prods = (r.prods || []).includes(k) ? r.prods.filter(x => x !== k) : [...(r.prods || []), k]; redraw(); return queue(r.name + ' 품목'); }
       if (a === 'chk') { r.chk = r.chk || {}; r.chk[b.dataset.c] = !r.chk[b.dataset.c]; redraw(); return queue(r.name + ' ' + b.dataset.c + (r.chk[b.dataset.c] ? ' ✓' : ' 해제')); }
       if (a === 'paid' || a === 'given' || a === 'van') { r[a] = !r[a]; redraw(); return queue(r.name + ' ' + { paid: '결제', given: '지급', van: '하원차' }[a] + (r[a] ? ' ✓' : ' 취소')); }
@@ -2375,8 +2420,8 @@ function eventSheet(ev0) {
 // 🖨 신청 명단 PDF 저장 (예전 신청표처럼, 2026-12-01) — 인쇄 창에서 'PDF로 저장'
 function evPdf(ev) {
   const rows = (ev.rows || []).filter(r => !r.appCancel), free = isFree(ev), O = ev.options || [], P = ev.products || [], C = ev.checks || [];
-  const th = ['#', '이름', '나이', ...(P.length ? ['품목'] : []), ...O.map(o => o.n), ...(C.length ? ['체크'] : []), ...(ev.van ? ['하원차'] : []), ...(free ? [] : ['금액', '결제']), '비고'];
-  const td = (r, i) => [i + 1, r.name + (r.wait ? ' (대기)' : '') + (r.guest ? ' (비회원)' : ''), kAgeOf(r), ...(P.length ? [P.filter((p, k) => (r.prods || []).includes(k)).map(p => p.n).join(', ')] : []), ...O.map(o => (r.opts || {})[o.n] || ''), ...(C.length ? [C.filter(c => (r.chk || {})[c]).join(', ')] : []), ...(ev.van ? [r.van ? '○' : ''] : []), ...(free ? [] : [won(rowAmt(ev, r)), r.paid ? '완료' : '미결제']), r.memo || ''];
+  const th = ['#', '이름', '나이', ...(ttOn(ev) ? ['테마'] : []), ...(P.length ? ['품목'] : []), ...O.map(o => o.n), ...(C.length ? ['체크'] : []), ...(ev.van ? ['하원차'] : []), ...(free ? [] : ['금액', '결제']), '비고'];
+  const td = (r, i) => [i + 1, r.name + (r.wait ? ' (대기)' : '') + (r.guest ? ' (비회원)' : ''), kAgeOf(r), ...(ttOn(ev) ? [ttNames(ev, r).join(', ')] : []), ...(P.length ? [P.filter((p, k) => (r.prods || []).includes(k)).map(p => p.n).join(', ')] : []), ...O.map(o => (r.opts || {})[o.n] || ''), ...(C.length ? [C.filter(c => (r.chk || {})[c]).join(', ')] : []), ...(ev.van ? [r.van ? '○' : ''] : []), ...(free ? [] : [won(rowAmt(ev, r)), r.paid ? '완료' : '미결제']), r.memo || ''];
   const w = window.open('', '_blank'); if (!w) return toast('새 창이 막혀 있어요');
   w.document.write('<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>' + esc(ev.title) + ' 명단</title><style>body{font-family:system-ui,sans-serif;margin:20px;color:#1D2330}h1{font-size:20px;margin:0 0 4px}p{margin:0 0 12px;color:#666;font-size:13px}table{width:100%;border-collapse:collapse;font-size:12.5px}th,td{border:1px solid #ccd;padding:5px 6px;text-align:left}th{background:#F1F3F8}</style></head><body><h1>' + esc(ev.title) + '</h1><p>' + esc([ev.date ? fullDate(ev.date) + (ev.tm ? ' ' + ev.tm : '') : '', rows.filter(r => !r.wait).length + '명' + (rows.some(r => r.wait) ? ' · 대기 ' + rows.filter(r => r.wait).length + '명' : '')].filter(Boolean).join(' · ')) + '</p><table><tr>' + th.map(x => '<th>' + esc(x) + '</th>').join('') + '</tr>' + rows.map((r, i) => '<tr>' + td(r, i).map(x => '<td>' + esc(String(x)) + '</td>').join('') + '</tr>').join('') + '</table><script>setTimeout(function(){print()},400)<\/script></body></html>');
   w.document.close();
