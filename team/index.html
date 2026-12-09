@@ -1351,7 +1351,7 @@ const evNums = x => { // 신청표 숫자 (tableStat과 같은 셈: 대기·학�
 const whenAt = at => (dayOf(at) === today() ? '' : md(dayOf(at)) + ' ') + hm(at);
 function signInfo(x) {
   const it = S.items.get(x.ev) || {}, d = x.data || {}, ps = it.products || [];
-  return [(d.prods || []).map(k => ps[k] && ps[k].n).filter(Boolean).join('·'), Object.entries(d.opts || {}).map(([k, v]) => k + ' ' + v).join(' · '), d.van === true ? '하원차 타요' : d.van === false ? '하원차 안 타요' : '', (d.fr || []).length ? '👫 친구 ' + d.fr.length + '명 같이 (' + d.fr.map((f, i) => f || '친구 ' + (i + 1)).join(', ') + ')' : '', (d.fam || []).length ? '👪 가족 ' + d.fam.length + '명 같이 (' + d.fam.map((f, i) => f || '가족 ' + (i + 1)).join(', ') + ')' : '', d.memo ? '"' + d.memo + '"' : ''].filter(Boolean).join(' · ');
+  return [ttOn(it) && (d.tt || []).length ? ttNames(it, d).join('·') + ' (' + ttKeys(it, d).length + '테마 ' + won(ttPrice(it, ttKeys(it, d).length)) + ')' : '', (d.prods || []).map(k => ps[k] && ps[k].n).filter(Boolean).join('·'), Object.entries(d.opts || {}).map(([k, v]) => k + ' ' + v).join(' · '), d.van === true ? '하원차 타요' : d.van === false ? '하원차 안 타요' : '', (d.fr || []).length ? '👫 친구 ' + d.fr.length + '명 같이 (' + d.fr.map((f, i) => f || '친구 ' + (i + 1)).join(', ') + ')' : '', (d.fam || []).length ? '👪 가족 ' + d.fam.length + '명 같이 (' + d.fam.map((f, i) => f || '가족 ' + (i + 1)).join(', ') + ')' : '', d.memo ? '"' + d.memo + '"' : ''].filter(Boolean).join(' · ');
 }
 function signRow(x) {
   const it = S.items.get(x.ev) || {}, had = (it.rows || []).some(r => r.name === x.kid && r.app && !r.appCancel), info = signInfo(x);
@@ -1389,6 +1389,7 @@ function applySign(ev, x, hold) {
   if (!r) { r = { name: x.kid, guest: false, wait: false, prods: (ev.products || []).map((_, k) => k), opts: {}, chk: {}, paid: false, given: false, van: false, memo: '' }; ev.rows.push(r); }
   const d = x.data || {}; r.app = true; r.appCancel = false; r.rel = x.rel || ''; r.wait = !!hold;
   if ((ev.products || []).length && (d.prods || []).length) r.prods = d.prods;
+  if (ttOn(ev) && Array.isArray(d.tt)) r.tt = ttKeys(ev, d); // 🗓 학부모님이 시간표에서 고른 테마
   r.opts = { ...(r.opts || {}), ...(d.opts || {}) }; if (d.van != null) r.van = !!d.van; r.pmemo = d.memo || '';
   (d.fr || []).forEach((f, i) => { // 👫 같이 신청한 친구 = 비회원 줄 (이름 모르면 'ㅇㅇ 친구', 2026-12-01)
     const nm = f || '친구 ' + (i + 1); let g = ev.rows.find(y => y.guest && y.via === x.kid && y.fi === i); // 이름 안 적으면 '친구 1'·'친구 2' (2026-12-01 사용자)
@@ -2199,7 +2200,7 @@ function eventSetup(ev0, isNew) {
     // 2026-12-01 사용자: 예전 신청표처럼 한 줄씩 칸으로 (품목·선택 항목·체크 칸)
     '<label class="f">품목 · 금액 <small style="color:var(--muted)">(품목이 없으면 기본 금액 하나로 계산해요)</small></label><div id="ePR"></div><div class="chips" style="margin-top:6px"><button data-ad="prod">+ 품목 추가</button></div>' +
     '<div style="border:1px solid var(--line);border-radius:14px;padding:4px 12px 12px;margin-top:14px"><label class="ck" style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:15px;font-weight:700"><input type="checkbox" id="eTt"' + (ttOn(ev) ? ' checked' : '') + ' style="width:20px;height:20px;accent-color:var(--brand)"> 🗓 시간표로 고르기</label>' +
-    '<div id="eTtF"' + (ttOn(ev) ? '' : ' hidden') + '><p class="help">방학특강처럼 주차·시간별 테마를 시간표에서 눌러 고르고, 고른 개수만큼 금액이 계산돼요. 지금은 업무 앱에서만 써요 (학부모 앱 신청은 아직 안 돼요).</p>' +
+    '<div id="eTtF"' + (ttOn(ev) ? '' : ' hidden') + '><p class="help">방학특강처럼 주차·시간별 테마를 시간표에서 눌러 고르고, 고른 개수만큼 금액이 계산돼요. 아래 \'학부모 앱에서 신청 받기\'를 켜면 학부모님도 같은 시간표를 눌러 신청해요.</p>' +
     '<div class="chips"><button data-ad="ttw">2027 겨울방학특강 양식 넣기</button></div>' +
     '<label class="f">시간 <small style="color:var(--muted)">(한 줄에 하나 · 시간 | 반 이름)</small></label><textarea class="inp" id="eTtS" rows="2" placeholder="오전 10시 | 스포츠 체력반">' + esc(ev.tt ? ttText(ev.tt).sl : '') + '</textarea>' +
     '<label class="f">주차 <small style="color:var(--muted)">(한 줄에 하나 · 주차 | 날짜 | 시간 순서대로 테마, 쉼표로 · 쉬는 주는 앞에 -)</small></label><textarea class="inp" id="eTtW" rows="7" style="font-size:14px" placeholder="1주 | 1/11~1/15 | 줄넘기 1, 피구 1&#10;- 설 휴관 2/8~2/12">' + esc(ev.tt ? ttText(ev.tt).wk : '') + '</textarea>' +
@@ -2276,7 +2277,6 @@ function eventSetup(ev0, isNew) {
       ev.elig = elg.mode === 'all' ? null : elg.mode === 'age' ? { mode: 'age', from: elg.from, to: elg.to } : elg.mode === 'kids' ? { mode: 'kids', kids: elg.kids } : { mode: 'grp', grps: elg.grps };
       ev.van = g('eV').checked; ev.fr = !!(g('eFr') && g('eFr').checked); ev.rows = ev.rows || []; ev.dash = ev.kind === 'goods' && g('eDash').checked;
       ev.pub = ev.kind !== 'goods' && g('ePub').checked; ev.openAt = g('eOpen').value; ev.closeAt = g('eClose').value; ev.desc = g('eDesc').value.trim();
-      if (ttOn(ev) && ev.pub) { ev.pub = false; toast('시간표 신청표는 아직 학부모 앱에서 받을 수 없어요 · 업무 앱에서만 저장했어요'); }
       if (ev.pub && ev.closeAt && ev.openAt && ev.closeAt < ev.openAt) return toast('마감일이 시작일보다 빨라요');
       if (ev.pub && ev.date && ev.closeAt && ev.closeAt > ev.date) return toast('마감일이 행사 날짜보다 늦어요');
       if (isNew && ev.kind !== 'goods' && !ev.pub && !ttOn(ev) && confirm('학부모님께 전달할까요?\n\n확인 = 학부모 앱에서 신청 받기' + (ev.date ? ' + 학부모 앱 일정표에도 올리기' : '') + '\n취소 = 업무 앱에서만 (나중에 설정에서 켤 수 있어요)')) { ev.pub = true; ev.openAt = ev.openAt || today(); }
