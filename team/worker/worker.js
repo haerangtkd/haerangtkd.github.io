@@ -1503,6 +1503,12 @@ async function route(path, req, env, ctx) {
   // 원생 화면: 학부모 앱 가족 초대번호(QR)·가입 상태 (알림 서버에 있음) — 2026-11-13
   if (path === '/api/kid-apps') return json(await noticeSync(env, '/sync/kid-apps', {})); // 원생 목록 앱 가입 표시 (2026-11-19)
   if (path === '/api/kid-family') return json(await noticeSync(env, '/sync/kid-family', { name: str(b.name, 20) }));
+  if (path === '/api/kid-parent-out') { // 가입한 보호자 폰 로그아웃 (2026-12-09 사용자: 관계를 다시 고르게)
+    if (me.shared) return json({ ok: false, error: '공용 계정으로는 할 수 없어요' });
+    const name = str(b.name, 20), r = await noticeSync(env, '/sync/parent-out', { name, id: str(b.id, 20) });
+    if (r.ok) await addLog(env, me.id, 'kid', '📱 ' + me.name + '님이 ' + name + ' ' + (r.rel || '보호자') + ' 휴대폰을 학부모 앱에서 로그아웃시켰어요 (다시 가입)', '');
+    return json(r);
+  }
   if (path === '/api/kid-attto') return json(me.shared ? { ok: false, error: '공용 계정으로는 바꿀 수 없어요' } : await noticeSync(env, '/sync/kid-attto', { name: str(b.name, 20), id: str(b.id, 20) })); // 출결 알림 받는 분 (2026-11-16)
   if (path === '/api/kid-fam') { // 형제·자매 묶기 {sid, with} / 풀기 {sid, off}
     if (me.shared) return json({ ok: false, error: '공용 계정으로는 바꿀 수 없어요' });

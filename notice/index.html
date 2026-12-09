@@ -1618,7 +1618,7 @@
     loadEvents(); loadContact(); loadHw(); loadTpl();
     try {
       const j = await post('/p/home');
-      if (j.removed) { store.set(LS, null); fillJoin(null); show('v-gate', 'g-join'); toast('등록이 해제되었어요. 다시 가입해 주세요'); return; }
+      if (j.removed) { const o = me() || {}; store.set(LS, null); fillJoin({ children: o.children, phone4: o.phone4 }); show('v-gate', 'g-join'); toast('등록이 해제되었어요. 관계(어머니·아버지)를 확인하고 다시 가입해 주세요'); return; } // 2026-12-09: 제자 이름·번호는 남기고 관계만 다시 고름
       if (!j.ok) return;
       home = j;
       const s = me();

@@ -786,8 +786,17 @@ async function route(path, req, env) {
     const name = cleanNames([b.name])[0]; if (!name) return json({ ok: false, error: '이름' });
     const k = await one(env, 'SELECT codes FROM kids WHERE name = ?', name);
     const at = (await kvj(env, 'attTo')) || {}, pick = (await attPicks(env, [name]))[name] || '';
-    const parents = (await all(env, 'SELECT id, rel, ph, ok, created, inv, kids, ep FROM parents')).filter(p => J(p.kids, []).includes(name)).map(p => ({ id: p.id, rel: p.rel, ph: p.ph || '', ok: !!p.ok, push: !!p.ep, at: p.created, inv: p.inv || '', att: p.id === pick }));
+    const parents = (await all(env, 'SELECT id, rel, ph, ok, created, inv, kids, ep FROM parents')).filter(p => J(p.kids, []).includes(name)).map(p => ({ id: p.id, rel: p.rel, ph: p.ph || '', ok: !!p.ok, push: !!p.ep, at: p.created, inv: p.inv || '', att: p.id === pick, sib: J(p.kids, []).filter(n => n !== name) }));
     return json({ ok: true, onKiosk: !!k, codes: k ? J(k.codes, []) : [], invites: await inviteList(env, name), parents, attSet: !!(at[name] && parents.some(p => p.id === at[name])) });
+  }
+  if (path === '/sync/parent-out') { // 업무 앱 원생 정보: 가입한 휴대폰 로그아웃 → 그 폰은 가입 화면으로 돌아가 관계(어머니·아버지)를 다시 고름 (2026-12-09 사용자)
+    if (!env.SYNC_KEY || !(await sameText(req.headers.get('X-Sync-Key') || '', env.SYNC_KEY))) return json({ ok: false, error: 'sync key' }, 401);
+    const name = cleanNames([b.name])[0], id = String(b.id || ''); if (!name || !id) return json({ ok: false, error: '이름' });
+    const p = await one(env, 'SELECT id, kids, rel FROM parents WHERE id = ? AND (staff IS NULL OR staff = 0)', id); if (!p || !J(p.kids, []).includes(name)) return json({ ok: false, error: '이 제자의 보호자가 아니에요' });
+    await run(env, 'DELETE FROM parents WHERE id = ?', id);
+    const at = (await kvj(env, 'attTo')) || {}; let ch = false; for (const k of Object.keys(at)) if (at[k] === id) { delete at[k]; ch = true; }
+    if (ch) await run(env, "INSERT INTO kv (k, v) VALUES ('attTo', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v", JSON.stringify(at));
+    return json({ ok: true, rel: p.rel || '' });
   }
   if (path === '/sync/kid-attto') { // 업무 앱 원생 정보: 출결 알림 받는 분 고르기 (id 비우면 기본 = 어머니) 2026-11-16
     if (!env.SYNC_KEY || !(await sameText(req.headers.get('X-Sync-Key') || '', env.SYNC_KEY))) return json({ ok: false, error: 'sync key' }, 401);
