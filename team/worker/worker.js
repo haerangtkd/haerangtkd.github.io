@@ -1036,7 +1036,7 @@ async function route(path, req, env, ctx) {
   }
   if (path.startsWith('/api/shop-')) { // 🛍 포인트 상점 — 직원: 물건·가격·한 달 재고 정하기, 금요일 전달 목록
     if (path === '/api/shop-wait') return json({ ok: true, wait: await all(env, "SELECT id, iname, emoji, price, name, at FROM shop_ord WHERE status = 'wait' ORDER BY name, id") }); // 대시보드 금요일 전달 카드 (사진 없이 가볍게, 2026-11-30)
-    if (path === '/api/shop-save') { const nm = str(b.name, 30).trim(), price = Math.floor(+b.price), qty = Math.floor(+b.qty);
+    if (path === '/api/shop-save') { const nm = str(b.name, 30).trim(), price = Math.ceil(+b.price / 100) * 100, qty = Math.floor(+b.qty); // 2026-12-10 사용자: 10원 단위는 올림해서 100원 단위까지만 (보여 주는 값도 shopItems에서 올림 — 저장된 값은 그대로)
       if (!nm) return json({ ok: false, error: '물건 이름을 넣어 주세요' }); if (!(price >= 100 && price <= 1000000)) return json({ ok: false, error: '가격을 100원 이상으로 넣어 주세요' }); if (!(qty >= 0 && qty <= 999)) return json({ ok: false, error: '재고를 0~999개로 넣어 주세요' });
       const img = typeof b.img === 'string' && (b.img === '' || /^data:image\/(jpeg|png|webp);base64,/.test(b.img)) && b.img.length < 300000 ? b.img : null, cat = str(b.cat, 12).trim(), info = str(b.info, 300).trim();
       if (+b.id) { await run(env, 'UPDATE shop SET name = ?, emoji = ?, price = ?, qty = ?, on1 = ?, cat = ?, info = ? WHERE id = ?', nm, str(b.emoji, 8) || '🎁', price, qty, b.on === false ? 0 : 1, cat, info, +b.id); if (img !== null) await run(env, 'UPDATE shop SET img = ? WHERE id = ?', img, +b.id); await addLog(env, me.id, 'mile', '🛍 포인트 상점 물건 고침: ' + nm + ' ' + price.toLocaleString() + '원 · 한 달 ' + qty + '개' + (b.on === false ? ' (숨김)' : ''), ''); }
@@ -2453,7 +2453,7 @@ async function sameText(a, b) {
 async function shopItems(env, all1) {
   const mon = kstDay().slice(0, 7), L = await all(env, 'SELECT * FROM shop' + (all1 ? '' : ' WHERE on1 = 1') + ' ORDER BY sort, price, id');
   const used = await all(env, "SELECT item, COUNT(*) AS c FROM shop_ord WHERE month = ? AND status != 'cancel' GROUP BY item", mon), U = {}; used.forEach(r => { U[r.item] = r.c; });
-  return L.map(x => ({ id: x.id, name: x.name, emoji: x.emoji || '🎁', price: x.price, qty: x.qty, on: !!x.on1, left: Math.max(0, x.qty - (U[x.id] || 0)), sold: U[x.id] || 0, img: x.img || '', cat: x.cat || '', info: x.info || '' }));
+  return L.map(x => ({ id: x.id, name: x.name, emoji: x.emoji || '🎁', price: Math.ceil((+x.price || 0) / 100) * 100, qty: x.qty, on: !!x.on1, left: Math.max(0, x.qty - (U[x.id] || 0)), sold: U[x.id] || 0, img: x.img || '', cat: x.cat || '', info: x.info || '' }));
 }
 const mileBal = async (env, name) => +((await one(env, 'SELECT COALESCE(SUM(amt), 0) AS t FROM mile WHERE name = ?', name)) || {}).t || 0;
 async function shopCancel(env, o, by) { // 취소 → 포인트 돌려주기 (기록은 지우지 않고 돌려받은 줄을 더함)
