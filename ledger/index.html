@@ -158,6 +158,9 @@ textarea { resize: vertical; min-height: 92px; line-height: 1.5; }
 .evmw { width: 108px; flex: none; display: flex; flex-direction: column; gap: 4px; }
 .evmw .evm { width: 100%; min-width: 0; }
 .evmw.wide { width: 150px; }
+.evside { flex: none; display: flex; align-items: center; gap: 8px; }
+.evside input.evamt { width: 104px; flex: none; }
+@media (max-width: 520px) { .evside { flex-direction: column; align-items: stretch; gap: 4px; } .evside input.evamt { width: 150px; } }
 .grid2 > * { min-width: 0; }
 .grid2 input[type=month], .grid2 input[type=date] { width: 100%; min-width: 0; }
 .frow .trow { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
@@ -3741,27 +3744,44 @@ function openEventIncome() {
   const cother = h('input', { type: 'text', placeholder: '내용 입력', hidden: true });
   csel.addEventListener('change', () => { st.content = csel.value; cother.hidden = csel.value !== '기타'; if (!cother.hidden) cother.focus(); });
   cother.addEventListener('input', () => { st.other = cother.value; });
-  const dt = h('input', { type: 'date', value: st.date }); dt.addEventListener('input', () => { st.date = dt.value; });
+  const dt = h('input', { type: 'date', value: st.date }); dt.addEventListener('input', () => { st.date = dt.value; renderList(); renderGuests(); });
   const msel = h('select', {}, ...HL.METHODS.map((x) => opt(x, x, x === st.method)), opt('기타', '기타 (직접 입력)', false));
   const mother = h('input', { type: 'text', placeholder: '결제방법 입력', hidden: true });
-  msel.addEventListener('change', () => { st.method = msel.value; mother.hidden = msel.value !== '기타'; renderList(); });
+  msel.addEventListener('change', () => { st.method = msel.value; mother.hidden = msel.value !== '기타'; renderList(); renderGuests(); });
   mother.addEventListener('input', () => { st.methodOther = mother.value; });
-  mother.addEventListener('change', () => renderList());
+  mother.addEventListener('change', () => { renderList(); renderGuests(); });
   const per = h('input', { type: 'text', inputmode: 'numeric', autocomplete: 'off', placeholder: '예: 30,000' });
   const memo = h('input', { type: 'text', placeholder: '예: 10월 승급심사' }); memo.addEventListener('input', () => { st.memo = memo.value; });
   const q = h('input', { type: 'search', placeholder: '이름 검색', autocomplete: 'off', 'aria-label': '이름 검색' });
   const list = h('div', { class: 'list' });
   const sum = h('div', { class: 'sub' });
   const err = h('div', { class: 'err', hidden: true });
-  const effM = (id) => { const x = st.sel[id]; return x && x.mc ? { m: x.method, o: x.methodOther || '' } : { m: st.method, o: st.methodOther }; };
-  const methodStr = (id) => { const e = effM(id); return e.m === '기타' ? (e.o.trim() ? `기타:${e.o.trim()}` : '') : e.m; };
-  const defMethod = () => (st.method === '기타' ? (st.methodOther.trim() ? `기타:${st.methodOther.trim()}` : '') : st.method);
+  // 사람별 날짜·결제방법 (x = 선택한 회원 또는 비회원). 따로 안 바꾸면 위 기본값을 따라가요
+  const effM = (x) => (x && x.mc ? { m: x.method, o: x.methodOther || '' } : { m: st.method, o: st.methodOther });
+  const methodStr = (x) => { const e = effM(x); return e.m === '기타' ? (e.o.trim() ? `기타:${e.o.trim()}` : '') : e.m; };
+  const dateOf = (x) => (x && x.date != null ? x.date : st.date);
+  const payBox = (nm, getX, hidden) => {
+    const e0 = effM(getX());
+    const dv = h('input', { type: 'date', class: 'evm', value: dateOf(getX()), 'aria-label': `${nm} 날짜` });
+    const pm = h('select', { class: 'evm', 'aria-label': `${nm} 결제방법` }, ...HL.METHODS.map((x) => opt(x, x, x === e0.m)), opt('기타', '기타', e0.m === '기타'));
+    const po = h('input', { type: 'text', class: 'evm', placeholder: '결제방법', value: e0.o, hidden: e0.m !== '기타' });
+    for (const el of [dv, pm, po]) el.addEventListener('click', (ev) => ev.stopPropagation());
+    dv.addEventListener('input', () => { const x = getX(); if (x) x.date = dv.value; });
+    pm.addEventListener('change', () => { const x = getX(); if (!x) return; x.mc = true; x.method = pm.value; x.methodOther = x.methodOther || ''; po.hidden = pm.value !== '기타'; });
+    po.addEventListener('input', () => { const x = getX(); if (!x) return; x.mc = true; x.method = '기타'; x.methodOther = po.value; });
+    return h('div', { class: 'evmw wide', hidden }, dv, pm, po);
+  };
   const gList = h('div', { class: 'list' });
   const gName = h('input', { type: 'text', placeholder: '비회원 이름 (예: 유빈 친구)', 'aria-label': '비회원 이름' });
   const gAmt = h('input', { type: 'text', inputmode: 'numeric', placeholder: '금액', 'aria-label': '비회원 금액' });
   const renderGuests = () => {
     gList.innerHTML = '';
-    st.guests.forEach((g, i) => gList.append(h('div', { class: 'li' }, h('div', { class: 'main', html: `<div class="t">${esc(g.name)} <span class="tag">비회원</span></div><div class="s">${esc(fmt(g.amount))}원</div>` }), h('button', { class: 'small', type: 'button', onclick: () => { st.guests.splice(i, 1); renderGuests(); } }, '빼기'))));
+    st.guests.forEach((g, i) => {
+      const ai = h('input', { type: 'text', inputmode: 'numeric', class: 'evamt', placeholder: '금액', value: g.amount != null ? fmt(g.amount) : '', 'aria-label': `${g.name} 금액` });
+      ai.addEventListener('input', () => { g.amount = amtVal(ai.value); });
+      ai.addEventListener('blur', () => { const v = amtVal(ai.value); ai.value = v != null ? fmt(v) : ''; });
+      gList.append(h('div', { class: 'li' }, h('div', { class: 'main', html: `<div class="t">${esc(g.name)} <span class="tag">비회원</span></div>` }), h('div', { class: 'evside' }, payBox(g.name, () => g, false), ai), h('button', { class: 'small', type: 'button', onclick: () => { st.guests.splice(i, 1); renderGuests(); } }, '빼기')));
+    });
   };
   const gAdd = h('button', { class: 'small', type: 'button', onclick: () => { const nm = gName.value.trim(), a = amtVal(gAmt.value) ?? st.per; if (!nm || !(a > 0)) { err.hidden = false; err.textContent = '비회원 이름과 금액을 입력해 주세요.'; return; } err.hidden = true; st.guests.push({ name: nm, amount: a }); gName.value = ''; gAmt.value = ''; renderGuests(); } }, '비회원 추가');
   const people = () => sortedMembers().filter((m) => HL.currentStatus(m, App.today) !== '퇴관');
@@ -3775,20 +3795,13 @@ function openEventIncome() {
       const cb = h('input', { type: 'checkbox', checked: on });
       const ai = h('input', { type: 'text', inputmode: 'numeric', class: 'evamt', placeholder: '금액', value: on && st.sel[m.id].amount != null ? fmt(st.sel[m.id].amount) : '', hidden: !on });
       cb.addEventListener('change', () => {
-        if (cb.checked) { st.sel[m.id] = { amount: st.per, custom: false }; ai.hidden = false; evw.hidden = false; ai.value = st.per != null ? fmt(st.per) : ''; } else { delete st.sel[m.id]; ai.hidden = true; evw.hidden = true; }
+        if (cb.checked) { st.sel[m.id] = { amount: st.per, custom: false }; ai.hidden = false; evw.hidden = false; ai.value = st.per != null ? fmt(st.per) : ''; evw.querySelector('input[type=date]').value = st.date; const e1 = effM(null); const ps = evw.querySelector('select'); ps.value = e1.m; ps.nextSibling.value = e1.o; ps.nextSibling.hidden = e1.m !== '기타'; } else { delete st.sel[m.id]; ai.hidden = true; evw.hidden = true; }
         renderSum();
       });
-      const e0 = effM(m.id);
-      const pm = h('select', { class: 'evm', 'aria-label': `${m.name} 결제방법` }, ...HL.METHODS.map((x) => opt(x, x, x === e0.m)), opt('기타', '기타', e0.m === '기타'));
-      const po = h('input', { type: 'text', class: 'evm', placeholder: '결제방법', value: e0.o, hidden: e0.m !== '기타' });
-      const evw = h('div', { class: 'evmw', hidden: !on }, pm, po);
-      pm.addEventListener('click', (ev) => ev.stopPropagation());
-      po.addEventListener('click', (ev) => ev.stopPropagation());
-      pm.addEventListener('change', () => { const x = st.sel[m.id]; if (!x) return; x.mc = true; x.method = pm.value; x.methodOther = x.methodOther || ''; po.hidden = pm.value !== '기타'; });
-      po.addEventListener('input', () => { const x = st.sel[m.id]; if (!x) return; x.mc = true; x.method = '기타'; x.methodOther = po.value; });
+      const evw = payBox(m.name, () => st.sel[m.id], !on);
       ai.addEventListener('input', () => { if (st.sel[m.id]) { st.sel[m.id].amount = amtVal(ai.value); st.sel[m.id].custom = true; renderSum(); } });
       ai.addEventListener('blur', () => { const v = amtVal(ai.value); ai.value = v != null ? fmt(v) : ''; });
-      list.append(h('label', { class: 'li evrow' }, cb, h('div', { class: 'main', html: `<div class="t">${esc(dn(m))}</div><div class="s">${esc(HL.ageLabel(m))}</div>` }), evw, ai));
+      list.append(h('label', { class: 'li evrow' }, cb, h('div', { class: 'main', html: `<div class="t">${esc(dn(m))}</div><div class="s">${esc(HL.ageLabel(m))}</div>` }), h('div', { class: 'evside' }, evw, ai)));
     }
     renderSum();
   };
@@ -3811,12 +3824,11 @@ function openEventIncome() {
     if (!content) msg = '내용을 입력해 주세요.';
     else if (!HL.isDate(st.date)) msg = '날짜를 확인해 주세요.';
     else if (!ids.length && !st.guests.length) msg = '회원을 한 명 이상 선택하거나 비회원을 추가해 주세요.';
-    else if (st.guests.length && !defMethod()) msg = '비회원 결제방법(기본값)을 입력해 주세요.';
-    else { const bad = ids.find((id) => !(Number(st.sel[id].amount) > 0)); const nm = ids.find((id) => !methodStr(id)); if (bad) msg = `${dn(App.data.members[bad])}의 금액을 입력해 주세요.`; else if (nm) msg = `${dn(App.data.members[nm])}의 결제방법을 입력해 주세요.`; }
+    else { const bad = ids.find((id) => !(Number(st.sel[id].amount) > 0)); const nm = ids.find((id) => !methodStr(st.sel[id])); const bd = ids.find((id) => !HL.isDate(dateOf(st.sel[id]))); const ga = st.guests.find((g) => !(Number(g.amount) > 0)), gd = st.guests.find((g) => !HL.isDate(dateOf(g))), gm = st.guests.find((g) => !methodStr(g)); if (bad) msg = `${dn(App.data.members[bad])}의 금액을 입력해 주세요.`; else if (nm) msg = `${dn(App.data.members[nm])}의 결제방법을 입력해 주세요.`; else if (bd) msg = `${dn(App.data.members[bd])}의 날짜를 확인해 주세요.`; else if (ga) msg = `${ga.name}의 금액을 입력해 주세요.`; else if (gd) msg = `${gd.name}의 날짜를 확인해 주세요.`; else if (gm) msg = `${gm.name}의 결제방법을 입력해 주세요.`; }
     err.hidden = !msg; err.textContent = msg;
     if (msg) return;
     const memoT = String(st.memo || '').trim();
-    const dups = ids.filter((id) => ctx().entries.some((e) => e.kind === 'misc' && !e.cancelled && e.memberId === id && Number(e.amount) === Number(st.sel[id].amount) && (memoT ? String(e.memo || '').trim() === memoT : (e.date === st.date && String(e.content || '').trim() === String(content).trim()))));
+    const dups = ids.filter((id) => ctx().entries.some((e) => e.kind === 'misc' && !e.cancelled && e.memberId === id && Number(e.amount) === Number(st.sel[id].amount) && (memoT ? String(e.memo || '').trim() === memoT : (e.date === dateOf(st.sel[id]) && String(e.content || '').trim() === String(content).trim()))));
     const dkey = dups.slice().sort().join(',');
     if (dups.length && st.dupKey !== dkey) {
       st.dupKey = dkey;
@@ -3825,20 +3837,20 @@ function openEventIncome() {
       return;
     }
     if (App.mode === 'staff') {
-      const cards = ids.map((id) => { const m = App.data.members[id]; return HL.newCard('misc', { raw: '', src: 'event', memberId: id, candidates: [id], nameText: m.name, content, amount: Number(st.sel[id].amount), methods: [{ m: methodStr(id), a: Number(st.sel[id].amount) }], date: st.date, memo: st.memo || '', dupOk: false }); });
-      for (const g of st.guests) cards.push(HL.newCard('misc', { raw: '', src: 'event', memberId: null, candidates: [], nameText: g.name, guest: true, guestName: g.name, content, amount: g.amount, methods: [{ m: defMethod(), a: g.amount }], date: st.date, memo: st.memo || '', dupOk: false }));
+      const cards = ids.map((id) => { const m = App.data.members[id]; return HL.newCard('misc', { raw: '', src: 'event', memberId: id, candidates: [id], nameText: m.name, content, amount: Number(st.sel[id].amount), methods: [{ m: methodStr(st.sel[id]), a: Number(st.sel[id].amount) }], date: dateOf(st.sel[id]), memo: st.memo || '', dupOk: false }); });
+      for (const g of st.guests) cards.push(HL.newCard('misc', { raw: '', src: 'event', memberId: null, candidates: [], nameText: g.name, guest: true, guestName: g.name, content, amount: g.amount, methods: [{ m: methodStr(g), a: g.amount }], date: dateOf(g), memo: st.memo || '', dupOk: false }));
       closeSheet(); switchTab('home'); App.ui.homeArea.add(cards);
       toast(`${cards.length}건 — [선택한 항목 승인 요청]을 눌러 주세요`);
       return;
     }
     save.disabled = true;
     const at = HL.nowIso(), gid = HL.uid('g');
-    const ops = ids.map((id) => { const m = App.data.members[id]; const amt = Number(st.sel[id].amount); return { op: 'entry', id: HL.uid('t'), entry: { date: st.date, amount: amt, memo: st.memo || '', by: by(), src: 'event', raw: '', at, cancelled: null, kind: 'misc', content, methods: [{ m: methodStr(id), a: amt }], memberId: m.id, memberName: m.name, eventGroup: gid } }; });
-    for (const g of st.guests) ops.push({ op: 'entry', id: HL.uid('t'), entry: { date: st.date, amount: g.amount, memo: st.memo || '', by: by(), src: 'event', raw: '', at, cancelled: null, kind: 'misc', content, methods: [{ m: defMethod(), a: g.amount }], memberId: null, memberName: g.name, guest: true, eventGroup: gid } });
+    const ops = ids.map((id) => { const m = App.data.members[id]; const amt = Number(st.sel[id].amount); return { op: 'entry', id: HL.uid('t'), entry: { date: dateOf(st.sel[id]), amount: amt, memo: st.memo || '', by: by(), src: 'event', raw: '', at, cancelled: null, kind: 'misc', content, methods: [{ m: methodStr(st.sel[id]), a: amt }], memberId: m.id, memberName: m.name, eventGroup: gid } }; });
+    for (const g of st.guests) ops.push({ op: 'entry', id: HL.uid('t'), entry: { date: dateOf(g), amount: g.amount, memo: st.memo || '', by: by(), src: 'event', raw: '', at, cancelled: null, kind: 'misc', content, methods: [{ m: methodStr(g), a: g.amount }], memberId: null, memberName: g.name, guest: true, eventGroup: gid } });
     try { await runOps(ops, `${content} ${ops.length}명`); toast(`${content} ${ops.length}건 기록됨`); closeSheet(); }
     catch (e) { err.hidden = false; err.textContent = `저장되지 않았습니다 — ${errText(e)}`; save.disabled = false; }
   });
-  wrap.append(h('div', { class: 'card' }, h('div', { class: 'grid2' }, F('내용', h('div', { class: 'confirm' }, csel, cother)), F('날짜', dt), F('결제방법 (기본값 · 회원별로 바꿀 수 있어요)', h('div', { class: 'confirm' }, msel, mother)), F('1인당 금액(원)', per)), h('div', { class: 'span2' }, F('메모 (행사명, 선택)', memo))),
+  wrap.append(h('div', { class: 'card' }, h('div', { class: 'grid2' }, F('내용', h('div', { class: 'confirm' }, csel, cother)), F('날짜 (기본값 · 사람별로 바꿀 수 있어요)', dt), F('결제방법 (기본값 · 사람별로 바꿀 수 있어요)', h('div', { class: 'confirm' }, msel, mother)), F('1인당 금액(원)', per)), h('div', { class: 'span2' }, F('메모 (행사명, 선택)', memo))),
     h('div', { class: 'card' }, h('h3', { text: '회원 선택' }), q, h('div', { class: 'row' }, all, none), list, sum), h('div', { class: 'card' }, h('h3', { text: '비회원 (체험·지인)' }), gList, h('div', { class: 'grid2' }, gName, gAmt), h('div', { class: 'row', style: 'margin-top:6px' }, gAdd)), err, h('div', { class: 'row end' }, save));
   openSheet('행사 수입 한 번에 입력', wrap);
   renderGuests();
