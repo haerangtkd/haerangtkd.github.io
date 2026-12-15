@@ -837,7 +837,7 @@
     const want = lType, ts = want === 'all' ? ['notice', 'journal', 'album'] : want === 'env' ? ['journal'] : [want];
     const rs = await Promise.all(ts.map(t => post('/admin/posts', { type: t })));
     if (want !== lType) return;
-    let items = []; rs.forEach((j, i) => { if (j.ok) items.push(...j.items.map(x => (x._t = ts[i], x))); });
+    let items = []; rs.forEach((j, i) => { if (j.ok) items.push(...j.items.map(x => (x._t = ts[i], x._pe = !!j.phEdit, x))); });
     if (want === 'env') items = items.filter(x => x.env);
     items.sort((a, b) => (b.pin ? 1 : 0) - (a.pin ? 1 : 0) || String(b.at).localeCompare(String(a.at))); items = items.slice(0, 120);
     lastItems = items;
@@ -854,12 +854,22 @@
     await post('/admin/post-delete', { id: +b.dataset.id }); loadNews();
   };
 
-  // ✏ 공지·알림장 고치기 (제목·내용, 2026-12-01) — 이미 간 알림은 그대로
+  // ✏ 공지·알림장 고치기 (제목·내용 2026-12-01, 사진 바꾸기 2026-12-15) — 이미 간 알림은 그대로
   function postEdit(x) { if (!x) return;
     const sh = document.createElement('div'); sh.className = 'sheet';
-    sh.innerHTML = '<div class="in"><div class="sh-h"><b>' + (x._t === 'journal' ? '알림장' : '공지') + ' 고치기</b><button class="x">닫기</button></div><label class="f">제목</label><input type="text" id="peT" value="' + esc(x.title) + '"><label class="f">내용</label><textarea id="peB" rows="8">' + esc(x.body || '') + '</textarea><p class="hint">학부모님 앱에서 고친 내용으로 보여요. 이미 간 알림은 다시 가지 않아요.</p><button class="btn" id="peS" style="margin-top:10px">고친 내용 저장</button></div>';
+    sh.innerHTML = '<div class="in"><div class="sh-h"><b>' + (x._t === 'journal' ? '알림장' : '공지') + ' 고치기</b><button class="x">닫기</button></div><label class="f">제목</label><input type="text" id="peT" value="' + esc(x.title) + '"><label class="f">내용</label><textarea id="peB" rows="8">' + esc(x.body || '') + '</textarea>' + (x._pe && (x.photos || []).length ? '<label class="f">사진 <span class="hint">바꿀 사진을 누르면 새 사진을 고를 수 있어요</span></label><div class="pick" id="peP">' + x.photos.map((p, i) => '<label class="p" style="cursor:pointer"><img alt="사진 ' + (i + 1) + '"><input type="file" accept="image/*" hidden data-pi="' + i + '"></label>').join('') + '</div>' : '') + '<p class="hint">학부모님 앱에서 고친 내용으로 보여요. 이미 간 알림은 다시 가지 않아요.</p><button class="btn" id="peS" style="margin-top:10px">고친 내용 저장</button></div>';
+    const nw = {}; // 바꿀 사진 {순서: {full, thumb}} — 저장을 눌러야 올라감
+    sh.querySelectorAll('#peP img').forEach(async (im, i) => { const r = await post('/admin/photo', { id: x.photos[i], size: 'thumb' }); if (r.ok && !nw[i]) im.src = 'data:image/jpeg;base64,' + r.data; });
+    sh.onchange = async e => { const f = e.target.closest('input[data-pi]'); if (!f || !f.files[0]) return; const i = +f.dataset.pi, file = f.files[0]; f.value = '';
+      try { let full = await shrink(file, 1800, 0.82); if (full.length > 1800000) full = await shrink(file, 1280, 0.76);
+        nw[i] = { full, thumb: await shrink(file, 400, 0.7) }; const l = f.closest('.p'); l.querySelector('img').src = 'data:image/jpeg;base64,' + nw[i].thumb; l.style.outline = '3px solid #A40F16'; toast((i + 1) + '번째 사진을 바꿨어요. 저장을 눌러 주세요'); }
+      catch (_) { toast('읽을 수 없는 사진이에요'); } };
     sh.onclick = async e => { if (e.target === sh || e.target.closest('.x')) return sh.remove();
-      if (e.target.closest('#peS')) { const b = e.target.closest('#peS'); b.disabled = true; const j = await post('/admin/post-edit', { id: x.id, title: sh.querySelector('#peT').value, body: sh.querySelector('#peB').value }); b.disabled = false; if (!j.ok) return toast(j.error || '저장하지 못했어요'); sh.remove(); toast('고쳤어요'); loadNews(); } };
+      if (e.target.closest('#peS')) { const b = e.target.closest('#peS'); b.disabled = true; const q = { id: x.id, title: sh.querySelector('#peT').value, body: sh.querySelector('#peB').value };
+        if (Object.keys(nw).length) { b.textContent = '사진 올리는 중…'; q.photos = [...x.photos]; let bad = '';
+          for (const i of Object.keys(nw)) { const u = await post('/admin/photo-upload', nw[i]).catch(() => ({})); if (!u.ok) { bad = u.error || '사진을 올리지 못했어요'; break; } q.photos[i] = u.id; }
+          b.textContent = '고친 내용 저장'; if (bad) { b.disabled = false; return toast(bad); } }
+        const j = await post('/admin/post-edit', q); b.disabled = false; if (!j.ok) return toast(j.error || '저장하지 못했어요'); sh.remove(); toast('고쳤어요'); loadNews(); } };
     document.body.appendChild(sh); }
   // 📨 보낸 알림 기록 (2026-12-01): 몇 대에 갔는지
   $('pushLogBtn').onclick = async () => { const j = await post('/admin/pushlog', {}); if (!j.ok) return toast(j.error || '불러오지 못했어요');

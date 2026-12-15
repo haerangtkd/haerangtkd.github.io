@@ -1137,7 +1137,7 @@ async function route(path, req, env) {
         for (const it of items) { it.likes = ((lk.find(r => r.post === it.id) || {}).n) || 0; it.cmts = ((cm.find(r => r.post === it.id) || {}).n) || 0; } } // 알림장 하트·댓글 수 (2026-11-19)
       const envIds = items.filter(it => it.env).map(it => it.id);
       if (envIds.length) { const rp = await all(env, 'SELECT post, ans FROM replies WHERE post IN (' + envIds.map(() => '?').join(',') + ')', ...envIds); for (const it of items) if (it.env) { const L = rp.filter(r => r.post === it.id); it.rYes = L.filter(r => r.ans === 'yes').length; it.rNo = L.filter(r => r.ans === 'no').length; } }
-      return json({ ok: true, items });
+      return json({ ok: true, items, phEdit: 1 }); // phEdit: 사진 바꾸기를 받는 서버
     }
     if (path === '/admin/jcmts') { // 알림장 댓글 보기 (비공개 댓글도 도장은 봄)
       const rows = await all(env, 'SELECT * FROM jcmts WHERE post = ? AND del = 0 ORDER BY at', b.id | 0), lk = await one(env, 'SELECT COUNT(*) AS n FROM jlikes WHERE post = ?', b.id | 0);
@@ -1163,10 +1163,17 @@ async function route(path, req, env) {
       const aud = await one(env, 'SELECT COUNT(*) AS n FROM parents WHERE ok = 1 AND COALESCE(staff, 0) = 0'), rd = await one(env, 'SELECT COUNT(*) AS n FROM reads r JOIN parents p ON p.id = r.parent WHERE r.post = ? AND p.ok = 1 AND COALESCE(p.staff, 0) = 0', id);
       return json({ ok: true, reads: rd ? rd.n : 0, audience: aud ? aud.n : 0 });
     }
-    if (path === '/admin/post-edit') { // ✏ 공지·알림장 고치기 (제목·내용만, 2026-12-01)
+    if (path === '/admin/post-edit') { // ✏ 공지·알림장 고치기 (제목·내용 2026-12-01, 사진 바꾸기 2026-12-15) — 알림은 안 감
       const r = await one(env, "SELECT id FROM posts WHERE id = ? AND type IN ('notice', 'journal')", b.id | 0); if (!r) return json({ ok: false, error: '지워진 글이에요' });
       const title = String(b.title || '').trim().slice(0, 100); if (!title) return json({ ok: false, error: '제목을 적어 주세요' });
-      await run(env, 'UPDATE posts SET title = ?, body = ? WHERE id = ?', title, String(b.body || '').slice(0, 3000), r.id); return json({ ok: true });
+      const phs = Array.isArray(b.photos) ? b.photos.map(String) : null; // 안 보내면 사진은 그대로
+      if (phs) {
+        if (phs.length > 30 || phs.some(x => !/^[0-9a-f]{16,32}$/.test(x))) return json({ ok: false, error: '사진을 확인해 주세요' });
+        for (const x of phs) if (!(await one(env, 'SELECT id FROM photos WHERE id = ?', x))) return json({ ok: false, error: '사진을 다시 골라 주세요' });
+      }
+      await run(env, 'UPDATE posts SET title = ?, body = ? WHERE id = ?', title, String(b.body || '').slice(0, 3000), r.id);
+      if (phs) await run(env, 'UPDATE posts SET photos = ? WHERE id = ?', JSON.stringify(phs), r.id); // 예전 사진은 지우지 않고 남김
+      return json({ ok: true });
     }
     if (path === '/admin/reads') {
       const post = (b.id | 0) < 0 ? { target: '[]' } : await one(env, 'SELECT target FROM posts WHERE id = ?', b.id | 0); // 음수 = 그 달 공지사항
