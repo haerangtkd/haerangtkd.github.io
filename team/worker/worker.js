@@ -57,6 +57,8 @@ const SCHEMA = [
   'CREATE TABLE IF NOT EXISTS pmsgq (id INTEGER PRIMARY KEY AUTOINCREMENT, kid TEXT, due INTEGER, data TEXT, at INTEGER)', // 학부모 예약 연락 (2026-11-22): 정한 시각에 cron이 보냄
   'CREATE TABLE IF NOT EXISTS pushq2 (id INTEGER PRIMARY KEY AUTOINCREMENT, text TEXT, at INTEGER)', // 밤 9시~아침 8시에 온 연락 → 아침에
   'CREATE TABLE IF NOT EXISTS contracts (id TEXT PRIMARY KEY, kind TEXT, name TEXT, birth TEXT, data TEXT, sign TEXT, at INTEGER, sid TEXT, upd INTEGER, del INTEGER DEFAULT 0)', // 태블릿 등록 서류 (기본정보 + 제자희망서 서명)
+  // 🔗 휴대폰 등록 서류 링크 (2026-12-17): 한 가정에 하나, 한 번 제출하면 닫힘, 7일 뒤 닫힘. data = {kind, type, fees, payDay, memo}
+  'CREATE TABLE IF NOT EXISTS cforms (tok TEXT PRIMARY KEY, data TEXT, at INTEGER, exp INTEGER, used INTEGER, cid TEXT, off INTEGER DEFAULT 0, mid TEXT)',
   // 미션 (mode: once 한 번 / daily 기간 동안 매일) + 학부모 체크
   'CREATE TABLE IF NOT EXISTS hw (id TEXT PRIMARY KEY, data TEXT, upd INTEGER, del INTEGER DEFAULT 0, mid TEXT)',
   'CREATE TABLE IF NOT EXISTS hwchk (hw TEXT, kid TEXT, day TEXT, at INTEGER, rel TEXT, PRIMARY KEY (hw, kid, day))',
@@ -207,6 +209,7 @@ async function route(path, req, env, ctx) {
   if (path.startsWith('/sync/') && new URL(req.url).hostname !== 'team') return json({ ok: false, error: 'not found' }, 404);
   const b = req.method === 'POST' ? await req.json().catch(() => ({})) : {};
   const ip = req.headers.get('cf-connecting-ip') || 'x';
+  if (path === '/form/get' || path === '/form/save') return json(await formRoute(path, b, env, ctx)); // 🔗 휴대폰 등록 서류 (2026-12-17): 로그인 없이 링크 열쇠로만
   if (path === '/api/widget') return json(await widgetData(env, new URL(req.url).searchParams.get('k') || b.k)); // 📱 위젯 (2026-11-14): 로그인 없이 위젯 열쇠로만 읽기
   // ═════════ 장부 서버에서 부름 — 서비스 바인딩으로만 (주소 이름이 'team'인 요청은 바깥에서 올 수 없음) ═════════
   if (path.startsWith('/ledger/')) {
@@ -372,12 +375,7 @@ async function route(path, req, env, ctx) {
     if (path === '/sync/sb-names') return json({ ok: true, list: await sbNames(env) }); // 알림 관리 제자 탭 '선범단 카드' (2026-11-14)
     if (path === '/sync/contract-cfg') return json({ ok: true, fees: J((await one(env, "SELECT v FROM kv WHERE k = 'cfees'") || {}).v, null) });
     if (path === '/sync/contract-save') { // 태블릿 상담 모드에서 받은 등록 서류
-      const rec = b.rec || {}, id = rid(8), now = Date.now(), name = str(rec.name, 20).replace(/\s+/g, '');
-      if (!name) return json({ ok: false, error: '이름이 없어요' });
-      await run(env, 'INSERT INTO contracts (id, kind, name, birth, data, sign, at, sid, upd, del) VALUES (?, ?, ?, ?, ?, ?, ?, NULL, ?, 0)', id, rec.kind === 'adult' ? 'adult' : 'kid', name, str(rec.birth, 10), JSON.stringify(rec), String(b.sign || ''), now, now);
-      await addLog(env, '', 'doc', '📝 새 등록 서류: ' + name + ' (' + (rec.kind === 'adult' ? '중고등·성인' : '초등부') + ' · ' + str(rec.type, 10) + ')', id);
-      ctx.waitUntil((async () => pushTo(env, await all(env, 'SELECT s.* FROM subs s JOIN members m ON m.id = s.mid WHERE m.boss = 1'), '📝 새 등록 서류', name + ' 서류가 들어왔어요. 더보기 → 등록 서류에서 확인해 주세요', 'more'))().catch(() => {})); // 관리자에게만
-      return json({ ok: true, id });
+      return json(await contractSave(env, ctx, b.rec || {}, b.sign, ''));
     }
     if (path === '/sync/kiosk-repeat') { // 태블릿 두 번째 등·하원 (여러 번 허용일 때) → 맞는지 확인할 일
       const name = str(b.name, 20), act = b.act === 'out' ? '하원' : '등원';
@@ -950,6 +948,17 @@ async function route(path, req, env, ctx) {
     const L = await all(env, 'SELECT id, kind, name, birth, data, at, sid FROM contracts WHERE del = 0 ORDER BY at DESC LIMIT 300');
     return json({ ok: true, items: L.map(r => { const d = J(r.data, {}); return { id: r.id, kind: r.kind, name: r.name, birth: r.birth, at: r.at, sid: r.sid || '', type: d.type || '', signer: d.signer || '', signerRel: d.signerRel || '', photoNo: !!d.photoNo }; }), fees: J((await one(env, "SELECT v FROM kv WHERE k = 'cfees'") || {}).v, null) });
   }
+  // 🔗 휴대폰 작성 링크 (2026-12-17): 만들기 · 목록 · 닫기
+  if (path === '/api/contract-form-new') {
+    const now = Date.now(), tok = rid(16), fees = (Array.isArray(b.fees) ? b.fees : []).slice(0, 12).map(f => ({ n: str(f && f.n, 30), p: Math.max(0, Math.min(10000000, +(f && f.p) | 0)), on: !!(f && f.on) })).filter(f => f.n);
+    const payDay = str(b.payDay, 20); if (!/^매월 ([1-9]|[12]\d|3[01])일$/.test(payDay)) return json({ ok: false, error: '교육비 납부일을 골라 주세요' });
+    const d = { kind: b.kind === 'adult' ? 'adult' : 'kid', type: str(b.type, 10), fees, payDay, memo: str(b.memo, 30).trim() };
+    await run(env, 'DELETE FROM cforms WHERE exp < ?', now - 30 * 86400e3); // 닫힌 지 한 달 지난 링크 정리
+    await run(env, 'INSERT INTO cforms (tok, data, at, exp, mid) VALUES (?, ?, ?, ?, ?)', tok, JSON.stringify(d), now, now + FORM_DAYS * 86400e3, me.id);
+    return json({ ok: true, tok });
+  }
+  if (path === '/api/contract-forms') return json({ ok: true, items: (await all(env, 'SELECT tok, data, at, exp FROM cforms WHERE off = 0 AND used IS NULL AND exp > ? ORDER BY at DESC LIMIT 50', Date.now())).map(r => ({ ...J(r.data, {}), tok: r.tok, at: r.at, exp: r.exp })) });
+  if (path === '/api/contract-form-off') { await run(env, 'UPDATE cforms SET off = 1 WHERE tok = ? AND used IS NULL', str(b.ftok, 40)); return json({ ok: true }); }
   if (path === '/api/contract-get') {
     const r = await one(env, 'SELECT * FROM contracts WHERE id = ? AND del = 0', str(b.id, 30)); if (!r) return json({ ok: false, error: '지워진 서류예요' });
     return json({ ok: true, item: { ...J(r.data, {}), id: r.id, sid: r.sid || '', at: r.at, sign: r.sign } });
@@ -2543,7 +2552,7 @@ function unb64u(str) {
 }
 function hex(b) { return [...b].map(x => x.toString(16).padStart(2, '0')).join(''); }
 // ─────────── 한 파일 백업 (업무 앱 관리자가 매달 말일에 받음, 2026-11-13) — 로그인 열쇠·PIN 값은 빼고 ───────────
-const BK_SKIP = ['sessions', 'subs', 'fails', 'kiosks', 'asess', 'devices', 'pushhold', 'pushq', 'pushq2', 'pushlog'];
+const BK_SKIP = ['cforms', 'sessions', 'subs', 'fails', 'kiosks', 'asess', 'devices', 'pushhold', 'pushq', 'pushq2', 'pushlog'];
 const BK_HIDE = ['salt', 'pin', 'tok', 'asrc', 'p256', 'auth', 'ep'];
 async function bkTables(env) { return (await all(env, "SELECT name FROM sqlite_master WHERE type = 'table'")).map(r => r.name).filter(n => /^[a-z0-9]+$/.test(n) && !BK_SKIP.includes(n)); }
 async function bkDump(env, table, after) {
@@ -2603,4 +2612,47 @@ function cors(r) {
   h.set('Access-Control-Allow-Methods', 'GET,POST,OPTIONS');
   h.set('Access-Control-Allow-Headers', 'Content-Type,X-Admin-Password');
   return new Response(r.body, { status: r.status, headers: h });
+}
+
+// ─────────── 등록 서류 저장 (태블릿 · 휴대폰 링크 함께 씀) ───────────
+async function contractSave(env, ctx, rec, sign, via) {
+  const id = rid(8), now = Date.now(), name = str(rec.name, 20).replace(/\s+/g, '');
+  if (!name) return { ok: false, error: '이름이 없어요' };
+  await run(env, 'INSERT INTO contracts (id, kind, name, birth, data, sign, at, sid, upd, del) VALUES (?, ?, ?, ?, ?, ?, ?, NULL, ?, 0)', id, rec.kind === 'adult' ? 'adult' : 'kid', name, str(rec.birth, 10), JSON.stringify(rec), String(sign || ''), now, now);
+  await addLog(env, '', 'doc', '📝 새 등록 서류: ' + name + ' (' + (rec.kind === 'adult' ? '중고등·성인' : '초등부') + ' · ' + str(rec.type, 10) + via + ')', id);
+  ctx.waitUntil((async () => pushTo(env, await all(env, 'SELECT s.* FROM subs s JOIN members m ON m.id = s.mid WHERE m.boss = 1'), '📝 새 등록 서류', name + ' 서류가 들어왔어요. 더보기 → 등록 서류에서 확인해 주세요', 'more'))().catch(() => {})); // 관리자에게만
+  return { ok: true, id };
+}
+// ─────────── 🔗 휴대폰 등록 서류 링크 (2026-12-17) — 화면: /form/#열쇠 ───────────
+// 종류·비용·납부일은 링크를 만들 때 정한 값만 씀(보낸 값은 무시). 제출한 내용은 이 길로 다시 볼 수 없음.
+const FORM_DAYS = 7;
+function formClean(v) { // 바깥에서 온 글이라 글자·목록만 남김
+  const s = x => typeof x === 'string' || typeof x === 'number' ? str(x, 500) : '', o = {};
+  for (const [k, x] of Object.entries(v && typeof v === 'object' && !Array.isArray(v) ? v : {}).slice(0, 100)) {
+    if (!/^[A-Za-z0-9]{1,20}$/.test(k)) continue;
+    if (k === 'family') o.family = (Array.isArray(x) ? x : []).slice(0, 10).map(r => (Array.isArray(r) ? r : []).slice(0, 5).map(s));
+    else if (k === 'week') { o.week = {}; for (const d of ['월', '화', '수', '목', '금']) if (x && x[d] && typeof x[d] === 'object') o.week[d] = { t: s(x[d].t).slice(0, 30), car: !!x[d].car }; }
+    else if (['env', 'char', 'need', 'care'].includes(k)) o[k] = (Array.isArray(x) ? x : []).slice(0, 15).map(s).filter(Boolean);
+    else o[k] = s(x);
+  }
+  return o;
+}
+async function formRoute(path, b, env, ctx) {
+  const tok = String(b.t || ''), f = /^[0-9a-f]{32}$/.test(tok) ? await one(env, 'SELECT * FROM cforms WHERE tok = ?', tok) : null;
+  if (!f || f.off) return { ok: false, state: 'none', error: '열 수 없는 링크예요' };
+  const cid = str(b.cid, 40);
+  if (f.used) return path === '/form/save' && cid && cid === f.cid ? { ok: true } : { ok: false, state: 'used', error: '이미 제출한 서류예요' }; // 인터넷이 끊겨 다시 눌러도 두 번 안 들어감
+  if (f.exp < Date.now()) return { ok: false, state: 'exp', error: '기간이 지난 링크예요' };
+  const d = J(f.data, {}), on = (d.fees || []).filter(x => x.on);
+  if (path === '/form/get') return { ok: true, kind: d.kind, type: d.type, fees: on, payDay: d.payDay, exp: f.exp };
+  const r = b.rec && typeof b.rec === 'object' ? b.rec : {}, sign = String(b.sign || ''), raw = formClean(r.raw), L = x => (Array.isArray(x) ? x : []);
+  if (!/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(sign) || sign.length > 400000) return { ok: false, error: '서명을 다시 해 주세요' };
+  const arts = L(r.articles).slice(0, 10).map(a => ({ t: str(a && a.t, 100), b: str(a && a.b, 2000), photo: !!(a && a.photo), ok: !!(a && a.ok) }));
+  if (!String(raw.name || '').trim() || !isDay(raw.birth) || !String(r.signer || '').trim() || !arts.length || !arts.every(a => a.ok)) return { ok: false, error: '빠진 칸이 있어요. 앞 화면을 확인해 주세요' };
+  const rec = { kind: d.kind, type: d.type, name: str(raw.name, 20).replace(/\s+/g, ''), birth: raw.birth, phone: raw.phone || '', info: L(r.info).slice(0, 80).map(x => ({ sec: str(x && x.sec, 60), label: str(x && x.label, 100), value: str(x && x.value, 2500) })), raw,
+    articles: arts, photoNo: !!r.photoNo, closing: str(r.closing, 200), fees: d.fees || [], total: on.reduce((a, x) => a + (+x.p || 0), 0), payDay: d.payDay, signer: str(r.signer, 20).trim(), signerRel: str(r.signerRel, 10), date: kstDay(), via: 'link' };
+  const u = await run(env, 'UPDATE cforms SET used = ?, cid = ? WHERE tok = ? AND used IS NULL AND off = 0', Date.now(), cid, tok); // 먼저 닫고 저장 (동시에 두 번 눌러도 하나만)
+  if (!(u.meta && u.meta.changes)) return { ok: false, state: 'used', error: '이미 제출한 서류예요' };
+  try { const s = await contractSave(env, ctx, rec, sign, ' · 휴대폰'); if (!s.ok) throw new Error(s.error); return { ok: true }; }
+  catch (e) { await run(env, 'UPDATE cforms SET used = NULL, cid = NULL WHERE tok = ?', tok); return { ok: false, error: '저장하지 못했어요. 다시 눌러 주세요' }; }
 }
