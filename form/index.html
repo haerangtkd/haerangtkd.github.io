@@ -36,7 +36,7 @@
   .ch{display:flex;flex-wrap:wrap;gap:8px}.ch button{border:1px solid var(--line);background:#fff;border-radius:12px;padding:11px 15px;min-height:46px;font-size:15.5px;font-weight:700;text-align:left}.ch button.on{background:var(--brand);border-color:var(--brand);color:#fff}.ch small{font-weight:500;opacity:.85}
   .more{display:grid;gap:8px;margin-top:8px}
   .lun,.pno{display:flex;align-items:center;gap:9px;margin-top:10px;font-size:15px;font-weight:500}
-  .fam{display:grid;grid-template-columns:1fr 1fr;gap:8px;border:1px solid var(--line);border-radius:14px;padding:10px;margin-bottom:8px}.fam .wide{grid-column:1/-1}
+  .fam{display:grid;grid-template-columns:1fr 1fr;gap:8px;border:1px solid var(--line);border-radius:14px;padding:10px;margin-bottom:8px}.fam .wide{grid-column:1/-1}.fam label span{display:block;font-size:14px;font-weight:700;margin:2px 0 4px}.fam em{color:var(--brand);font-style:normal}
   .wk{display:flex;align-items:center;gap:10px;margin-bottom:8px}.wk b{width:22px;text-align:center}.wk input[type=text]{flex:1}.wk label{display:flex;align-items:center;gap:6px;font-size:15px}
   .add{width:100%;border:1px dashed #CFC5BC;background:none;border-radius:12px;min-height:46px;font-weight:700;color:var(--muted)}
   .fee{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:15.5px}.fee.tot{font-weight:900;color:var(--brand);font-size:17px;border:0}.fee.pay{border:0;padding-bottom:0}
@@ -60,6 +60,15 @@
 (() => {
   const API = (window.HAERANG_TEAM_API || '').replace(/\/$/, ''), F = window.HAERANG_FORMS, $ = id => document.getElementById(id), e2 = F.esc;
   const tok = (location.hash || '').replace(/^#/, '').trim(), DK = 'haerang-form:' + tok.slice(0, 12);
+  // 휴대폰 링크에서만 다르게 (2026-12-17 사용자): 자택전화 뺌 · 제자전화 안내 · 가족 칸마다 * · '필수 질문' → '질문' (태블릿은 그대로)
+  for (const k of ['kid', 'adult']) {
+    F.INFO[k] = F.INFO[k].filter(f => f.id !== 'home');
+    for (const f of F.INFO[k]) {
+      if (f.id === 'phone') Object.assign(f, { label: '제자전화 (있으면 작성 부탁드립니다)', save: '제자전화' });
+      if (f.id === 'family' && k === 'kid') Object.assign(f, { label: '가족', save: '가족', must: [0, 1, 3] });
+      if (f.id === 'tkd' && k === 'kid') Object.assign(f, { sec: '제자를 알아가기 위한 질문', note: '작성 가능한 부분만 입력 부탁드립니다.' });
+    }
+  }
   let cfg = null, step = 0, dirty = false, sending = false, st = null;
   const fresh = () => ({ v: { lunar: '양력', family: [['', '', '', '', '']], week: {} }, ok: [], photoNo: false, signer: '', signerRel: '', rcPick: null, rcOwn: '', gradeTouched: false, cid: [...crypto.getRandomValues(new Uint8Array(12))].map(x => x.toString(16).padStart(2, '0')).join('') });
   const keep = () => { try { sessionStorage.setItem(DK, JSON.stringify(st)); } catch (_) {} }; // 화면이 새로 열려도 적던 내용이 남게 (이 창에서만, 제출하면 지움)
@@ -90,14 +99,14 @@
     scrollTo(0, 0);
   }
   function field(f) {
-    const v = st.v, nd = f.need ? ' <em>*</em>' : ''; let h = f.sec ? '<h2>' + e2(f.sec) + '</h2>' : '';
+    const v = st.v, nd = f.need ? ' <em>*</em>' : ''; let h = f.sec ? '<h2>' + e2(f.sec) + '</h2>' + (f.note ? '<p class="lead" style="margin:2px 0 0">' + e2(f.note) + '</p>' : '') : '';
     const more = (f.more || []).map(m => m.opts ? '<select data-k="' + m.id + '" aria-label="' + e2(m.label) + '"><option value="">' + e2(m.label) + ' (고르기)</option>' + m.opts.map(o => '<option' + (v[m.id] === o ? ' selected' : '') + '>' + e2(o) + '</option>').join('') + '</select>' : '<input type="text" data-k="' + m.id + '" aria-label="' + e2(m.label) + '" placeholder="' + e2(m.label) + '" value="' + e2(v[m.id] || '') + '">').join('');
     if (f.type === 'hidden') return h;
     if (f.type === 'lunar') return h + '<label class="lun"><input type="checkbox" id="lun"' + (v.lunar === '음력' ? ' checked' : '') + '> 음력이에요 <small>(안 누르면 양력)</small></label>';
     if (f.type === 'receipt') return h + '<label class="q">' + e2(f.label) + '</label><div class="ch" data-rcp>' + f.opts.map(o => '<button data-v="' + o + '" class="' + (v.receipt === o ? 'on' : '') + '">' + (o === '○' ? '받을게요' : '안 받을게요') + '</button>').join('') + '</div><div id="rc"></div>';
     if (['text', 'tel', 'date'].includes(f.type)) return h + '<label class="q" for="i_' + f.id + '">' + e2(f.label) + nd + (f.id === 'birth' ? '<span id="age">' + age(v.birth) + '</span>' : '') + '</label><input type="' + f.type + '" id="i_' + f.id + '" data-k="' + f.id + '"' + (f.mob ? ' data-mob="1"' : '') + ' placeholder="' + e2(f.ph || '') + '" value="' + e2(v[f.id] || (f.mob ? '010-' : '')) + '">';
     if (['pick', 'yn', 'multi'].includes(f.type)) { const m = f.type === 'multi', c = v[f.id]; return h + '<label class="q">' + e2(f.label) + nd + '</label><div class="ch" data-pk="' + f.id + '"' + (m ? ' data-m="1"' : '') + '>' + (f.type === 'yn' ? ['네', '아니오'] : f.opts).map(o => '<button data-v="' + e2(o) + '" class="' + ((m ? (c || []).includes(o) : c === o) ? 'on' : '') + '">' + e2(o) + '</button>').join('') + '</div>' + (more ? '<div class="more">' + more + '</div>' : ''); }
-    if (f.type === 'family') return h + '<label class="q">' + e2(f.label) + nd + '</label>' + v.family.map((r, i) => '<div class="fam">' + f.cols.map((c, j) => { const t = c === '연락처', opt = ['생년월일', '특이사항', '직업'].includes(c); return '<input' + (j > 1 ? ' class="wide"' : '') + ' type="' + (t ? 'tel" data-mob="1' : 'text') + '" data-fam="' + i + ':' + j + '" aria-label="' + c + '" placeholder="' + (c === '관계' ? '관계 (예: 어머니)' : c) + (opt ? ' (선택)' : '') + '" value="' + e2(r[j] || (t ? '010-' : '')) + '">'; }).join('') + '</div>').join('') + '<button class="add" id="fa">+ 가족 추가</button>';
+    if (f.type === 'family') return h + '<label class="q">' + e2(f.label) + (f.must ? '' : nd) + '</label>' + v.family.map((r, i) => '<div class="fam">' + f.cols.map((c, j) => { const t = c === '연락처', opt = ['생년월일', '특이사항', '직업'].includes(c); return '<label' + (j > 1 ? ' class="wide"' : '') + '><span>' + c + ((f.must || []).includes(j) ? ' <em>*</em>' : opt ? ' (선택)' : '') + '</span><input type="' + (t ? 'tel" data-mob="1' : 'text') + '" data-fam="' + i + ':' + j + '" aria-label="' + c + '" placeholder="' + (c === '관계' ? '예: 어머니' : '') + '" value="' + e2(r[j] || (t ? '010-' : '')) + '"></label>'; }).join('') + '</div>').join('') + '<button class="add" id="fa">+ 가족 추가</button>';
     if (f.type === 'week') return h + '<label class="q">' + e2(f.label) + '</label>' + F.WK.map(d => '<div class="wk"><b>' + d + '</b><input type="text" data-wk="' + d + '" aria-label="' + d + '요일 시간" placeholder="예: 3시" value="' + e2((v.week[d] || {}).t || '') + '"><label><input type="checkbox" data-wc="' + d + '"' + ((v.week[d] || {}).car ? ' checked' : '') + '> 차량</label></div>').join('');
     return h;
   }
