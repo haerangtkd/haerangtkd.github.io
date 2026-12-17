@@ -36,7 +36,7 @@
       { id: 'sex', label: '성별', type: 'pick', opts: ['남', '여'], need: 1 },
       { id: 'birth', label: '생일', type: 'date', need: 1 }, { id: 'lunar', label: '양력/음력', type: 'lunar' }, // 음력 체크칸 (양력이 기본, 2026-11-13)
       { id: 'school', label: '학교/유치원', type: 'text', need: 1 }, { id: 'grade', label: '학년', type: 'text', w: 's', ph: '생일을 넣으면 채워져요' }, { id: 'cls', label: '반', type: 'text', w: 's' }, { id: 'num', label: '번호', type: 'text', w: 's' },
-      { id: 'addr', label: '주소', type: 'text', need: 1 },
+      { id: 'addr', label: '주소 (아파트명만 작성해주셔도 됩니다)', save: '주소', type: 'text', need: 1 },
       { id: 'phone', label: '제자전화 (선택)', type: 'tel', mob: 1 }, { id: 'home', label: '자택전화 (선택)', type: 'tel' },
       { sec: '가족사항', id: 'sib', label: '형제 (몇 남 몇 녀 중 몇째)', type: 'text', ph: '예: 1남 1녀 중 첫째' },
       { id: 'family', label: '가족 (관계·성명·연락처는 꼭, 생년월일·특이사항은 선택)', type: 'family', cols: ['관계', '성명', '생년월일', '연락처', '특이사항'], need: 1 },
@@ -61,7 +61,7 @@
       { id: 'sex', label: '성별', type: 'pick', opts: ['남', '여'], need: 1 },
       { id: 'birth', label: '생일', type: 'date', need: 1 }, { id: 'lunar', label: '양력/음력', type: 'lunar' }, // 음력 체크칸 (양력이 기본, 2026-11-13)
       { id: 'school', label: '학교/직장', type: 'text' }, { id: 'grade', label: '학년', type: 'text', w: 's' }, { id: 'rank', label: '직급', type: 'text', w: 's' },
-      { id: 'addr', label: '주소', type: 'text', need: 1 },
+      { id: 'addr', label: '주소 (아파트명만 작성해주셔도 됩니다)', save: '주소', type: 'text', need: 1 },
       { id: 'phone', label: '제자전화', type: 'tel', mob: 1 }, { id: 'home', label: '자택전화 (선택)', type: 'tel' },
       { sec: '가족사항', id: 'family', label: '가족 (선택)', type: 'family', cols: ['관계', '성명', '생년월일', '연락처', '직업'] },
       { sec: '잘 알아야 잘 지도할 수 있다! 솔직하게 답변 부탁드립니다', id: 'tkd', label: '태권도를 수련한 경험이 있나요?', type: 'yn', more: [{ id: 'tkdBelt', label: '그때 받은 띠·품', opts: BELTS }, { id: 'tkdUntil', label: '가장 최근 언제까지 배우셨나요?' }, { id: 'tkdDan', label: '유급자 / 1단~5단' }] },
@@ -90,7 +90,7 @@
       else if (f.type === 'multi') val = (v[f.id] || []).join(', ');
       else val = v[f.id] || '';
       const more = (f.more || []).map(m => v[m.id] ? m.label + ': ' + v[m.id] : '').filter(Boolean).join(' / ');
-      if (val || more) out.push({ sec, label: f.label, value: [val, more].filter(Boolean).join(' · ') });
+      if (val || more) out.push({ sec, label: f.save || f.label, value: [val, more].filter(Boolean).join(' · ') });
     }
     return out;
   }
