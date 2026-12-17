@@ -509,6 +509,9 @@
     }
     B.scrollTop = 0;
   }
+  // 서류별 생일 범위 (2026-12-17): 초등부 = 초6까지(유치부 포함), 중고등·성인 = 중1부터. 학년이 바뀌는 3월에 자동으로 한 해씩 넘어감
+  function birthRange(kind) { const t = kst(), sy = +t.slice(0, 4) - (+t.slice(5, 7) < 3 ? 1 : 0), y = sy - 12; return kind === 'kid' ? { min: y + '-01-01', max: t, msg: '초등부 서류는 ' + y + '년생부터 쓸 수 있어요. 생일을 확인해 주세요' } : { min: '1930-01-01', max: (y - 1) + '-12-31', msg: '중고등·성인 서류는 ' + (y - 1) + '년생까지 쓸 수 있어요. 생일을 확인해 주세요' }; }
+  const birthBad = () => { const b = st.v.birth, r = birthRange(st.kind); return b && (b < r.min || b > r.max) ? r.msg : ''; };
   const mobDigits = v => String(v || '').replace(/\D/g, '').replace(/^010/, '');
   // 현금영수증 ○ → '보호자 전화번호로 할까요?' (전화번호를 적은 가족만) / 아니오 → 직접 입력 (2026-11-13)
   function drawRc() {
@@ -527,7 +530,7 @@
     if (f.type === 'hidden') return h;
     if (f.type === 'lunar') return h + '<label class="lun"><input type="checkbox" id="cfLunar"' + (v.lunar === '음력' ? ' checked' : '') + '> 음력이에요 <small>(안 누르면 양력)</small></label>';
     if (f.type === 'receipt') return h + '<label class="q">' + esc2(f.label) + '</label><div class="ch" data-pk="receipt" data-m="0">' + f.opts.map(o => '<button data-v="' + o + '" class="' + (v.receipt === o ? 'on' : '') + '">' + o + '</button>').join('') + '</div><div id="cfRc"></div>';
-    if (f.type === 'text' || f.type === 'tel' || f.type === 'date') h += '<label class="q">' + esc2(f.label) + need + (f.id === 'birth' ? ' <span id="cfAge" class="age">' + (v.birth ? '한국 나이 ' + F.ageOf(v.birth) + '살' : '') + '</span>' : '') + '</label><input type="' + f.type + '" data-k="' + f.id + '"' + (f.type === 'tel' ? ' inputmode="tel"' : '') + (f.mob ? ' data-mob="1"' : '') + ' placeholder="' + esc2(f.ph || '') + '" value="' + esc2(v[f.id] || (f.mob ? '010-' : '')) + '">';
+    if (f.type === 'text' || f.type === 'tel' || f.type === 'date') h += '<label class="q">' + esc2(f.label) + need + (f.id === 'birth' ? ' <span id="cfAge" class="age">' + (v.birth ? '한국 나이 ' + F.ageOf(v.birth) + '살' : '') + '</span>' : '') + '</label><input type="' + f.type + '" data-k="' + f.id + '"' + (f.type === 'tel' ? ' inputmode="tel"' : '') + (f.id === 'birth' ? ' min="' + birthRange(st.kind).min + '" max="' + birthRange(st.kind).max + '"' : '') + (f.mob ? ' data-mob="1"' : '') + ' placeholder="' + esc2(f.ph || '') + '" value="' + esc2(v[f.id] || (f.mob ? '010-' : '')) + '">';
     else if (f.type === 'pick' || f.type === 'yn' || f.type === 'multi') {
       const opts = f.type === 'yn' ? ['네', '아니오'] : f.opts, cur = v[f.id];
       h += '<label class="q">' + esc2(f.label) + need + '</label><div class="ch" data-pk="' + f.id + '" data-m="' + (f.type === 'multi' ? 1 : 0) + '">' + opts.map(o => '<button data-v="' + esc2(o) + '" class="' + ((f.type === 'multi' ? (cur || []).includes(o) : cur === o) ? 'on' : '') + '">' + esc2(o) + '</button>').join('') + '</div>' + (more ? '<div class="more">' + more + '</div>' : '');
@@ -607,6 +610,7 @@
     if (cfStep === 1) {
       const miss = F.INFO[st.kind].filter(f => f.need && (f.type === 'family' ? !st.v.family.some(r => r.some(x => x)) : !st.v[f.id])).map(f => f.label);
       if (miss.length) return alertMsg('꼭 적어 주세요: ' + miss.map(x => x.replace(/ \(.*\)$/, '')).join(', '));
+      if (birthBad()) return alertMsg(birthBad());
       const bad = [...$('cfB').querySelectorAll('input[data-mob]')].find(i => { const n = mobDigits(i.value); return n.length > 0 && n.length !== 8; });
       if (bad) { bad.focus(); return alertMsg('휴대폰 번호 010 뒤 8자리를 다 적어 주세요'); }
       if (st.kind === 'kid') { const rows = st.v.family.filter(r => r.some(x => x && x !== '010-')); if (!rows.length) return alertMsg('가족을 한 분 이상 적어 주세요'); const r = rows.find(r => !r[0] || !r[1] || mobDigits(r[3]).length !== 8); if (r) return alertMsg('가족은 관계·성명·연락처(010 뒤 8자리)를 꼭 적어 주세요'); }
