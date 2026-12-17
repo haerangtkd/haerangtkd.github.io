@@ -3525,11 +3525,50 @@ async function loadDocs(force) { if (!force && S.docsAt && Date.now() - S.docsAt
 const docKind = d => HF && HF.KIND[d.kind] ? HF.KIND[d.kind].label : '';
 const docRow = d => { const k = (S.kids || []).find(x => x.id === d.sid); return '<div class="kr" data-doc="' + esc(d.id) + '"><span class="av l" style="background:' + (HF && HF.KIND[d.kind] ? HF.KIND[d.kind].color : '#888') + '">📝</span><div class="t"><b>' + esc(d.name) + '</b><small>' + esc([docKind(d), d.type, md(dayOf(d.at)), d.signer ? '서명 ' + d.signer + (d.signerRel ? '(' + d.signerRel + ')' : '') : ''].filter(Boolean).join(' · ')) + '</small><div>' + (d.sid ? '<span class="tag g">원생 연결됨' + (k ? ' · ' + esc(k.name) : '') + '</span>' : '<span class="tag r">원생 연결 전</span>') + (d.photoNo ? '<span class="tag y">사진 업로드 X</span>' : '') + '</div></div><em>›</em></div>'; };
 async function docsSheet() {
-  sheet('<div class="shead"><button class="btn" data-close>‹</button><h2>등록 서류</h2></div><p class="help">태블릿 상담 모드 → 📝 등록 서류 작성으로 받은 서류예요. 새 서류는 출석부 원생으로 등록하거나 이미 있는 원생과 연결해 주세요.</p><div class="card klist" id="dL"><p class="help">불러오는 중…</p></div>', async ov => {
+  sheet('<div class="shead"><button class="btn" data-close>‹</button><h2>등록 서류</h2></div><p class="help">태블릿이나 휴대폰 링크로 받은 서류예요. 새 서류는 출석부 원생으로 등록하거나 이미 있는 원생과 연결해 주세요.</p><button class="big" id="dLk">🔗 휴대폰 작성 링크 보내기</button><div class="card klist" id="dL"><p class="help">불러오는 중…</p></div>', async ov => {
     ov.classList.add('full'); loadKids();
     const draw = () => { const el = ov.querySelector('#dL'); if (!el) return; const L = S.docs || []; el.innerHTML = S.docsErr && !S.docs ? '<p class="empty">' + esc(S.docsErr) + '</p>' : L.length ? [...L.filter(d => !d.sid), ...L.filter(d => d.sid)].map(docRow).join('') : '<p class="empty">아직 받은 서류가 없어요</p>'; };
+    ov.querySelector('#dLk').onclick = () => formLinkSheet();
     await loadDocs(true); draw();
     ov.querySelector('#dL').onclick = e => { const r = e.target.closest('[data-doc]'); if (r) docView(r.dataset.doc); };
+  });
+}
+// 🔗 휴대폰 작성 링크 (2026-12-17): 종류·비용·납부일을 정해 링크를 만들고 카톡·문자로 직접 보냄. 한 번 제출하면 닫히고 7일 뒤 저절로 닫힘
+const FORM_URL = t => 'https://haerangtkd.github.io/form/#' + t;
+const formMsg = t => '안녕하세요, 해랑경희 태권도장입니다.\n아래 주소를 누르시면 휴대폰에서 바로 등록 서류를 작성하실 수 있습니다.\n\n' + FORM_URL(t) + '\n\n7일 안에 작성해 주세요. 한 번 제출하시면 주소는 닫힙니다.';
+async function formLinkSheet() {
+  if (!S.docsAt) await loadDocs(true);
+  const st = { kind: 'kid', type: HF.TYPES[0] }, feeOf = k => JSON.parse(JSON.stringify((S.docFees && S.docFees[k]) || HF.FEES[k])).map(f => ({ ...f, on: false })); let fees = feeOf('kid');
+  sheet('<div class="shead"><button class="btn" id="flB">‹</button><h2>휴대폰 작성 링크</h2></div><p class="help">한 가정에 링크 하나씩 만들어 보내 주세요. 한 번 제출하면 닫히고, 7일이 지나면 저절로 닫혀요.</p>' +
+    '<label class="f">서류</label><div class="chips" id="flK">' + Object.entries(HF.KIND).map(([k, x]) => '<button data-v="' + k + '">' + x.label + '</button>').join('') + '</div>' +
+    '<label class="f">구분</label><div class="chips" id="flT">' + HF.TYPES.map(t => '<button data-v="' + t + '">' + t + '</button>').join('') + '</div>' +
+    '<label class="f">비용 (해당하는 것만)</label><div class="chips" id="flF"></div><p class="help" id="flS"></p>' +
+    '<label class="f">교육비 납부일</label><select class="inp" id="flP">' + Array.from({ length: 31 }, (_, i) => '<option value="매월 ' + (i + 1) + '일"' + (i + 1 === +today().slice(8) ? ' selected' : '') + '>매월 ' + (i + 1) + '일</option>').join('') + '</select>' +
+    '<label class="f">누구에게 보내나요? <small style="color:var(--muted)">(선택 · 도장에서만 보여요)</small></label><input class="inp" id="flM" maxlength="30">' +
+    '<button class="big" id="flGo" style="margin-top:14px">링크 만들기</button><div id="flL"></div>', ov => {
+    ov.classList.add('full'); const g = x => ov.querySelector('#' + x); g('flB').onclick = () => docsSheet();
+    const draw = () => { ov.querySelectorAll('#flK button').forEach(b => b.classList.toggle('on', b.dataset.v === st.kind)); ov.querySelectorAll('#flT button').forEach(b => b.classList.toggle('on', b.dataset.v === st.type));
+      g('flF').innerHTML = fees.map((f, i) => '<button data-i="' + i + '" class="' + (f.on ? 'on' : '') + '">' + esc(f.n) + ' <small>' + HF.won(f.p) + '</small></button>').join(''); g('flS').textContent = '합계 ' + HF.won(fees.filter(f => f.on).reduce((a, f) => a + (+f.p || 0), 0)); };
+    draw();
+    g('flK').onclick = e => { const b = e.target.closest('button'); if (b && st.kind !== b.dataset.v) { st.kind = b.dataset.v; fees = feeOf(st.kind); draw(); } };
+    g('flT').onclick = e => { const b = e.target.closest('button'); if (b) { st.type = b.dataset.v; draw(); } };
+    g('flF').onclick = e => { const b = e.target.closest('button'); if (!b) return; const f = fees[+b.dataset.i]; f.on = !f.on; if (f.on && f.g) fees.forEach(x => { if (x !== f && x.g === f.g) x.on = false; }); draw(); }; // 수강료는 하나만
+    const list = async () => { const j = await api('/api/contract-forms'), el = g('flL'); if (!el || !j.ok || !j.items.length) { if (el) el.innerHTML = ''; return; }
+      el.innerHTML = '<h3>아직 제출 안 한 링크 ' + j.items.length + '개</h3>' + j.items.map(x => '<div class="row" style="margin-top:8px;align-items:center"><span style="flex:1"><b>' + esc(x.memo || '이름 안 적음') + '</b><br><small class="help">' + esc([HF.KIND[x.kind].label, x.type, md(dayOf(x.exp)) + '까지'].join(' · ')) + '</small></span><button class="btn" data-again="' + esc(x.tok) + '">다시 보내기</button><button class="btn" data-off="' + esc(x.tok) + '">닫기</button></div>').join(''); };
+    g('flL').onclick = async e => { const a = e.target.closest('[data-again]'), o = e.target.closest('[data-off]'); if (a) return formSendSheet(a.dataset.again);
+      if (o && confirm('이 링크를 닫을까요? 받은 분이 더는 열 수 없어요.')) { const j = await api('/api/contract-form-off', { ftok: o.dataset.off }); toast(j.ok ? '링크를 닫았어요' : j.error || '닫지 못했어요'); list(); } };
+    g('flGo').onclick = async () => {
+      if (fees.some(f => f.g === '수강료') && !fees.some(f => f.g === '수강료' && f.on)) return toast('수강료를 하나 골라 주세요');
+      g('flGo').disabled = true; const j = await api('/api/contract-form-new', { kind: st.kind, type: st.type, fees, payDay: g('flP').value, memo: g('flM').value }); if (g('flGo')) g('flGo').disabled = false;
+      if (!j.ok) return toast(j.error === 'not found' ? '업무 서버를 새로 올려야 해요' : j.error || '만들지 못했어요'); formSendSheet(j.tok); };
+    list();
+  });
+}
+function formSendSheet(t) {
+  sheet('<div class="shead"><button class="btn" id="fsB">‹</button><h2>링크 보내기</h2></div><p class="help">아래 문구가 그대로 가요. 고쳐서 보내도 돼요.</p><textarea class="inp" id="fsT" rows="9">' + esc(formMsg(t)) + '</textarea><div class="foot"><button id="fsC">문구 복사</button><span class="sp"></span><button class="save" id="fsS">카톡·문자로 보내기</button></div>', ov => {
+    const g = x => ov.querySelector('#' + x); g('fsB').onclick = () => formLinkSheet();
+    g('fsC').onclick = () => { copyNow(g('fsT').value); toast('문구를 복사했어요'); };
+    g('fsS').onclick = () => { const x = g('fsT').value; if (navigator.share) navigator.share({ text: x }).catch(e => { if (e && e.name !== 'AbortError') { copyNow(x); toast('문구를 복사했어요. 카톡에 붙여넣어 주세요'); } }); else { copyNow(x); toast('문구를 복사했어요. 카톡에 붙여넣어 주세요'); } };
   });
 }
 async function docView(id) {
