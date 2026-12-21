@@ -2218,7 +2218,7 @@ function eventSetup(ev0, isNew) {
     '<label class="ck" style="display:flex;gap:8px;align-items:center;margin-top:12px;font-size:15px"><input type="checkbox" id="eFr"' + (ev.fr ? ' checked' : '') + ' style="width:20px;height:20px;accent-color:var(--brand)"> 👪👫 가족·친구도 같이 신청 받기 <small style="color:var(--muted)">(학부모 앱에 가족 추가·친구 추가 칸)</small></label>' +
     '<label class="ck" id="eDashL" style="display:' + (goods ? 'flex' : 'none') + ';gap:8px;align-items:center;margin-top:12px;font-size:15px"><input type="checkbox" id="eDash"' + (ev.dash ? ' checked' : '') + ' style="width:20px;height:20px;accent-color:var(--brand)"> 대시보드에 보이기 <small style="color:var(--muted)">(끄면 \'완료되지 않은 물품·구매\'로만)</small></label>' +
     '<div id="ePubBox"' + (goods ? ' hidden' : '') + ' style="border:1px solid var(--line);border-radius:14px;padding:4px 12px 12px;margin-top:14px"><label class="ck" style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:15px;font-weight:700"><input type="checkbox" id="ePub"' + (ev.pub ? ' checked' : '') + ' style="width:20px;height:20px;accent-color:var(--brand)"> 학부모 앱에서 신청 받기</label>' +
-    '<div id="ePubF"' + (ev.pub ? '' : ' hidden') + '><p class="help">학부모 앱 첫 화면에 \'신청하기\'가 떠요. 위의 품목·선택 항목·체크 칸·하원차를 학부모님이 직접 골라요. 금액은 보이지만 결제 여부는 안 보여요.</p>' +
+    '<div id="ePubF"' + (ev.pub ? '' : ' hidden') + '>' + (isNew || !ev.pub ? '<label class="ck" style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:15px;font-weight:700"><input type="checkbox" id="eNoti" checked style="width:20px;height:20px;accent-color:var(--brand)"> 🔔 학부모님께 알림 보내기</label><p class="help">저장하면 신청 대상 보호자님 휴대폰으로 바로 알림이 가요. 신청 시작일이 내일 이후면 바로 안 가고, 그날 신청표의 🔔 버튼으로 보내요.</p>' : '') + '<p class="help">학부모 앱 첫 화면에 \'신청하기\'가 떠요. 위의 품목·선택 항목·체크 칸·하원차를 학부모님이 직접 골라요. 금액은 보이지만 결제 여부는 안 보여요.</p>' +
     '<label class="f">신청 시작일 ~ 마감일 (마감일까지는 학부모님이 앱에서 취소할 수 있어요)</label><div class="row"><input type="date" class="inp" id="eOpen" style="min-width:0" value="' + esc(ev.openAt || today()) + '"><input type="date" class="inp" id="eClose" style="min-width:0" value="' + esc(ev.closeAt || '') + '"></div><p class="help">마감일을 비워 두면 행사 전날까지 받아요.</p>' +
     '<label class="f">학부모님께 보일 안내 (시간 등)</label><textarea class="inp" id="eDesc" rows="3" maxlength="1000">' + esc(ev.desc || '') + '</textarea>' +
     '<label class="f">신청 대상 (대상이 아닌 가정에는 학부모 앱에 안 보여요)</label><div class="chips" id="eEm">' + [['all', '모두'], ['age', '나이로'], ['grp', '분류로'], ['kids', '이름으로']].map(([k, t]) => '<button data-em="' + k + '" class="' + (elg.mode === k ? 'on' : '') + '">' + t + '</button>').join('') + '</div>' +
@@ -2280,10 +2280,11 @@ function eventSetup(ev0, isNew) {
       ev.pub = ev.kind !== 'goods' && g('ePub').checked; ev.openAt = g('eOpen').value; ev.closeAt = g('eClose').value; ev.desc = g('eDesc').value.trim();
       if (ev.pub && ev.closeAt && ev.openAt && ev.closeAt < ev.openAt) return toast('마감일이 시작일보다 빨라요');
       if (ev.pub && ev.date && ev.closeAt && ev.closeAt > ev.date) return toast('마감일이 행사 날짜보다 늦어요');
-      if (isNew && ev.kind !== 'goods' && !ev.pub && !ttOn(ev) && confirm('학부모님께 전달할까요?\n\n확인 = 학부모 앱에서 신청 받기' + (ev.date ? ' + 학부모 앱 일정표에도 올리기' : '') + '\n취소 = 업무 앱에서만 (나중에 설정에서 켤 수 있어요)')) { ev.pub = true; ev.openAt = ev.openAt || today(); }
+      const noti = ev.pub && !!g('eNoti') && g('eNoti').checked; let asked = false;
+      if (isNew && ev.kind !== 'goods' && !ev.pub && !ttOn(ev) && confirm('학부모님께 전달할까요?\n\n확인 = 학부모 앱에서 신청 받기' + (ev.date ? ' + 학부모 앱 일정표에도 올리기' : '') + '\n취소 = 업무 앱에서만 (나중에 설정에서 켤 수 있어요)')) { ev.pub = true; asked = true; ev.openAt = ev.openAt || today(); }
       if (ev.pub && ev.date && !ev.sp && (isNew || !ev0.pub)) ev._toP = true; // 처음 전달할 때만 일정표에 넣음 (예전 행사는 중복될 수 있어서 자동으로 안 넣음)
       const id = await saveItem(ev, isNew ? '🎟 ' + CAT[catOf(ev)] + ' 신청표 만듦: ' + ev.title : '🎟 ' + ev.title + ' 설정 수정');
-      if (id) { eventSheet(S.items.get(id)); if (ev.pub && (isNew || !ev0.pub)) { if (ev.openAt && ev.openAt > today()) toast('신청 시작일에 이 신청표의 🔔 버튼으로 알림을 보내 주세요'); else await evNotify(S.items.get(id)); if (S._evNoti) S._evNoti(id); } }
+      if (id) { eventSheet(S.items.get(id)); if (noti || asked) { if (ev.openAt && ev.openAt > today()) toast('신청 시작일에 이 신청표의 🔔 버튼으로 알림을 보내 주세요'); else await evNotify(S.items.get(id), noti); if (S._evNoti) S._evNoti(id); } }
     };
   });
 }
@@ -2293,9 +2294,9 @@ const kAgeOf = r => { if (r.guest) return r.gGrade || ''; const s = (S.kids || [
 // 날짜 없는 신청표 → 알림 관리 일정표에서 같은 이름의 일정 찾기 (띄어쓰기 무시)
 const dsMatch = ev => { const n = s => String(s || '').replace(/\s+/g, ''), t = n(ev.title); if (!t) return null; return (S.dsched || []).filter(x => x.date >= addDays(today(), -30) && (n(x.title).includes(t) || t.includes(n(x.title)))).sort((a, b) => a.date.localeCompare(b.date))[0] || null; };
 // 🔔 신청표 → 학부모님 휴대폰 알림 (직원이 확인을 눌렀을 때만, 2026-12-21 사용자)
-async function evNotify(ev) {
+async function evNotify(ev, quiet) { // quiet = 설정에서 '알림 보내기'를 켜 둔 채 저장 → 다시 안 물음
   const c = await api('/api/ev-notify', { id: ev.id, dry: true }); if (!c.ok) { toast(c.error || '알림을 보내지 못했어요'); return 0; }
-  if (!confirm('학부모님께 신청 알림을 보낼까요?\n\n' + ev.title + '\n받는 분: 아직 신청 안 한 제자 ' + c.n + '명의 보호자님' + (ev.notiAt ? '\n\n⚠ ' + whenAt(ev.notiAt) + '에 이미 한 번 보냈어요' : ''))) return 0;
+  if (!quiet && !confirm('학부모님께 신청 알림을 보낼까요?\n\n' + ev.title + '\n받는 분: 아직 신청 안 한 제자 ' + c.n + '명의 보호자님' + (ev.notiAt ? '\n\n⚠ ' + whenAt(ev.notiAt) + '에 이미 한 번 보냈어요' : ''))) return 0;
   let off = 0, sent = 0, at = 0; toast('알림을 보내는 중이에요');
   for (let i = 0; i < 80; i++) { const j = await api('/api/ev-notify', { id: ev.id, offset: off }); if (!j.ok) { toast(j.error || '보내다가 멈췄어요'); return 0; } sent += j.sent || 0; if (!j.next) { at = j.at; break; } off = j.next; }
   if (at) { ev.notiAt = at; const x = S.items.get(ev.id); if (x) x.notiAt = at; } toast('학부모님 휴대폰 ' + sent + '대에 알림을 보냈어요'); return at;
