@@ -1407,7 +1407,7 @@ async function route(path, req, env, ctx) {
     const grps = await egrpGet(env), yr = +(d.date || day).slice(0, 4), done = new Set([...(d.rows || []).filter(x => x && !x.guest && !x.appCancel).map(x => x.name), ...(await all(env, 'SELECT kid FROM esign WHERE ev = ? AND cancel = 0', it.id)).map(x => x.kid)]);
     const names = ro.students.filter(x => x.status !== '퇴관' && x.status !== '휴원' && eligOk(d.elig, x.birth, yr, grps, x.name) && !done.has(x.name)).map(x => x.name);
     if (!names.length) return json({ ok: false, error: '알림을 받을 제자가 없어요 (대상이 모두 신청했어요)' }); // 이름이 비면 모두에게 가므로 꼭 막음
-    if (b.dry) return json({ ok: true, n: names.length });
+    if (b.dry) { const ag = d.elig && (d.elig.mode === 'age' || d.elig.mode === 'grp'), nb = new Set(ag ? ro.students.filter(x => !+String(x.birth || '').slice(0, 4)).map(x => x.name) : []); return json({ ok: true, n: names.length, names: names.slice().sort((a, c) => a.localeCompare(c, 'ko')).map(n => n + (nb.has(n) ? '(나이 모름)' : '')) }); } // 받는 제자 이름도 (2026-12-21 사용자)
     const md = s => (+s.slice(5, 7)) + '/' + (+s.slice(8));
     const r = await noticeSync(env, '/sync/broadcast', { title: '🎟 ' + str(d.title, 60) + ' 신청 안내', body: '{kid} · ' + (d.date ? md(d.date) + ' 행사 · ' : '') + (w.close ? md(w.close) + '까지 ' : '') + '학부모 앱에서 신청해 주세요', children: names, offset: b.offset | 0 });
     if (!r.ok) return json(r);
