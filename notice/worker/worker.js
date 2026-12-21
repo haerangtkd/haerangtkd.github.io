@@ -722,7 +722,7 @@ async function route(path, req, env) {
   }
   if (path === '/sync/broadcast') {
     if (!env.SYNC_KEY || !(await sameText(req.headers.get('X-Sync-Key') || '', env.SYNC_KEY))) return json({ ok: false, error: 'sync key' }, 401);
-    return json(await send(env, { kind: ['심사', '성장', '대회', '기네스'].includes(b.kind) ? b.kind : '미션', title: b.title, body: b.body, children: b.children, view: b.view === 'grow' ? 'grow' : '', offset: b.offset | 0, att: !!b.att })); // att = 제자마다 출결 알림 받는 분(기본 어머니)만 (2026-11-19 기네스) // view 'grow' = 승급 심사 결과·성장 리포트 → 성장 리포트 // 무료 한도 때문에 6명씩 — 업무 앱이 next 로 이어서 부름
+    return json(await send(env, { kind: ['심사', '성장', '대회', '기네스'].includes(b.kind) ? b.kind : '미션', title: b.title, body: b.body, children: b.children, staff: !!b.staff, view: b.view === 'grow' ? 'grow' : '', offset: b.offset | 0, att: !!b.att })); // att = 제자마다 출결 알림 받는 분(기본 어머니)만 (2026-11-19 기네스) // view 'grow' = 승급 심사 결과·성장 리포트 → 성장 리포트 // 무료 한도 때문에 6명씩 — 업무 앱이 next 로 이어서 부름
   }
   // ⏰ 일정 예약 발행 (2026-11-24): 업무 서버 cron(5분마다)이 부름. 시각이 된 일정은 이미 학부모에게 보이고(pubat 비교), 여기서 표시를 지우고 알림을 6대씩 보냄
   if (path === '/sync/sched-due') {
@@ -1490,9 +1490,9 @@ async function send(env, b) {
   const targets = cleanNames(b.children, 300).filter(c => !gone(c));
   if (b.children && cleanNames(b.children, 300).length && !targets.length) return { ok: true, total: 0, sent: 0, failed: 0, removed: 0, next: null, left: true }; // 퇴관한 아이에게만 보내는 알림
   const offset = Math.max(0, b.offset | 0);
-  let subs = await all(env, 'SELECT id, kids, ok, ep, p256, auth FROM parents WHERE ep IS NOT NULL ORDER BY id');
+  let subs = await all(env, 'SELECT id, kids, ok, ep, p256, auth, staff FROM parents WHERE ep IS NOT NULL ORDER BY id');
   subs = subs.filter(s => { const k = J(s.kids, []); return !k.length || k.some(c => !gone(c)); }); // 아이가 모두 퇴관인 보호자는 빼기
-  if (targets.length) subs = subs.filter(s => s.ok && J(s.kids, []).some(c => targets.includes(c)));
+  if (targets.length) subs = subs.filter(s => s.ok && (b.staff && s.staff || J(s.kids, []).some(c => targets.includes(c)))); // staff = 지도진 휴대폰도 같이 받음 (행사 신청 알림, 2026-12-21 사용자)
   if (b.att && targets.length) { const pk = new Set(Object.values(await attPicks(env, targets))); subs = subs.filter(s => pk.has(s.id)); } // 출결 알림은 제자마다 한 분 (2026-11-16)
   const total = subs.length;
   const slice = subs.slice(offset, offset + BATCH);
@@ -1506,7 +1506,7 @@ async function send(env, b) {
     try {
       const aud = new URL(s.ep).origin;
       if (!auths.has(aud)) auths.set(aud, vapidHeader(s.ep, vapid));
-      const pl = /\{kid\}/.test(title + body) ? (() => { const ks = J(s.kids, []).filter(c => !targets.length || targets.includes(c)).join('·') || '제자'; return payload.split('{kid}').join(ks); })() : payload; // 봉투: '김태권 참가 여부를 확인해 주세요' (보호자마다 자기 제자 이름)
+      const pl = /\{kid\}/.test(title + body) ? (() => { const ks = J(s.kids, []).filter(c => !targets.length || targets.includes(c)).join('·') || (s.staff ? '지도진 확인용' : '제자'); return payload.split('{kid}').join(ks); })() : payload; // 봉투: '김태권 참가 여부를 확인해 주세요' (보호자마다 자기 제자 이름)
       const res = await webPush({ endpoint: s.ep, p256dh: s.p256, auth: s.auth }, pl, await auths.get(aud));
       if (res.status === 404 || res.status === 410) { await run(env, 'UPDATE parents SET ep = NULL WHERE id = ?', s.id); removed++; }
       else if (res.ok) sent++;
