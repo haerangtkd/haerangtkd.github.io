@@ -77,6 +77,8 @@ const EGRP0 = [{ n: '유치부', a: 5, b: 7 }, { n: '초등부', a: 8, b: 13 }, 
 async function egrpGet(env) { const v = J((await one(env, "SELECT v FROM kv WHERE k = 'egrps'") || {}).v, null); return Array.isArray(v) && v.length ? v : EGRP0; }
 // 행사 대상: elig {mode:'age', from, to} 나이(한국 나이) / {mode:'grp', grps:[이름]} 분류 / 없으면 모두
 function eligText(e, grps) { if (!e || !e.mode || e.mode === 'all') return ''; if (e.mode === 'kids') return '도장에서 고른 제자'; /* 학부모 앱에 다른 제자 이름은 안 보임 */ if (e.mode === 'age') return (e.from || '') + '~' + (e.to || '') + '살'; return (e.grps || []).join('·'); }
+// 대상 나이는 학년 기준: 1~2월 행사는 아직 새 학년 전이라 지난해 나이로 (지금 7세 유치부가 1월 특강에서 빠지던 것, 2026-12-21 사용자)
+const evYr = (d, day) => { const s = d.date || day; return +s.slice(0, 4) - (+s.slice(5, 7) < 3 ? 1 : 0); };
 function eligOk(e, birth, year, grps, kid) {
   if (!e || !e.mode || e.mode === 'all') return true;
   if (e.mode === 'kids') return (e.kids || []).includes(kid); // 이름으로 고른 제자만 (2026-11-13, 심사처럼 도장에서 고른 사람만)
@@ -1404,12 +1406,12 @@ async function route(path, req, env, ctx) {
     const d = J(it.data, {}), day = kstDay(), w = evWindow(d, day); if (!d.pub || d.closed || d.kind === 'goods') return json({ ok: false, error: '설정에서 학부모 앱에서 신청 받기를 켜 주세요' });
     if (!w.open || !w.canEdit) return json({ ok: false, error: '지금은 신청 기간이 아니에요' });
     const ro = await attSync(env, '/sync/roster', {}); if (!Array.isArray(ro.students)) return json({ ok: false, error: '원생 명단을 불러오지 못했어요. 잠시 뒤에 다시 해 주세요' });
-    const grps = await egrpGet(env), yr = +(d.date || day).slice(0, 4), done = new Set([...(d.rows || []).filter(x => x && !x.guest && !x.appCancel).map(x => x.name), ...(await all(env, 'SELECT kid FROM esign WHERE ev = ? AND cancel = 0', it.id)).map(x => x.kid)]);
+    const grps = await egrpGet(env), yr = evYr(d, day), done = new Set([...(d.rows || []).filter(x => x && !x.guest && !x.appCancel).map(x => x.name), ...(await all(env, 'SELECT kid FROM esign WHERE ev = ? AND cancel = 0', it.id)).map(x => x.kid)]);
     const names = ro.students.filter(x => x.status !== '퇴관' && x.status !== '휴원' && eligOk(d.elig, x.birth, yr, grps, x.name) && !done.has(x.name)).map(x => x.name);
     if (!names.length) return json({ ok: false, error: '알림을 받을 제자가 없어요 (대상이 모두 신청했어요)' }); // 이름이 비면 모두에게 가므로 꼭 막음
     if (b.dry) { const ag = d.elig && (d.elig.mode === 'age' || d.elig.mode === 'grp'), nb = new Set(ag ? ro.students.filter(x => !+String(x.birth || '').slice(0, 4)).map(x => x.name) : []); return json({ ok: true, n: names.length, names: names.slice().sort((a, c) => a.localeCompare(c, 'ko')).map(n => n + (nb.has(n) ? '(나이 모름)' : '')) }); } // 받는 제자 이름도 (2026-12-21 사용자)
     const md = s => (+s.slice(5, 7)) + '/' + (+s.slice(8));
-    const r = await noticeSync(env, '/sync/broadcast', { title: '🎟 ' + str(d.title, 60) + ' 신청 안내', body: '{kid} · ' + (d.date ? md(d.date) + ' 행사 · ' : '') + (w.close ? md(w.close) + '까지 ' : '') + '학부모 앱에서 신청해 주세요', children: names, offset: b.offset | 0 });
+    const r = await noticeSync(env, '/sync/broadcast', { title: '🎟 ' + str(d.title, 60) + ' 신청 안내', body: '{kid} · ' + (d.date ? md(d.date) + ' 행사 · ' : '') + (w.close ? md(w.close) + '까지 ' : '') + '학부모 앱에서 신청해 주세요', children: names, staff: true, offset: b.offset | 0 }); // staff = 지도진 학부모 앱에도 같이
     if (!r.ok) return json(r);
     let at = 0; if (!r.next) { at = Date.now(); const cur = await one(env, 'SELECT data FROM items WHERE id = ?', it.id); await run(env, 'UPDATE items SET data = ?, upd = ? WHERE id = ?', JSON.stringify({ ...J(cur.data, {}), notiAt: at }), at, it.id); await addLog(env, me.id, 'event', '🔔 ' + str(d.title, 40) + ' 신청 알림을 학부모님께 보냈어요', it.id).catch(() => {}); }
     return json({ ok: true, sent: r.sent || 0, next: r.next || 0, at });
@@ -1431,6 +1433,11 @@ async function route(path, req, env, ctx) {
   if (path === '/api/item') {
     const old = b.item && b.item.type === 'event' && b.item.id ? await one(env, "SELECT data FROM items WHERE id = ? AND type = 'event'", str(b.item.id, 40)) : null;
     if (old && J(old.data, {}).sp && !b.item.sp) b.item.sp = J(old.data, {}).sp; // 일정표 연결은 오래된 화면이 저장해도 유지
+    if (old && Array.isArray(b.item.rows)) { // 오래 열어 둔 화면이 저장해도 그 사이 들어온 명단이 안 지워지게 (직원이 ✕로 뺀 이름만 빠짐, 2026-12-21)
+      const gone = new Set((Array.isArray(b.rm) ? b.rm : []).map(x => str(x, 20))), has = new Set(b.item.rows.filter(x => x && !x.guest).map(x => x.name)), O = J(old.data, {}).rows || [];
+      const lost = new Set(O.filter(x => x && !x.guest && x.name && !has.has(x.name) && !gone.has(x.name)).map(x => x.name));
+      if (lost.size) b.item.rows = [...b.item.rows, ...O.filter(x => x && (x.guest ? x.via && lost.has(x.via) && !gone.has(x.name) && !b.item.rows.some(y => y && y.guest && y.via === x.via && y.name === x.name) : lost.has(x.name)))];
+    }
     const r = itemStmt(env, b.item || {}, me); if (!r) return json({ ok: false, error: '제목을 적어 주세요' });
     await r.stmt.run();
     if (r.type === 'event') { // 행사표에 들어간 학부모 신청은 '넣음'으로
@@ -1875,7 +1882,7 @@ async function openEvents(env, kids, preview) {
   const out = [], grps = await egrpGet(env), births = rows.some(r => { const e = J(r.data, {}).elig; return e && e.mode && e.mode !== 'all'; }) ? await kidBirths(env, kids) : {};
   for (const r of rows) {
     const d = J(r.data, {}); if (!d.pub || d.closed || d.kind === 'goods') continue;
-    const yr = +(d.date || day).slice(0, 4), okKids = kids.filter(k => eligOk(d.elig, births[k], yr, grps, k)); if (!okKids.length && !preview) continue; // 신청 대상이 아닌 가정에는 안 보임 (2026-11-13)
+    const yr = evYr(d, day), okKids = kids.filter(k => eligOk(d.elig, births[k], yr, grps, k)); if (!okKids.length && !preview) continue; // 신청 대상이 아닌 가정에는 안 보임 (2026-11-13)
     const w = evWindow(d, day); if (!w.open || (d.date && d.date < day)) continue;
     const staff = new Set((d.rows || []).filter(x => x && !x.guest).map(x => x.name)); // 비회원 줄은 빼고 (회원과 이름이 같아도 '신청됨'으로 안 보이게, 2026-11-16)
     out.push({ id: r.id, title: d.title, date: d.date || '', desc: str(d.desc, 1000), prep: str(d.prep, 300), elig: okKids, eligText: eligText(d.elig, grps), base: +d.base || 0, gbase: d.gbase === '' || d.gbase == null ? null : +d.gbase || 0, products: (d.products || []).map(p => ({ n: p.n, p: +p.p || 0 })), options: (d.options || []).map(o => ({ n: o.n, c: o.c || [], ...(o.lim ? { lim: o.lim } : {}) })), checks: (d.checks || []).filter(c => typeof c === 'string'), van: !!d.van, fr: !!d.fr, close: w.close, canEdit: w.canEdit,
@@ -1895,7 +1902,7 @@ async function esignSet(env, b, kids) {
   const it = await one(env, "SELECT data FROM items WHERE id = ? AND type = 'event' AND del = 0", ev); if (!it) return { ok: false, error: '없어진 행사예요' };
   const d = J(it.data, {}), day = kstDay(), w = evWindow(d, day);
   if (!d.pub || d.closed || !w.open) return { ok: false, error: '지금은 신청을 받지 않아요' };
-  if (!b.cancel && d.elig && d.elig.mode && d.elig.mode !== 'all' && !eligOk(d.elig, (await kidBirths(env, [kid]))[kid], +(d.date || day).slice(0, 4), await egrpGet(env), kid)) return { ok: false, error: kid + '은(는) 이 행사 신청 대상이 아니에요' };
+  if (!b.cancel && d.elig && d.elig.mode && d.elig.mode !== 'all' && !eligOk(d.elig, (await kidBirths(env, [kid]))[kid], evYr(d, day), await egrpGet(env), kid)) return { ok: false, error: kid + '은(는) 이 행사 신청 대상이 아니에요' };
   if (!w.canEdit) return { ok: false, error: '신청 기간이 끝났어요. 바꾸실 내용은 도장에 문자로 알려 주세요' };
   const x = b.data || {}, ps = d.products || [];
   const data = { prods: (Array.isArray(x.prods) ? x.prods : []).map(n => n | 0).filter(n => n >= 0 && n < ps.length), opts: {}, van: x.van === true ? true : x.van === false ? false : null, memo: str(x.memo, 100), fr: (d.fr && Array.isArray(x.fr) ? x.fr : []).slice(0, 5).map(v => str(v, 10).trim()), fam: (d.fr && Array.isArray(x.fam) ? x.fam : []).slice(0, 5).map(v => str(v, 10).trim()) }; // 👪 fam = 같이 오는 가족(도장 안 다니는 형제, 2026-12-02) · 👫 같이 신청하는 친구 (이름 모르면 빈칸, 2026-12-01)
@@ -2251,7 +2258,7 @@ async function runKidAlerts(env, now = Date.now()) {
   try { const rows = await all(env, "SELECT id, data FROM items WHERE type = 'event' AND del = 0");
     for (const r of rows) { const d = J(r.data, {}); if (!d.pub || d.closed || d.kind === 'goods' || (d.date && d.date < day) || !evWindow(d, day).open) continue;
       if (!(await onceAt(env, 'kidev:' + r.id))) continue;
-      const grps = await egrpGet(env), yr = +(d.date || day).slice(0, 4), names = (await roster()).filter(x => eligOk(d.elig, x.birth, yr, grps, x.name)).map(x => x.name);
+      const grps = await egrpGet(env), yr = evYr(d, day), names = (await roster()).filter(x => eligOk(d.elig, x.birth, yr, grps, x.name)).map(x => x.name);
       if (names.length) await kidPushMany(env, names.map(n => ({ name: n, title: '🎉 새 행사 신청이 열렸어요', body: str(d.title, 60) + (d.date ? ' · ' + md(d.date) : '') + ' · 부모님께 말씀드려 보세요' }))); } } catch (_) {}
   // ② 심사 전날 18시 → 모두
   if (m >= 18 * 60) try { const meta = J((await one(env, 'SELECT v FROM kv WHERE k = ?', 'exam:' + tmr.slice(0, 7)) || {}).v, null);
