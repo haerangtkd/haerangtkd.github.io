@@ -1863,7 +1863,7 @@ async function openEvents(env, kids, preview) {
     const yr = +(d.date || day).slice(0, 4), okKids = kids.filter(k => eligOk(d.elig, births[k], yr, grps, k)); if (!okKids.length && !preview) continue; // 신청 대상이 아닌 가정에는 안 보임 (2026-11-13)
     const w = evWindow(d, day); if (!w.open || (d.date && d.date < day)) continue;
     const staff = new Set((d.rows || []).filter(x => x && !x.guest).map(x => x.name)); // 비회원 줄은 빼고 (회원과 이름이 같아도 '신청됨'으로 안 보이게, 2026-11-16)
-    out.push({ id: r.id, title: d.title, date: d.date || '', desc: str(d.desc, 1000), prep: str(d.prep, 300), elig: okKids, eligText: eligText(d.elig, grps), base: +d.base || 0, gbase: d.gbase === '' || d.gbase == null ? null : +d.gbase || 0, products: (d.products || []).map(p => ({ n: p.n, p: +p.p || 0 })), options: (d.options || []).map(o => ({ n: o.n, c: o.c || [], ...(o.lim ? { lim: o.lim } : {}) })), van: !!d.van, fr: !!d.fr, close: w.close, canEdit: w.canEdit,
+    out.push({ id: r.id, title: d.title, date: d.date || '', desc: str(d.desc, 1000), prep: str(d.prep, 300), elig: okKids, eligText: eligText(d.elig, grps), base: +d.base || 0, gbase: d.gbase === '' || d.gbase == null ? null : +d.gbase || 0, products: (d.products || []).map(p => ({ n: p.n, p: +p.p || 0 })), options: (d.options || []).map(o => ({ n: o.n, c: o.c || [], ...(o.lim ? { lim: o.lim } : {}) })), checks: (d.checks || []).filter(c => typeof c === 'string'), van: !!d.van, fr: !!d.fr, close: w.close, canEdit: w.canEdit,
       ...(ttOnS(d) ? { tt: { slots: d.tt.slots, weeks: d.tt.weeks, price: d.tt.price || [], gprice: d.tt.gprice || [] } } : {}), // 🗓 시간표 신청표 (2026-12-10)
       ...(evHasLim(d) ? { cap: +d.cap || 0, taken: evTaken(d, pendAll.filter(p => p.ev === r.id)) } : {}),
       mine: kids.map(k => { const m0 = mine.find(x => x.ev === r.id && x.kid === k), m = m0 && m0.state === 'staff' && staff.has(k) ? null : m0; // 도장에서 뺐다가 다시 넣으면 다시 '도장에서 접수'
@@ -1885,6 +1885,7 @@ async function esignSet(env, b, kids) {
   const x = b.data || {}, ps = d.products || [];
   const data = { prods: (Array.isArray(x.prods) ? x.prods : []).map(n => n | 0).filter(n => n >= 0 && n < ps.length), opts: {}, van: x.van === true ? true : x.van === false ? false : null, memo: str(x.memo, 100), fr: (d.fr && Array.isArray(x.fr) ? x.fr : []).slice(0, 5).map(v => str(v, 10).trim()), fam: (d.fr && Array.isArray(x.fam) ? x.fam : []).slice(0, 5).map(v => str(v, 10).trim()) }; // 👪 fam = 같이 오는 가족(도장 안 다니는 형제, 2026-12-02) · 👫 같이 신청하는 친구 (이름 모르면 빈칸, 2026-12-01)
   for (const o of (d.options || [])) { const v = str((x.opts || {})[o.n], 30); if (v && (!o.c.length || o.c.includes(v))) data.opts[o.n] = v; }
+  if ((d.checks || []).length && Array.isArray(x.chk)) data.chk = d.checks.filter(c => x.chk.includes(c)); // ☑ 체크 칸도 학부모 앱에서 (2026-12-21 사용자)
   if (ttOnS(d)) { data.tt = ttKeysS(d, x.tt); if (!b.cancel && !data.tt.length) return { ok: false, error: '들을 테마를 시간표에서 눌러 주세요' }; }
   if (!b.cancel && evHasLim(d)) { // 👥 자리가 다 찼으면 받지 않음 (2026-12-08 사용자)
     const t = evTaken(d, await all(env, "SELECT ev, kid, data FROM esign WHERE ev = ? AND cancel = 0 AND state = ''", ev), kid), need = 1 + data.fr.length + data.fam.length;
