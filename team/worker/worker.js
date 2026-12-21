@@ -1399,6 +1399,21 @@ async function route(path, req, env, ctx) {
 
   // 할 일 · 일정 · 행사표 · 구매표 저장 (what: 알림에 쓸 한 줄)
   if (path === '/api/sb-photo' || path === '/api/sb-photo-get') return json(await noticeSync(env, path.replace('/api/sb-', '/sync/ksb-'), { name: str(b.name, 20), data: b.data == null ? undefined : str(b.data, 130000) })); // 선범단 사진 (원생 정보에서, 2026-11-16)
+  if (path === '/api/ev-notify') { // 🔔 행사 신청 알림 → 신청 대상이고 아직 신청 안 한 제자 보호자에게 (6대씩, 직원이 누를 때만, 2026-12-21 사용자)
+    const it = await one(env, "SELECT id, data FROM items WHERE id = ? AND type = 'event' AND del = 0", str(b.id, 40)); if (!it) return json({ ok: false, error: '신청표를 찾지 못했어요' });
+    const d = J(it.data, {}), day = kstDay(), w = evWindow(d, day); if (!d.pub || d.closed || d.kind === 'goods') return json({ ok: false, error: '설정에서 학부모 앱에서 신청 받기를 켜 주세요' });
+    if (!w.open || !w.canEdit) return json({ ok: false, error: '지금은 신청 기간이 아니에요' });
+    const ro = await attSync(env, '/sync/roster', {}); if (!Array.isArray(ro.students)) return json({ ok: false, error: '원생 명단을 불러오지 못했어요. 잠시 뒤에 다시 해 주세요' });
+    const grps = await egrpGet(env), yr = +(d.date || day).slice(0, 4), done = new Set([...(d.rows || []).filter(x => x && !x.guest && !x.appCancel).map(x => x.name), ...(await all(env, 'SELECT kid FROM esign WHERE ev = ? AND cancel = 0', it.id)).map(x => x.kid)]);
+    const names = ro.students.filter(x => x.status !== '퇴관' && x.status !== '휴원' && eligOk(d.elig, x.birth, yr, grps, x.name) && !done.has(x.name)).map(x => x.name);
+    if (!names.length) return json({ ok: false, error: '알림을 받을 제자가 없어요 (대상이 모두 신청했어요)' }); // 이름이 비면 모두에게 가므로 꼭 막음
+    if (b.dry) return json({ ok: true, n: names.length });
+    const md = s => (+s.slice(5, 7)) + '/' + (+s.slice(8));
+    const r = await noticeSync(env, '/sync/broadcast', { title: '🎟 ' + str(d.title, 60) + ' 신청 안내', body: '{kid} · ' + (d.date ? md(d.date) + ' 행사 · ' : '') + (w.close ? md(w.close) + '까지 ' : '') + '학부모 앱에서 신청해 주세요', children: names, offset: b.offset | 0 });
+    if (!r.ok) return json(r);
+    let at = 0; if (!r.next) { at = Date.now(); const cur = await one(env, 'SELECT data FROM items WHERE id = ?', it.id); await run(env, 'UPDATE items SET data = ?, upd = ? WHERE id = ?', JSON.stringify({ ...J(cur.data, {}), notiAt: at }), at, it.id); await addLog(env, me.id, 'event', '🔔 ' + str(d.title, 40) + ' 신청 알림을 학부모님께 보냈어요', it.id).catch(() => {}); }
+    return json({ ok: true, sent: r.sent || 0, next: r.next || 0, at });
+  }
   if (path === '/api/comp-notify') { // 🥇 대회 결과 → 학부모 알림(6명씩) + 제자 앱 알림 + 명예의 전당 대회 기록 (2026-11-16)
     const it = await one(env, "SELECT id, data FROM items WHERE id = ? AND type = 'event' AND del = 0", str(b.id, 40)); if (!it) return json({ ok: false, error: '신청표를 찾지 못했어요' });
     const d = J(it.data, {}), A = d.awards || {}, names = Object.keys(A).filter(n => ['금', '은', '동', '참가'].includes(A[n])); if (!names.length) return json({ ok: false, error: '상을 먼저 골라 주세요' });
