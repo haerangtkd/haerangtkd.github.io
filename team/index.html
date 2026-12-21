@@ -2296,7 +2296,7 @@ const dsMatch = ev => { const n = s => String(s || '').replace(/\s+/g, ''), t = 
 // 🔔 신청표 → 학부모님 휴대폰 알림 (직원이 확인을 눌렀을 때만, 2026-12-21 사용자)
 async function evNotify(ev, quiet) { // quiet = 설정에서 '알림 보내기'를 켜 둔 채 저장 → 다시 안 물음
   const c = await api('/api/ev-notify', { id: ev.id, dry: true }); if (!c.ok) { toast(c.error || '알림을 보내지 못했어요'); return 0; }
-  if (!quiet && !confirm('학부모님께 신청 알림을 보낼까요?\n\n' + ev.title + '\n받는 분: 아직 신청 안 한 제자 ' + c.n + '명의 보호자님' + (ev.notiAt ? '\n\n⚠ ' + whenAt(ev.notiAt) + '에 이미 한 번 보냈어요' : ''))) return 0;
+  if (!quiet && !confirm('학부모님께 신청 알림을 보낼까요?\n\n' + ev.title + '\n받는 분: 아직 신청 안 한 제자 ' + c.n + '명의 보호자님' + ((c.names || []).length ? '\n\n' + c.names.slice(0, 40).join(', ') + (c.names.length > 40 ? ' 외 ' + (c.names.length - 40) + '명' : '') : '') + (ev.notiAt ? '\n\n⚠ ' + whenAt(ev.notiAt) + '에 이미 한 번 보냈어요' : ''))) return 0;
   let off = 0, sent = 0, at = 0; toast('알림을 보내는 중이에요');
   for (let i = 0; i < 80; i++) { const j = await api('/api/ev-notify', { id: ev.id, offset: off }); if (!j.ok) { toast(j.error || '보내다가 멈췄어요'); return 0; } sent += j.sent || 0; if (!j.next) { at = j.at; break; } off = j.next; }
   if (at) { ev.notiAt = at; const x = S.items.get(ev.id); if (x) x.notiAt = at; } toast('학부모님 휴대폰 ' + sent + '대에 알림을 보냈어요'); return at;
