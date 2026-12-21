@@ -1043,10 +1043,10 @@
   function evSheet(id, kidArg, chain = [], pre = null) { // chain = 이어서 신청할 형제 · pre = 앞 형제가 고른 것 (2026-12-01)
     const ev = (evs || []).find(x => x.id === id); if (!ev) return;
     seenAdd('ev', [ev.id]); if (tab === 'home' && !$('v-home').hidden) setTimeout(drawHome, 0);
-    const KE = myKids().filter(kk => !ev.elig || ev.elig.includes(kk));
+    const stf = !!(me() || {}).staff, KE = stf ? ['첫째(예시)', '둘째(예시)'] : myKids().filter(kk => !ev.elig || ev.elig.includes(kk)); // 👩‍🏫 지도진은 예시 형제로 미리보기 (2026-12-21 사용자)
     if (!kidArg && KE.length > 1) { // 형제: 누구 신청인지 먼저 (2026-11-19)
       const ps = document.createElement('div'); ps.className = 'sheet ev-sh';
-      ps.innerHTML = '<div class="in"><h3>' + esc(ev.title) + '</h3><p class="help-l">누구 신청인가요?</p>' + KE.map(kk => { const m = (ev.mine || []).find(x => x.kid === kk) || {}; return '<button class="k" data-kk="' + esc(kk) + '"><span class="avatar">' + esc(initial(kk)) + '</span>' + esc(kk) + '<small style="margin-left:auto;color:var(--muted)">' + (m.hold ? '보류' : m.applied ? '신청했어요' : m.cancel ? '취소했어요' : ev.canEdit ? '신청 전' : '마감') + '</small></button>'; }).join('') + (ev.canEdit && KE.filter(kk => !((ev.mine || []).find(x => x.kid === kk) || {}).applied).length > 1 ? '<button class="k" data-kk="*" style="justify-content:center;font-weight:800;color:var(--brand);border-color:var(--brand)">👫 ' + KE.filter(kk => !((ev.mine || []).find(x => x.kid === kk) || {}).applied).map(esc).join('·') + ' 같이 신청하기</button>' : '') + '<button class="cx" id="pkX">닫기</button></div>';
+      ps.innerHTML = '<div class="in"><h3>' + esc(ev.title) + '</h3><p class="help-l">누구 신청인가요?</p>' + (stf ? '<p class="help-l" style="color:var(--brand);font-weight:700">👩‍🏫 지도진 미리보기예요. 형제·자매 가정에는 이 화면이 먼저 나와요</p>' : '') + KE.map(kk => { const m = (ev.mine || []).find(x => x.kid === kk) || {}; return '<button class="k" data-kk="' + esc(kk) + '"><span class="avatar">' + esc(stf ? kk[0] : initial(kk)) + '</span>' + esc(kk) + '<small style="margin-left:auto;color:var(--muted)">' + (m.hold ? '보류' : m.applied ? '신청했어요' : m.cancel ? '취소했어요' : ev.canEdit ? '신청 전' : '마감') + '</small></button>'; }).join('') + (ev.canEdit && KE.filter(kk => !((ev.mine || []).find(x => x.kid === kk) || {}).applied).length > 1 ? '<button class="k" data-kk="*" style="justify-content:center;font-weight:800;color:var(--brand);border-color:var(--brand)">👫 ' + KE.filter(kk => !((ev.mine || []).find(x => x.kid === kk) || {}).applied).map(esc).join('·') + ' 같이 신청하기</button>' : '') + '<button class="cx" id="pkX">닫기</button></div>';
       ps.onclick = e => { const b = e.target.closest('[data-kk]'); if (b) { ps.remove(); if (b.dataset.kk === '*') { const L = KE.filter(kk => !((ev.mine || []).find(x => x.kid === kk) || {}).applied); return evSheet(id, L[0], L.slice(1)); } return evSheet(id, b.dataset.kk); } if (e.target === ps || e.target.closest('#pkX')) ps.remove(); };
       return document.body.appendChild(ps);
     }
@@ -1082,7 +1082,7 @@
           return R.map((r, i) => '<div style="display:flex;justify-content:space-between;font-size:14.5px;' + (i ? 'padding:6px 4px 0' : 'margin-top:16px;padding:12px 4px 0;border-top:1px solid var(--line)') + '"><span>' + esc(r[0]) + '</span><span>' + won(r[1]) + '</span></div>').join('') + '<div style="display:flex;justify-content:space-between;font-weight:800;font-size:16px;padding:8px 4px 0"><span>합계</span><span>' + won(sum) + '</span></div>'; })() +
         (st.fr.length && (ev.products.length ? total() : (ev.gbase != null ? ev.gbase : ev.base)) ? '<p class="help-l" style="margin:8px 4px 0">👫 친구 참가비는 결제 금액에 합산되지 않습니다.<br>필요하시면 합산해서 보내 주셔도 괜찮습니다.</p>' : '') + // 친구 금액 안내는 결제 금액 쪽에 (2026-12-02 사용자)
         (m.hold ? '<p class="help-l" style="margin-top:14px;color:#B3261E">신청 인원이 마감되어 보류되었습니다. 인원 증가 및 여유 자리가 생길 경우 연락드리겠습니다.</p>' : '') + // 2026-11-18
-        ((me() || {}).staff ? '<p class="help-l" style="margin-top:14px;text-align:center;color:var(--brand);font-weight:700">👩‍🏫 지도진 미리보기예요. 학부모님은 여기서 신청하기 버튼이 보여요</p>'
+        (stf ? (chain.length ? '<button class="btn" id="evGo">신청하기</button>' : '') + '<p class="help-l" style="margin-top:14px;text-align:center;color:var(--brand);font-weight:700">👩‍🏫 지도진 미리보기예요. ' + (chain.length ? '눌러도 신청되지 않고 둘째 화면으로 넘어가요' : '학부모님은 여기서 신청하기 버튼이 보여요') + '</p>'
           : m.byStaff ? '<p class="help-l" style="margin-top:14px">도장에서 이미 접수했어요. 바꾸실 내용은 도장에 문자로 알려 주세요.</p>'
           : edit && capL() < need() && !mineApp ? '<p class="help-l" style="margin-top:14px;color:#B3261E">' + (capL() <= 0 ? '신청 인원이 다 찼어요.' : '남은 자리가 ' + capL() + '명이에요. 같이 신청하는 인원을 줄여 주세요.') + ' 궁금한 점은 도장으로 연락 주세요.</p>'
           : edit ? '<button class="btn" id="evGo">' + (mineApp ? '바꾼 내용 저장' : '신청하기') + '</button>' + (mineApp ? '<p class="help-l" style="margin-top:10px;text-align:center">신청 취소는 도장으로 연락 주세요.</p>' : '') /* 신청 취소 버튼 없앰 (2026-12-02 사용자) */
@@ -1093,9 +1093,9 @@
     const send = async cancel => {
       const btn = sh.querySelector(cancel ? '#evCx' : '#evGo'); if (btn) btn.disabled = true;
       try {
-        const j = await post('/p/event-apply', { ev: ev.id, kid: k, data: st, cancel });
+        const j = stf ? { ok: true } : await post('/p/event-apply', { ev: ev.id, kid: k, data: st, cancel }); // 지도진은 서버로 안 보냄
         if (!j.ok) throw new Error(j.error);
-        sh.remove(); if (!cancel && chain.length) { toast(k + ' 신청했어요. 이어서 ' + chain[0] + ' 신청해요'); return evSheet(id, chain[0], chain.slice(1), { ...st, acc: (pre && pre.acc || 0) + total() + famTot(), accN: [...(pre && pre.accN || []), k, ...st.fam.map((f, i) => f || '가족 ' + (i + 1))], fam: [] }); }
+        sh.remove(); if (!cancel && chain.length) { toast(stf ? '둘째 화면으로 넘어왔어요 (미리보기)' : k + ' 신청했어요. 이어서 ' + chain[0] + ' 신청해요'); return evSheet(id, chain[0], chain.slice(1), { ...st, acc: (pre && pre.acc || 0) + total() + famTot(), accN: [...(pre && pre.accN || []), k, ...st.fam.map((f, i) => f || '가족 ' + (i + 1))], fam: [] }); }
         toast(cancel ? '신청을 취소했어요' : mineApp ? '바꾼 내용을 도장에 보냈어요' : '신청했어요. 도장에 전해졌어요'); loadEvents();
       } catch (e) { if (btn) btn.disabled = false; toast(e.message || '잠시 후 다시 해 주세요'); }
     };
