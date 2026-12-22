@@ -230,7 +230,7 @@ const kids = () => S.roster.filter(k => k.status !== '퇴관' && (k.status !== '
   .sort((a, b) => GROUPS.indexOf(a.group) - GROUPS.indexOf(b.group) || a.name.localeCompare(b.name, 'ko'));
 const kidBy = sid => kids().find(k => k.id === sid);
 function dataOf(k) { const r = S.rows[k.id]; if (r && r.data.v === 2) return r.data; return { v: 2, grp: GKEY[k.group], sc: {}, tx: {}, pass: null, nb: nextBelt(k.cur, k.kinder), cur: k.cur, absent: false, memo: '' }; }
-function stateOf(k) { const r = S.rows[k.id]; if (!r) return 'todo'; const d = r.data; if (d.absent) return 'abs'; if (d.fin) return 'done'; if (d.v !== 2) return 'half'; const its = itemsFor(effGrp(k, d) || d.grp), n = its.filter(x => d.sc && d.sc[x.k]).length + CARE_Q.filter(x => d.care && d.care[x.k]).length, all = its.length + CARE_Q.length; /* 2026-11-27: 과목을 다 안 누르면 합격이어도 하는 중 */ return n >= all && (d.pass === true || d.pass === false) ? 'done' : n || d.pass === true || d.pass === false ? 'half' : 'todo'; }
+function stateOf(k) { const r = S.rows[k.id]; if (!r) return 'todo'; const d = r.data; if (d.absent) return 'abs'; if (d.fin || d.open) return 'done'; if (d.v !== 2) return 'half'; const its = itemsFor(effGrp(k, d) || d.grp), n = its.filter(x => d.sc && d.sc[x.k]).length + CARE_Q.filter(x => d.care && d.care[x.k]).length, all = its.length + CARE_Q.length; /* 2026-11-27: 과목을 다 안 누르면 합격이어도 하는 중 */ return n >= all && (d.pass === true || d.pass === false) ? 'done' : n || d.pass === true || d.pass === false ? 'half' : 'todo'; }
 // 합격 · 불합격 · 미확인 (2026-11-27 회의): 불합격 = 불합격으로 고른 제자, 합격 = 채점을 다 끝낸 합격, 미확인 = 아직 다 안 본 제자 (안 봄은 셋 다 아님)
 const resOf = k => { const r = S.rows[k.id], s = stateOf(k); if (s === 'abs') return 'abs'; return r && r.data.pass === true ? 'pass' : r && r.data.pass === false ? 'fail' : 'unk'; }; // 2026-11-27: 합격·불합격을 누른 제자는 하는 중이어도 표시
 const SLBL = { todo: '아직', half: '하는 중', done: '끝남', abs: '안 봄' };
@@ -268,10 +268,10 @@ function draw() {
   S.view = 'list'; drawList();
 }
 function drawList() {
-  $('#main').className = 'wrap'; $('#main').style.height = ''; $('#back').textContent = '‹ 업무';
+  $('#main').className = 'wrap'; $('#main').style.height = ''; $('#main').style.paddingBottom = ''; $('#back').textContent = '‹ 업무';
   S.sel = S.sel.filter(sid => kidBy(sid));
   $('#navb').hidden = !S.sel.length;
-  if (S.sel.length) $('#navb').innerHTML = '<button class="btn" id="selX">고른 것 풀기</button><button class="btn p" id="selGo">심사 보기 · ' + S.sel.length + '명 ›</button>';
+  if (S.sel.length) $('#navb').innerHTML = '<button class="btn" id="selX">고른 것 풀기</button><button class="btn p" id="selGo">심사 보기 · ' + S.sel.length + '명 ›</button>' + (closed() ? '' : '<button class="btn" id="selOpen" style="flex-basis:100%;border-color:var(--brand);color:var(--brand)">🥋 공개심사 모두 합격 · ' + S.sel.length + '명</button>'); $('#navb').style.flexWrap = 'wrap'; $('#main').style.paddingBottom = S.sel.length ? '170px' : ''; /* 버튼이 두 줄이라 맨 아래 제자를 가리지 않게 */
   const L = kids(), st = L.map(stateOf), n = L.length, done = st.filter(x => x === 'done').length, abs = st.filter(x => x === 'abs').length, half = st.filter(x => x === 'half').length;
   const pass = L.filter(k => resOf(k) === 'pass').length;
   const noBelt = L.filter(k => !k.cur).length, meta = S.meta;
@@ -287,10 +287,10 @@ function drawList() {
   h += '<div class="chips" id="gc"><button data-g="" class="' + (!S.g ? 'on' : '') + '">모두</button>' + GROUPS.filter(g => L.some(k => k.group === g)).map(g => '<button data-g="' + g + '" class="' + (S.g === g ? 'on' : '') + '">' + g + '</button>').join('') + '</div>';
   h += '<div class="chips" id="rc">' + [['', '모두'], ['pass', '합격'], ['fail', '불합격'], ['unk', '미확인']].map(([k, t]) => '<button data-r="' + k + '" class="' + ((S.r || '') === k ? 'on' : '') + (k ? ' r-' + k : '') + '">' + t + ' ' + L.filter(x => !k || resOf(x) === k).length + '</button>').join('') + '</div>';
   const V = visible(L);
-  h += '<p class="help" style="margin:2px 2px 0">심사 볼 제자를 눌러서 고르고 아래 <b>심사 보기</b>를 눌러요. 고른 제자가 엑셀처럼 한 표에 나와요.' + (V.length ? ' <button class="btn" id="selAll" style="padding:4px 10px;font-size:13px">' + (V.every(k => S.sel.includes(k.id)) ? '보이는 제자 고른 것 풀기' : '보이는 ' + V.length + '명 모두 고르기') + '</button>' : '') + '</p>';
+  h += '<p class="help" style="margin:2px 2px 0">심사 볼 제자를 눌러서 고르고 아래 <b>심사 보기</b>를 눌러요. 고른 제자가 엑셀처럼 한 표에 나와요. 공개심사에 참석한 제자는 골라서 <b>공개심사 모두 합격</b>을 눌러요.' + (V.length ? ' <button class="btn" id="selAll" style="padding:4px 10px;font-size:13px">' + (V.every(k => S.sel.includes(k.id)) ? '보이는 제자 고른 것 풀기' : '보이는 ' + V.length + '명 모두 고르기') + '</button>' : '') + '</p>';
   if (!V.length) h +='<p class="empty">' + (n ? '맞는 제자가 없어요' : '출석부 명단이 비어 있어요') + '</p>';
   GROUPS.forEach(g => { const G = V.filter(k => k.group === g); if (!G.length) return; h += '<div class="gh">' + g + ' ' + G.length + '명</div><div class="grid">' + G.map(k => { const s = stateOf(k), d = dataOf(k); const up = s === 'done' && d.pass !== false && d.nb && d.nb !== k.cur;
-    return '<button class="kid ' + s + (resOf(k) === 'fail' ? ' fail' : resOf(k) === 'pass' ? ' pass' : '') + (S.sel.includes(k.id) ? ' sel' : '') + '" data-k="' + esc(k.id) + '"><i class="ck">' + (S.sel.includes(k.id) ? '✓' : '') + '</i><b>' + esc(k.name) + '</b><small>' + esc(k.grade || '') + ' · ' + esc(k.cur || '띠 모름') + '</small><em>' + (finOf(k) && !closed() ? '🔒 확정 · ' : '') + (s !== 'done' && s !== 'abs' && resOf(k) !== 'unk' ? SLBL[s] + ' · ' + (resOf(k) === 'fail' ? '불합격' : '합격') : resOf(k) === 'fail' ? '불합격' : s === 'done' ? (d.pass === false ? '불합격' : up ? '합격 → ' + esc(d.nb) : '합격 · 띠 그대로') : SLBL[s]) + (k.status === '휴원' ? ' · 휴원' : '') + '</em></button>'; }).join('') + '</div>'; });
+    return '<button class="kid ' + s + (resOf(k) === 'fail' ? ' fail' : resOf(k) === 'pass' ? ' pass' : '') + (S.sel.includes(k.id) ? ' sel' : '') + '" data-k="' + esc(k.id) + '"><i class="ck">' + (S.sel.includes(k.id) ? '✓' : '') + '</i><b>' + esc(k.name) + '</b><small>' + esc(k.grade || '') + ' · ' + esc(k.cur || '띠 모름') + '</small><em>' + (finOf(k) && !closed() ? '🔒 확정 · ' : '') + (s !== 'done' && s !== 'abs' && resOf(k) !== 'unk' ? SLBL[s] + ' · ' + (resOf(k) === 'fail' ? '불합격' : '합격') : resOf(k) === 'fail' ? '불합격' : s === 'done' ? (d.pass === false ? '불합격' : (d.open ? '공개심사 ' : '') + (up ? '합격 → ' + esc(d.nb) : '합격 · 띠 그대로')) : SLBL[s]) + (k.status === '휴원' ? ' · 휴원' : '') + '</em></button>'; }).join('') + '</div>'; });
   $('#main').innerHTML = h;
   $('#q').oninput = e => { S.q = e.target.value; const pos = e.target.selectionStart; drawList(); const q = $('#q'); q.focus(); q.setSelectionRange(pos, pos); };
   $('#fc').onclick = e => { const b = e.target.closest('[data-f]'); if (b) { S.f = b.dataset.f; drawList(); } };
@@ -299,6 +299,7 @@ function drawList() {
   $('#main').querySelectorAll('[data-k]').forEach(b => b.onclick = () => { const id = b.dataset.k, i = S.sel.indexOf(id); if (i >= 0) S.sel.splice(i, 1); else S.sel.push(id); const y = scrollY; drawList(); scrollTo(0, y); });
   if ($('#selAll')) $('#selAll').onclick = () => { const all = V.every(k => S.sel.includes(k.id)); V.forEach(k => { const i = S.sel.indexOf(k.id); if (all && i >= 0) S.sel.splice(i, 1); else if (!all && i < 0) S.sel.push(k.id); }); const y = scrollY; drawList(); scrollTo(0, y); };
   if ($('#selX')) $('#selX').onclick = () => { S.sel = []; const y = scrollY; drawList(); scrollTo(0, y); };
+  if ($('#selOpen')) $('#selOpen').onclick = openPass;
   if ($('#selGo')) $('#selGo').onclick = () => { S.view = 'multi'; S.mvPos = null; draw(); };
   $('#setB').onclick = setSheet;
   if ($('#close')) $('#close').onclick = closeExam;
@@ -422,7 +423,8 @@ function rowHTML(k, cols) {
     '<select class="grs"' + dis + '>' + [['kinder', '유치부'], ['elem', '초등부'], ['ipsi', '입시부']].map(([g, t]) => '<option value="' + g + '"' + (grp === g ? ' selected' : '') + '>' + t + '</option>').join('') + '</select>' +
     '<span class="saved">' + (ro ? '🔒 확정' : '') + '</span></td>';
   const rt = S.rtDraft && S.rtDraft[k.id];
-  cols.forEach(x => {
+  if (d.open) h += '<td colspan="' + cols.length + '" style="text-align:left">🥋 공개심사 · 과목 채점 없이 합격' + (ro ? '' : ' <button class="btn opx" style="padding:4px 10px;font-size:13px">공개심사 빼기</button>') + '</td>';
+  else cols.forEach(x => {
     if (x.care) { const v = +((d.care || {})[x.k]) || 0; h += '<td class="cc"><div class="c4">' + CARE_L.map(([n, e, t]) => '<button class="cb' + (v === n ? ' on l' + n : '') + '" data-c="' + x.k + '" data-v="' + n + '" title="' + t + '"' + dis + '>' + e + '<small>' + t + '</small></button>').join('') + '</div></td>'; return; }
     if (!mine.includes(x.k)) { h += '<td class="na">–</td>'; return; }
     if (rt) { const v0 = d.sc[x.k] || 0; if (v0 !== MORE) { h += '<td class="rt0">' + (v0 === GOOD ? '👍' : '·') + '</td>'; return; } const rv = rt.re[x.k] || 0;
@@ -439,7 +441,7 @@ function rowHTML(k, cols) {
   if (rt) { h += '<td class="rs"><button class="pfb ' + (rt.pass ? 'ok' : 'no') + '" data-rp>' + (rt.pass ? '재도전 합격' : '다시 도전') + '</button>' + (rt.pass ? '<select class="tx rnb"><option value="">띠 그대로</option>' + opts.map(b => '<option' + (b === rt.nb ? ' selected' : '') + '>' + b + '</option>').join('') + '</select>' : '') +
       '<button class="btn p rgo" style="width:100%;margin-top:6px;padding:8px">재도전 확정</button><button class="btn rno" style="width:100%;margin-top:4px;padding:6px">취소</button></td><td class="ms"><small class="help">' + (rt.pass ? '확정하면 띠가 바뀌고 학부모님께 재도전 합격 알림이 가요' : '다시 도전이면 학부모님께 알림이 안 가요') + '</small></td>'; return h; }
   const rtN = d.rt | 0, canRt = ro && fail && !d.absent;
-  h += '<td class="rs">' + (d.absent ? '<button class="pfb ab" disabled>안 봄</button>' : '<div class="pf2"><button class="pb' + (d.pass === true ? ' on ok' : '') + '" data-pf="1"' + dis + '>' + (rtN && d.pass === true ? '재도전 합격' : '합격') + '</button><button class="pb' + (fail ? ' on no' : '') + '" data-pf="0"' + dis + '>' + (rtN && fail ? '다시 도전' : '불합격') + '</button></div>') + (rtN ? '<small class="rtn">재도전 ' + rtN + '번</small>' : '') + (canRt ? '<button class="btn rtb" style="width:100%;margin-top:6px;padding:7px">🔁 재도전 채점</button>' : '') +
+  h += '<td class="rs">' + (d.absent ? '<button class="pfb ab" disabled>안 봄</button>' : d.open ? '<b>합격</b>' : '<div class="pf2"><button class="pb' + (d.pass === true ? ' on ok' : '') + '" data-pf="1"' + dis + '>' + (rtN && d.pass === true ? '재도전 합격' : '합격') + '</button><button class="pb' + (fail ? ' on no' : '') + '" data-pf="0"' + dis + '>' + (rtN && fail ? '다시 도전' : '불합격') + '</button></div>') + (rtN ? '<small class="rtn">재도전 ' + rtN + '번</small>' : '') + (canRt ? '<button class="btn rtb" style="width:100%;margin-top:6px;padding:7px">🔁 재도전 채점</button>' : '') +
     (d.pass === true && !d.absent ? '<select class="nbs tx"' + dis + '><option value="">띠 그대로</option>' + opts.map(b => '<option' + (b === d.nb && d.nb !== cur ? ' selected' : '') + '>' + b + '</option>').join('') + '</select>' +
       (manual && up ? '<label class="kk"><input type="checkbox" class="kukc"' + (d.nb === up ? ' checked' : '') + dis + '> 공인단 합격 (→ ' + esc(up) + ')</label>' : '') : '') + '</td>';
   h += '<td class="ms"><input class="tx memo" maxlength="300" placeholder="메모 (직원만)" value="' + esc(d.memo || '') + '"' + dis + '>' + (d.absent ? '<button class="abt on"' + dis + '>안 봄 풀기</button>' : '') + '</td>';
@@ -467,6 +469,7 @@ function bindRow(tr, k, cols) {
   const d = JSON.parse(JSON.stringify(dataOf(k))); if (!S.rows[k.id]) d.cur = k.cur; d.sc = d.sc || {}; d.tx = d.tx || {};
   const cur = d.cur || k.cur; d.grp = effGrp(k, d);
   const upd = () => { save(k, d); renderRow(k.id, cols); };
+  if (tr.querySelector('.opx')) tr.querySelector('.opx').onclick = () => { delete d.open; d.pass = null; upd(); };
   tr.querySelectorAll('.sb[data-s]').forEach(b => b.onclick = () => { const s = b.dataset.s, v = +b.dataset.v; if (d.sc[s] === v) delete d.sc[s]; else d.sc[s] = v; if (navigator.vibrate) navigator.vibrate(8); upd(); }); // 같은 버튼 다시 누르면 풀림
   tr.querySelector('.grs').onchange = e => { const g = e.target.value; S.grpMan = S.grpMan || {}; if (g === GKEY[k.group]) delete S.grpMan[k.id]; else S.grpMan[k.id] = g; d.grp = g; if (scored(d)) save(k, d); drawTable(); };
   tr.querySelectorAll('.tx[data-t]').forEach(inp => inp.oninput = inp.onchange = () => { d.tx[inp.dataset.t] = inp.value.trim(); if (!d.tx[inp.dataset.t]) delete d.tx[inp.dataset.t]; save(k, d); });
@@ -487,10 +490,24 @@ function engPick(k, d, tr) { // 제자 앱 영어 표에서 체크 (칸 높이 �
       if (cb.checked && i < 0) L.push(w); if (!cb.checked && i >= 0) L.splice(i, 1); d.tx.eng = L.join(', ').slice(0, 200); if (!d.tx.eng) delete d.tx.eng;
       const inp = tr.querySelector('.tx[data-t="eng"]'); if (inp) inp.value = d.tx.eng || ''; save(k, d); }); });
 }
+// 🥋 공개심사 (2026-12-22 사용자): 고른 제자를 과목 채점 없이 한 번에 합격으로. 이미 채점한 제자는 건드리지 않음 · 학부모님께는 '결과 보내기'를 눌러야 감
+const openOk = k => { const r = S.rows[k.id]; if (!r) return true; const d = r.data; return !d.fin && !d.open && !d.absent && d.pass !== false && !scored(d) && !Object.keys(d.care || {}).length; };
+async function openPass() {
+  if (Object.keys(S.pend).length) return toast('저장하는 중이에요. 잠깐 뒤에 눌러 주세요');
+  const A = S.sel.map(kidBy).filter(Boolean), L = A.filter(openOk), skip = A.filter(k => !openOk(k)), noB = L.filter(k => !k.cur);
+  if (!L.length) return toast('이미 채점했거나 결과를 보낸 제자예요');
+  if (!confirm('공개심사에 참석한 제자 ' + L.length + '명을 모두 합격으로 넣을까요?\n\n' + L.map(k => k.name).join(', ') + (skip.length ? '\n\n이미 채점한 제자 ' + skip.length + '명은 그대로 둬요: ' + skip.map(k => k.name).join(', ') : '') + (noB.length ? '\n\n띠를 몰라서 새 띠를 못 고른 제자: ' + noB.map(k => k.name).join(', ') : '') + '\n\n아직 학부모님께는 안 가요.')) return;
+  const b = $('#selOpen'); if (b) b.disabled = true; toast('저장하는 중…'); const bad = [], month = S.month;
+  for (let i = 0; i < L.length; i += 5) await Promise.all(L.slice(i, i + 5).map(async k => { const old = (S.rows[k.id] || {}).data || {}, cur = old.cur || k.cur;
+    const d = { v: 2, grp: effGrp(k, old), sc: {}, tx: {}, care: {}, pass: true, nb: nextBelt(cur, k.kinder), cur, absent: false, memo: old.memo || '', open: 1 };
+    const j = await api('/api/exam-set', { month, sid: k.id, name: k.name, data: d }); if (!j.ok) bad.push(k.name); }));
+  S.sel = []; await load(true); toast(bad.length ? '저장하지 못한 제자: ' + bad.join(', ') : '공개심사 합격 ' + L.length + '명 저장했어요 · 아직 안 보냈어요');
+}
 function drawTable() {
   const main = $('#main'), old = main.querySelector('.tw'), keep = old ? { x: old.scrollLeft, y: old.scrollTop } : null;
   $('#navb').hidden = true; $('#back').textContent = '‹ 목록'; if ($('#mvh')) $('#mvh').remove();
   const L = S.sel.filter(kidBy).map(kidBy), cols = tblCols(L);
+  main.style.paddingBottom = '';
   main.className = 'tbv';
   main.innerHTML = '<div class="tbh"><div class="chips" id="dc">' + [['thu', '목요일 · 태권도'], ['fri', '금요일 · 태도·영어·웅변'], ['all', '전체']].map(([k, t]) => '<button data-day="' + k + '" class="' + (S.day === k ? 'on' : '') + '">' + t + '</button>').join('') + '</div>' +
     '<p class="help" style="margin:4px 2px 6px">' + L.length + '명 · 과목마다 훌륭해요 / 연습이 필요해요를 눌러요 (다시 누르면 풀려요) · 누르면 바로 저장돼요 · 결과는 다음 주 월요일에 목록에서 일괄 마감</p></div>' +
