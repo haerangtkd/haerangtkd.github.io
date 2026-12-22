@@ -384,6 +384,11 @@
         <label class="chk"><input type="checkbox" id="invOpen"> 초대번호 없이도 가입 받기 (평소에는 끄기)</label>
       </div>
       <div class="card">
+        <h2>휴원 가정 학부모 앱</h2>
+        <label class="chk"><input type="checkbox" id="pauseShow" checked> 휴원 중에도 학부모 앱 보이기</label>
+        <p class="hint">끄면 휴원 가정 앱에는 '재원 중에 확인할 수 있어요' 안내만 나오고 공지·알림장 알림도 안 가요. 다니는 형제·자매가 있는 가정은 그대로 보여요. 다시 재원으로 바꾸면 10분 안에 저절로 열려요.</p>
+      </div>
+      <div class="card">
         <h2>학부모님께 보낼 주소</h2>
         <p class="hint">카카오톡 등으로 보내면 학부모님이 가입할 수 있습니다. 초대번호가 붙은 주소는 위 초대번호에서 복사하세요.</p>
         <div class="share"><code class="shareUrl"></code><button class="copyShare">복사</button></div>
@@ -503,6 +508,7 @@
     $('pendBadge').hidden = !pending.length; $('pendBadge').textContent = pending.length;
     renderKids(); renderPending(); renderRoster(); renderChecks();
     $('invOpen').checked = !!j.inviteOpen;
+    $('pauseShow').checked = j.pauseShow !== false;
     if (!$('t-roster').hidden) loadInvites();
   }
 
@@ -1458,6 +1464,11 @@
     if (b.dataset.a === 'max') { const v = prompt('이 번호로 가입할 수 있는 휴대폰 수 (1~9)', i.max); if (v === null) return; const n = +v; if (!(n >= 1 && n <= 9)) return toast('1~9 사이로 적어 주세요'); return save({ max: n }); }
     if (b.dataset.a === 'off') return save({ off: !i.off });
     if (b.dataset.a === 'del') { if (!confirm('초대번호 ' + i.code + '를 지울까요? 이미 가입한 보호자는 그대로 남습니다.')) return; const j = await post('/admin/invite-del', { code: i.code }); toast(j.ok ? '지웠습니다' : j.error); loadInvites(); }
+  };
+  $('pauseShow').onchange = async () => { // 휴원 가정 학부모 앱 보이기 (2026-12-22)
+    const on = $('pauseShow').checked; let j; try { j = await post('/admin/pause-show', { on }); } catch (_) { j = { ok: false, error: '저장하지 못했어요. 다시 눌러 주세요' }; }
+    if (!j.ok) $('pauseShow').checked = !on;
+    toast(j.ok ? (on ? '휴원 가정에도 학부모 앱이 보여요' : '휴원 가정에는 안내 화면만 보여요') : j.error);
   };
   $('invOpen').onchange = async () => {
     const on = $('invOpen').checked;
