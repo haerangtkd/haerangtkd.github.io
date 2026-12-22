@@ -975,8 +975,8 @@
   function reportCard() {
     const ym = D.today.slice(0, 7), mon = +ym.slice(5), ex = (D.exams || []).find(x => x.month === ym), p = D.prep;
     const EV = (D.events || []).filter(e => (e.months || []).includes(mon));
-    let h = '<section class="card rep lnk2c" id="repB"><h2>📊 나의 리포트<small>' + mon + '월 · 전체 보기 ›</small></h2><h3>🏅 ' + mon + '월 심사</h3>';
-    if (ex) h += '<div class="rl"><b>' + (ex.v === 2 ? '👍 훌륭해요 ' + exGood(ex) + ' · 💪 연습 ' + exPrac(ex) : '결과가 나왔어요') + '</b><span class="rv' + (ex.pass && !ex.absent ? ' ok' : '') + '">' + exT(ex) + '</span></div>';
+    let h = '<section class="card rep lnk2c" id="repB"><h2>📊 나의 리포트<small>' + mon + '월 · 전체 보기 ›</small></h2><h3>🏅 ' + mon + (ex && ex.open ? '월 공개심사' : '월 심사') + '</h3>';
+    if (ex) h += '<div class="rl"><b>' + (ex.open ? '끝까지 해냈어요 👏' : ex.v === 2 ? '👍 훌륭해요 ' + exGood(ex) + ' · 💪 연습 ' + exPrac(ex) : '결과가 나왔어요') + '</b><span class="rv' + (ex.pass && !ex.absent ? ' ok' : '') + '">' + exT(ex) + '</span></div>';
     else h += '<p class="sub" style="margin:2px 0 0">' + (p && p.date && p.date >= D.today ? md(p.date) + ' 심사 예정이에요. 화이팅! 💪' : '이번 달 심사 결과는 심사가 끝나고 사범님이 마감하면 나와요') + '</p>';
     h += '<h3>🏆 ' + mon + '월 기네스</h3>';
     if (EV.length) h += EV.map(e => { const r = (D.rec || {})[e.name] || {}, v = r[mon], st = evStat(e, D.rec), pv = st && st.sc.filter(x => +x.m < mon).slice(-1)[0];
@@ -999,7 +999,8 @@
   // 📊 나의 리포트 — 한 달씩 ‹ › 넘겨 보기 (2026-11-16 사용자 요청)
   let repM = null;
   function exCard(ex) { const mon = +ex.month.slice(5), yr = ex.month.slice(0, 4);
-      let b = '<div class="exb"><div class="exh"><b>' + (yr !== D.today.slice(0, 4) ? yr + '년 ' : '') + mon + '월 심사</b><span class="rv' + (ex.pass && !ex.absent ? ' ok' : '') + '">' + exT(ex) + '</span></div>';
+      let b = '<div class="exb"><div class="exh"><b>' + (yr !== D.today.slice(0, 4) ? yr + '년 ' : '') + mon + (ex.open ? '월 공개심사' : '월 심사') + '</b><span class="rv' + (ex.pass && !ex.absent ? ' ok' : '') + '">' + exT(ex) + '</span></div>';
+      if (ex.open) return b + '<p class="sub" style="margin:6px 0 0">부모님 앞에서 떨렸을 텐데 끝까지 해냈어요! 👏</p></div>'; // 공개심사 (2026-12-22)
       if (!ex.absent && ex.v === 2) { let g0 = null; b += (ex.topic ? '<p class="sub" style="margin:4px 0 0">🎤 웅변 주제 · ' + esc(ex.topic) + '</p>' : '') + (ex.items || []).map(x => { const gh = x.g && x.g !== g0 ? '<div class="exg">' + esc(x.g) + '</div>' : ''; g0 = x.g || g0;
         return gh + '<div class="exi"><b>' + esc(x.n) + '</b><span class="' + (x.good || x.re === 2 ? 'g' : 'p') + '">' + (x.good ? '👍 훌륭해요' : x.re === 2 ? '👍 다시 해서 훌륭해요' : '💪 연습이 필요해요') + '</span>' + (x.tx ? '<small>' + esc(x.tx) + '</small>' : '') + '</div>'; }).join('') +
         ((ex.care || []).length ? '<div class="exg">배려와 책임</div>' + ex.care.map(t => '<div class="exi"><b>' + esc(t.n) + '</b><span class="' + (t.v >= 3 ? 'g' : 'p') + '">' + ({ 4: '🌟 아주 훌륭해요', 3: '👍 훌륭해요', 2: '🌱 성장 중이에요', 1: '💪 노력이 필요해요' })[t.v] + '</span></div>').join('') : ''); }
@@ -1040,7 +1041,7 @@
   }
   function prepCard() {
     const p = D.prep, ex = (D.exams || [])[(D.exams || []).length - 1];
-    const res = ex ? '<div class="exr">🏅 ' + (+ex.month.slice(5)) + '월 심사 · ' + (ex.absent ? '쉬었어요' : ex.pass ? (ex.nb ? esc(ex.nb) + ' 축하축하! 🎉' : '합격! 잘했어요 👏') : '다음 심사에서 다시 도전해요 💪') + '</div>' : '';
+    const res = ex ? '<div class="exr">🏅 ' + (+ex.month.slice(5)) + (ex.open ? '월 공개심사 · ' : '월 심사 · ') + (ex.absent ? '쉬었어요' : ex.pass ? (ex.nb ? esc(ex.nb) + ' 축하축하! 🎉' : '합격! 잘했어요 👏') : '다음 심사에서 다시 도전해요 💪') + '</div>' : '';
     if (!p || p.closed || !(p.topic || p.notes.speech || p.notes.eng || p.vid || p.date)) return res ? '<section class="card"><h2>🏅 심사</h2>' + res + '</section>' : '';
     const dd = p.date ? Math.round((new Date(p.date + 'T00:00:00Z') - new Date(D.today + 'T00:00:00Z')) / 864e5) : null;
     return '<section class="card prep"><h2>📝 이번 달 심사 준비' + (p.date && (dd >= 0 || (p.dates || []).some(x => x >= D.today)) ? '<small><span class="dd">' + (dd > 0 ? 'D-' + dd : '오늘!') + '</span> ' + ((p.dates && p.dates.length ? p.dates : [p.date]).map(x => md(x)).join(' · ')) + '</small>' : '') + '</h2>' +
