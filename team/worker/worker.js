@@ -624,9 +624,10 @@ async function route(path, req, env, ctx) {
     if (path === '/api/exam-notify') { // 마감한 심사 → 그 달 심사를 본 제자의 보호자에게 '심사 결과가 나왔어요' (6명씩, 화면이 next 로 이어서 부름)
       const only = Array.isArray(b.sids) ? b.sids.map(x => str(x, 40)) : null; // 오늘만 마감한 제자만 (2026-11-16)
       if (!meta.closed && !only) return json({ ok: false, error: '마감한 뒤에 보낼 수 있어요' });
-      const kidsN = (await all(env, 'SELECT sid, name, data FROM exam WHERE month = ?', month)).filter(r => { const d = J(r.data, {}); const sent = (meta.parts || []).filter(x => x.notified).flatMap(x => x.sids || []); return !d.absent && (only ? d.fin && only.includes(r.sid) : !sent.includes(r.sid)); }).map(r => r.name).filter(Boolean);
-      if (!kidsN.length) return json({ ok: true, sent: 0, next: null });
-      const r = await noticeSync(env, '/sync/broadcast', { title: '🏅 ' + (+month.slice(5)) + '월 심사 결과가 나왔어요', body: '성장 리포트 → 심사에서 과목마다 결과를 볼 수 있어요', children: kidsN, offset: b.offset | 0, view: 'grow', kind: '심사' });
+      const kidsR = (await all(env, 'SELECT sid, name, data FROM exam WHERE month = ?', month)).filter(r => { if (!r.name) return false; const d = J(r.data, {}); const sent = (meta.parts || []).filter(x => x.notified).flatMap(x => x.sids || []); return !d.absent && (only ? d.fin && only.includes(r.sid) : !sent.includes(r.sid)); });
+      if (!kidsR.length) return json({ ok: true, sent: 0, next: null });
+      const kidsN = kidsR.map(r => r.name), opN = kidsR.filter(r => J(r.data, {}).open).length; // 공개심사 제자가 있으면 '과목마다'라는 말을 뺌
+      const r = await noticeSync(env, '/sync/broadcast', { title: '🏅 ' + (+month.slice(5)) + (opN === kidsR.length ? '월 공개심사' : '월 심사') + ' 결과가 나왔어요', body: opN ? '성장 리포트 → 심사에서 결과를 볼 수 있어요' : '성장 리포트 → 심사에서 과목마다 결과를 볼 수 있어요', children: kidsN, offset: b.offset | 0, view: 'grow', kind: '심사' });
       if (r.ok && !r.next) { if (only) { const pt = (meta.parts || []).find(x => x.sids && only.every(z => x.sids.includes(z))); if (pt) pt.notified = Date.now(); } else meta.closed.notified = Date.now(); await ks(mk, meta); }
       return json(r);
     }
@@ -638,6 +639,7 @@ async function route(path, req, env, ctx) {
       EXAM_TX.forEach(k => { const t = str((d.tx || {})[k], 200).trim(); if (t) tx[k] = t; });
       const care = {}; CARE_Q.forEach(x => { const v = +((d.care || {})[x.k]); if (v >= 1 && v <= 4) care[x.k] = v; });
       const clean = { v: 2, grp: EXAM2[d.grp] ? d.grp : 'elem', sc, tx, care, pass: d.pass === true ? true : d.pass === false ? false : null, /* 2026-11-27: 합격·불합격 기본은 안 고름 */ nb: str(d.nb, 10), cur: str(d.cur, 10), absent: !!d.absent, memo: str(d.memo, 300), by: me.name };
+      if (d.open && !Object.keys(sc).length && !Object.keys(care).length) { clean.open = 1; clean.pass = true; clean.absent = false; } // 🥋 공개심사 (2026-12-22 사용자): 과목 채점 없이 합격 — 제자마다 표시, 채점한 제자는 그대로
       if (old) { const od = J(old.data, {}); ['re', 'rt', 'rtAt', 'rtBy'].forEach(x => { if (od[x] != null) clean[x] = od[x]; }); } // 재도전 기록은 그대로
       await run(env, 'INSERT INTO exam (month, sid, name, data, upd, mid) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(month, sid) DO UPDATE SET name = excluded.name, data = excluded.data, upd = excluded.upd, mid = excluded.mid', month, sid, str(b.name, 20), JSON.stringify(clean), Date.now(), me.id);
       return json({ ok: true, upd: Date.now() });
@@ -703,7 +705,7 @@ async function route(path, req, env, ctx) {
           meta.closed = { at: Date.now(), by: me.name, applied: PA.concat(applied), miss: (meta.parts || []).flatMap(x => x.miss || []).concat(miss) }; meta.topicAt = topicOf(cfg, month, meta); await ks(mk, meta);
           await addLog(env, me.id, 'exam', ym + ' 승급 심사를 마감했어요 · 띠 바뀐 제자 ' + applied.length + '명', month).catch(() => {}); }
         ctx.waitUntil(kidPushMany(env, rows.map(r => { const d = J(r.data, {}); if (d.absent) return null; const nb = d.pass !== false && d.nb && d.nb !== d.cur ? d.nb : '';
-          return { name: r.name, title: nb ? '🎉 ' + nb + ' 축하축하!' : d.pass === false ? '💪 ' + ym + ' 심사 결과가 나왔어요' : '🏅 ' + ym + ' 심사 합격!', body: nb ? ym + ' 승급 심사 합격 · 제자 앱에서 결과를 확인해 봐요' : d.pass === false ? '다음 심사에서 다시 도전해요 · 제자 앱에서 결과를 확인해 봐요' : '제자 앱에서 과목마다 결과를 확인해 봐요' }; }).filter(Boolean)).catch(() => {})); // 🥋 제자 앱에도
+          return { name: r.name, title: nb ? '🎉 ' + nb + ' 축하축하!' : d.pass === false ? '💪 ' + ym + ' 심사 결과가 나왔어요' : '🏅 ' + ym + (d.open ? ' 공개심사' : ' 심사') + ' 합격!', body: nb ? ym + (d.open ? ' 공개심사' : ' 승급 심사') + ' 합격 · 제자 앱에서 결과를 확인해 봐요' : d.pass === false ? '다음 심사에서 다시 도전해요 · 제자 앱에서 결과를 확인해 봐요' : d.open ? '제자 앱에서 결과를 확인해 봐요' : '제자 앱에서 과목마다 결과를 확인해 봐요' }; }).filter(Boolean)).catch(() => {})); // 🥋 제자 앱에도
         return json({ ok: true, meta, n: applied.length, miss, sids: rows.map(r => r.sid), cnt: rows.length });
       }
       if (!meta.closed && !(meta.parts || []).length) return json({ ok: false, error: '마감하지 않은 심사예요' });
@@ -1676,8 +1678,11 @@ function examAuto(ex, who, month) {
 // 한 번에 합격: 👍 100 · 💪 50 / 재도전 합격: 👍 95 · 💪→👍 80 · 💪 45 / 다시 도전(불합격): 👍 85 · 💪→👍 70 · 💪 40
 const EX_PT = { pass: { G: 100, U: 100, M: 50 }, re: { G: 95, U: 80, M: 45 }, again: { G: 85, U: 70, M: 40 } };
 const EX_W = { G: '훌륭해요', U: '다시 해서 훌륭해요', M: '연습이 필요해요' };
+const examHeld = (ex, who, month) => { const lo = new Date(Date.UTC(+month.slice(0, 4), +month.slice(5) - 4, 1)).toISOString().slice(0, 7); // 공개심사 달에 가져올 지난 심사 달 (석 달 안에서 가장 가까운 달)
+  return Object.keys(ex).filter(m => m < month && m >= lo).sort().reverse().find(m => { const r = examRowOf(ex[m], who); return r && !r.d.absent && !r.d.open; }) || ''; };
 function examMix(ex, who, month) {
   const m = ex[month], r = m && examRowOf(m, who); if (!r || r.d.absent) return null; const d = r.d;
+  if (d.open) { const h = examHeld(ex, who, month), mx = h && examMix(ex, who, h); if (mx) return Object.assign(mx, { held: +h.slice(5) }); } // 공개심사: 과목을 안 봐서 지난 심사 점수를 그대로 (2026-12-22 사용자)
   const tier = d.pass === false ? 'again' : (d.rt | 0) > 0 ? 're' : 'pass';
   const st = k => { const v = +((d.sc || {})[k]); if (!v) return null; if (d.v !== 2) return null; return v === 2 ? 'G' : d.re && +d.re[k] === 2 ? 'U' : 'M'; };
   const pt = k => { if (d.v !== 2) { const g = examGood(d, k); return g == null ? null : Math.round((50 + 50 * g) * 10) / 10; } const s = st(k); return s ? EX_PT[tier][s] : null; };
@@ -1694,7 +1699,7 @@ function examMix(ex, who, month) {
 const MIXW = L => { L = L.filter(z => z[0] != null); if (!L.length) return null; const w = L.reduce((a, z) => a + z[1], 0); return Math.round(L.reduce((a, z) => a + z[0] * z[1], 0) / w * 10) / 10; }; // 비중대로 섞기 · 빈 기록은 빼고 다시 나눔
 function examList(ex, who) { // 학부모 앱 '심사': 마감한 달마다 (최근 4년 · 화면이 해마다 나눠 보여 줌)
   return Object.keys(ex).sort().slice(-48).map(m => { const r = examRowOf(ex[m], who); if (!r) return null; const d = r.d, meta = ex[m].meta, notes = meta.notes || {};
-    const base = { month: m, date: meta.date || '', dates: meta.dates || [meta.date, meta.date2].filter(Boolean), absent: !!d.absent, pass: d.pass !== false, cur: d.cur || '', nb: d.nb && d.nb !== d.cur ? d.nb : '', rt: d.rt | 0, care: CARE_Q.filter(x => d.care && d.care[x.k]).map(x => ({ k: x.k, n: x.n, v: d.care[x.k] })) };
+    const base = { month: m, date: meta.date || '', dates: meta.dates || [meta.date, meta.date2].filter(Boolean), absent: !!d.absent, pass: d.pass !== false, cur: d.cur || '', nb: d.nb && d.nb !== d.cur ? d.nb : '', open: d.open ? 1 : 0, held: d.open ? +examHeld(ex, who, m).slice(5) || 0 : 0, rt: d.rt | 0, care: CARE_Q.filter(x => d.care && d.care[x.k]).map(x => ({ k: x.k, n: x.n, v: d.care[x.k] })) };
     if (d.v === 2) { const G = EXAM2[d.grp] || EXAM2.elem, its = G.items.concat(d.sc && d.sc.manner ? [EXAM_MANNER] : []), tx = d.tx || {};
       return Object.assign(base, { v: 2, grp: G.n, topic: meta.topicAt || meta.topic || '', items: its.filter(x => d.sc && d.sc[x.k]).map(x => ({ k: x.k, n: x.n, g: x.g || '', good: d.sc[x.k] === 2, re: d.sc[x.k] === 1 && d.re && d.re[x.k] ? d.re[x.k] : 0, tx: x.k === 'poom' ? [tx.poom, tx.poom2].filter(Boolean).join(' · ') : x.tx ? tx[x.k] || '' : '', note: '' /* 이번 달 내용은 제자 앱 심사 준비에만 (2026-11-26) */ })) }); }
     return Object.assign(base, { subj: [{ k: 'speech', n: '웅변' }, { k: 'kick', n: '발차기' }, { k: 'eng', n: '영어' }, { k: 'poom', n: '품새' }, { k: 'manner', n: '예절·태도' }].filter(x => d.sc && d.sc[x.k]).map(x => ({ k: x.k, n: x.n, v: d.sc[x.k], note: '' })) });
@@ -1817,7 +1822,7 @@ async function growData(env, names) {
         const months = last12.filter(m => m === now || (id && perOf['P' + m] && perOf['P' + m][id]) || hasRec(m) || (ex[m] && examRowOf(ex[m], who)));
         if (ro.status === '퇴관' && months[months.length - 1] === now && !(id && perOf['P' + now] && perOf['P' + now][id])) months.pop(); // 퇴관한 제자는 이번 달을 새로 만들지 않음
         const ps = []; let prevCm = '';
-        for (const mo of months) {
+        for (const mo of months) { let held = 0;
           const rec = recY[+mo.slice(0, 4)] || (recY[+mo.slice(0, 4)] = recOfY(+mo.slice(0, 4), k, who)), evs = evsOfY(+mo.slice(0, 4)); // 그해 기록·종목
           const x = (id && perOf['P' + mo] && perOf['P' + mo][id]) || {}, a = [...(x.att || [null, null, null, null])];
           const src = a.map(v => v ? '📝 사범님이 예전 성장 측정지에 적은 평가' : ''); // 5가지 요소를 어디서 정했는지 (2026-11-15 사용자 요청) — 몸의 기초는 학부모 앱이 기록으로
@@ -1836,7 +1841,7 @@ async function growData(env, names) {
               else sc[0] = nv.length === 1 ? 70 : Math.min(100, 70 + Math.round(r * 200)); } // 같은 부가 3명보다 적으면 예전처럼 내 첫 기록 대비
             else if (ms.length) sc[0] = 60; } // 도전만 했어요
           { const mx = examMix(ex, who, mo), W = (WK[n] || []).filter(w => w.w.slice(0, 7) === mo && w.tot > 0), wf = W.filter(w => w.o >= w.tot).length, wk = W.length ? Math.round((50 + 50 * wf / W.length) * 10) / 10 : null; // 2026-11-27 회의: 여러 기록을 섞어서 (그 달만)
-            if (mx) { sc[0] = MIXW([[sc[0], 60], [mx.kick, 40]]); if (mx.s.kick) bsrc = (bsrc ? bsrc + ' · ' : '') + mx.ml + mx.s.kick;
+            if (mx) { held = mx.held || 0; sc[0] = MIXW([[sc[0], 60], [mx.kick, 40]]); if (mx.s.kick) bsrc = (bsrc ? bsrc + ' · ' : '') + mx.ml + mx.s.kick;
               sc[1] = MIXW([[mx.foc, 75], [mx.recite, 25]]); src[0] = sc[1] != null ? mx.ml + mx.s.foc : '';
               sc[3] = mx.conf; src[2] = sc[3] != null ? mx.ml + mx.s.conf : '';
               sc[4] = mx.care; src[3] = sc[4] != null ? mx.ml + mx.s.care : ''; }
@@ -1857,7 +1862,7 @@ async function growData(env, names) {
             cm = pool.length ? pool[hsh(n + mo) % pool.length].text : '이번 달도 열심히 수련했어요. 다음 달도 함께 성장해요!'; } }
           prevCm = cm;
           const tw = (TW[mo] || (TW[mo] = J((await one(env, 'SELECT v FROM kv WHERE k = ?', 'tword:' + mo) || {}).v, {}) || {})), w0 = tw[who.sid] || tw['n:' + n]; // ✍ 사범님 한마디 (업무 앱에서 고름, 2026-11-19)
-          ps.push({ month: mo, att: a, sc, total, src, bsrc, cm: fill(cm, n).slice(0, 600), auto, pct, an, at, exam: au.n || 0, word: w0 && w0.text ? fill(w0.text, n).slice(0, 300) : '', cat: cm0cat });
+          ps.push({ month: mo, att: a, sc, total, src, bsrc, cm: fill(cm, n).slice(0, 600), auto, pct, an, at, exam: au.n || 0, held, word: w0 && w0.text ? fill(w0.text, n).slice(0, 300) : '', cat: cm0cat });
         }
         const ry = {}; Object.keys(snaps).forEach(y => { const R2 = recOfY(+y, k, who); if (Object.keys(R2).length) ry[y] = R2; });
         kids.push({ name: n, rec, recY: ry, periods: ps, exams: examList(ex, who) });
