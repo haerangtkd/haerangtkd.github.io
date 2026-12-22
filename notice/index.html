@@ -807,7 +807,16 @@
   const store = { get: k => { try { return JSON.parse(localStorage.getItem(k)) || null; } catch (_) { return null; } }, set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} } };
   const me = () => store.get(LS);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
-  const post = async (path, body = {}) => (await fetch(API + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: (me() || {}).token, ...body }) })).json();
+  const post = async (path, body = {}) => { const j = await (await fetch(API + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: (me() || {}).token, ...body }) })).json(); if (j && j.paused && me() && !me().paused) setPaused(); return j; };
+  // 휴원 중 앱 안 보이기 (2026-12-22 사용자): 도장이 설정하면 안내만 보임 — 저장해 둔 지난 내용도 지움
+  function setPaused() {
+    store.set(LS, { ...me(), paused: true }); try { localStorage.removeItem(HC); } catch (_) {} clearTimeout(hcT); home = null;
+    document.querySelectorAll('.sheet').forEach(x => x.remove()); $('v-page').hidden = true; show('v-home'); showTab('home');
+  }
+  function drawPaused() {
+    $('nav').hidden = true; $('tBody').onclick = null;
+    tbody('<div class="banner">' + ICON_CLOCK + '<span><b>지금은 휴원 중이에요.</b><br>재원 중에 알림장·앨범·출석 기록 등 앱 내용을 확인할 수 있어요. 다시 수련을 시작하면 바로 이어서 볼 수 있어요.</span></div>');
+  }
   const toKey = b64 => { const s = atob((b64 + '==='.slice((b64.length + 3) % 4)).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(s, c => c.charCodeAt(0)); };
   const today = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
   const thisMonth = () => today().slice(0, 7);
@@ -1633,14 +1642,16 @@
 
   async function goHome() {
     show('v-home');
-    warmHome(); // 2026-11-22: 지난번 홈 내용을 먼저 바로 보여 주고, 새 내용은 받아서 바꿔 끼움
+    const wasP = !!(me() || {}).paused;
+    if (!wasP) warmHome(); // 2026-11-22: 지난번 홈 내용을 먼저 바로 보여 주고, 새 내용은 받아서 바꿔 끼움
     renderHome();
-    loadEvents(); loadContact(); loadHw(); loadTpl();
+    if (!wasP) { loadEvents(); loadContact(); loadHw(); loadTpl(); }
     try {
       const j = await post('/p/home');
       if (j.removed) { const o = me() || {}; store.set(LS, null); fillJoin({ children: o.children, phone4: o.phone4 }); show('v-gate', 'g-join'); toast('등록이 해제되었어요. 관계(어머니·아버지)를 확인하고 다시 가입해 주세요'); return; } // 2026-12-09: 제자 이름·번호는 남기고 관계만 다시 고름
-      if (!j.ok) return;
+      if (!j.ok || j.paused) return;
       home = j;
+      if (wasP) { store.set(LS, { ...me(), paused: false }); $('nav').hidden = false; loadEvents(); loadContact(); loadHw(); loadTpl(); } // 다시 재원
       const s = me();
       store.set(LS, { ...s, children: j.me.children, relation: j.me.relation, phone4: j.me.phone4, approved: j.me.approved, push: j.me.push, kid: Math.min(s.kid | 0, j.me.children.length - 1) });
       if (j.me.approved && !s.approved) { loadEvents(); loadContact(); loadHw(); } // 방금 승인된 보호자: 숙제·행사·연락을 바로 불러옴 (2026-11-13)
@@ -1661,6 +1672,7 @@
 
   function showTab(name, opt = {}) {
     if (!TABS[name]) name = 'home';
+    if ((me() || {}).paused) name = 'home';
     const again = name === tab;
     tab = name;
     if (opt.filter) newsF = opt.filter;
@@ -1682,6 +1694,7 @@
   }
   // ── 홈: 오늘 상태 + 메뉴 + 사범님께 연락 + 다가오는 일정(행사 신청) ──
   function drawHome() {
+    if ((me() || {}).paused) return drawPaused();
     const s = me() || {}, k = curKid(), KS = s.children || [];
     const many = KS.length > 1;
     let h = ''; // 2026-11-19: 'ㅇㅇ ㅣ ㅇㅇ 보호자님'은 화면 맨 위 (모든 탭)
@@ -2127,7 +2140,7 @@
   // ═════════ 하위 화면 (회비 안내) ═════════
   const PAGES = { fee: '회비 안내', info: '제자 기본 정보', notice: '공지', journal: '알림장', album: '앨범', perk: '제휴 · 혜택', plan: '알림장 · 미션 · 행사', cal: '일정 · 공지 · 출석', grow: '성장 리포트', contact: '사범님께 연락' };
   function openPage(name, push = true) {
-    if (!PAGES[name] || !me()) return;
+    if (!PAGES[name] || !me() || me().paused) return;
     if (push) history.pushState({ p: name }, '', '#' + name);
     $('pTitle').textContent = PAGES[name]; curPg = name; setTimeout(badgeSeen, 800);
     $('v-page').hidden = false; $('v-page').scrollTop = 0;
