@@ -392,6 +392,8 @@ async function route(path, req, env) {
     if (!p) return json({ ok: false, error: '등록 정보가 없습니다', removed: true });
     const myKids = J(p.kids, []);
     const me = { approved: !!p.ok, children: myKids, relation: p.rel, phone4: p.ph, push: !!p.ep };
+    // 휴원 중 앱 안 보이기 (2026-12-22 사용자): 설정을 끄면 다니는 형제·자매가 없는 휴원 가정에는 내용을 하나도 안 보냄 (알림 구독·등록 해제만 됨)
+    if (p.ok && !p.staff && path !== '/p/push' && path !== '/p/leave' && await pauseHidden(env) && pausedFam(await kidStatus(env), myKids)) return json(path === '/p/home' ? { ok: true, paused: true, me } : { ok: false, paused: true, error: '재원 중에 앱 내용을 확인할 수 있어요', me });
 
     if (path === '/p/push') { // 알림 구독 정보 갱신
       const s = b.subscription;
@@ -630,6 +632,7 @@ async function route(path, req, env) {
       const ps = (await all(env, 'SELECT id, kids, ep FROM parents WHERE ok = 1')).filter(p => J(p.kids, []).includes(name)), att = !b.view || b.view === 'attendance';
       if (!ps.length) return json({ ok: false, error: name + ' 학생은 학부모 앱에 가입한 보호자가 없어요' });
       if (!ps.some(p => p.ep)) return json({ ok: false, error: name + ' 보호자님이 학부모 앱 알림을 켜지 않으셨어요 (보호자님께 알림 허용을 부탁해 주세요)' });
+      if (!att && await pauseHidden(env) && pausedFam(await kidStatus(env), [name])) return json({ ok: false, error: name + ' 학생은 휴원 중이라 알림이 안 가요 (알림 관리 → 명단에서 휴원 가정에 앱을 안 보이게 해 두었어요)' });
       if (att) { const pk = (await attPicks(env, [name]))[name]; return json({ ok: false, error: pk ? name + ' 학생 출결 알림 받는 보호자님이 알림을 켜지 않으셨어요' : name + ' 학생은 출결 알림 받을 분이 정해지지 않았어요 (업무 앱 원생 정보에서 골라 주세요)' }); }
       return json({ ok: false, error: name + ' 보호자님께 알림을 보내지 못했어요' });
     }
@@ -902,7 +905,7 @@ async function route(path, req, env) {
         famreq: freq.some(f => f.ph === p.ph && J(f.kids, []).some(k => J(p.kids, []).includes(k))),
         inv: p.inv || '', invName: p.inv ? ((invs.find(i => i.code === p.inv) || {}).name || '') : '' }));
       const inviteOpen = ((await one(env, "SELECT v FROM kv WHERE k = 'inviteOpen'")) || {}).v === '1';
-      return json({ ok: true, devices: parents.filter(p => p.ep).length, kids: list, pending, inviteOpen });
+      return json({ ok: true, devices: parents.filter(p => p.ep).length, kids: list, pending, inviteOpen, pauseShow: !(await pauseHidden(env)) });
     }
     if (path === '/admin/approve') {
       const p = await one(env, 'SELECT * FROM parents WHERE id = ?', String(b.id || ''));
@@ -932,6 +935,7 @@ async function route(path, req, env) {
     if (path === '/admin/invites') return json({ ok: true, items: await inviteList(env) });
     if (path === '/admin/invite-save') return json(await inviteSave(env, b));
     if (path === '/admin/invite-del') { await run(env, 'DELETE FROM invites WHERE code = ?', String(b.code || '')); return json({ ok: true }); } // 이미 가입한 보호자는 그대로
+    if (path === '/admin/pause-show') { await run(env, "INSERT INTO kv (k, v) VALUES ('pauseHide', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v", b.on ? '0' : '1'); return json({ ok: true }); } // 휴원 가정에 학부모 앱 보이기 (2026-12-22)
     if (path === '/admin/invite-open') { await run(env, "INSERT INTO kv (k, v) VALUES ('inviteOpen', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v", b.on ? '1' : '0'); return json({ ok: true }); }
     if (path === '/admin/remove-device') { await run(env, 'DELETE FROM parents WHERE id = ?', String(b.id || '')); return json({ ok: true }); }
     if (path === '/admin/kid-save') {
@@ -1466,6 +1470,9 @@ async function famFollow(env, students) {
     await run(env, 'UPDATE parents SET kids = ? WHERE id = ?', JSON.stringify([...ks, ...add].slice(0, 6)), p.id);
   }
 }
+// 휴원 가정 앱 안 보이기 (2026-12-22): 기본은 보이기. 휴원 제자가 있고 다니는 제자가 한 명도 없는 가정만
+async function pauseHidden(env) { return ((await one(env, "SELECT v FROM kv WHERE k = 'pauseHide'")) || {}).v === '1'; }
+function pausedFam(st, ks) { return ks.some(k => st[k] === '휴원') && ks.every(k => st[k] === '휴원' || st[k] === '퇴관'); }
 async function kidStatus(env) {
   const c = await one(env, "SELECT v FROM kv WHERE k = 'kidStatus'"), old = c ? J(c.v, {}) : {};
   if (old.at && Date.now() - old.at < 600000) return old.map || {};
@@ -1492,6 +1499,7 @@ async function send(env, b) {
   const offset = Math.max(0, b.offset | 0);
   let subs = await all(env, 'SELECT id, kids, ok, ep, p256, auth, staff FROM parents WHERE ep IS NOT NULL ORDER BY id');
   subs = subs.filter(s => { const k = J(s.kids, []); return !k.length || k.some(c => !gone(c)); }); // 아이가 모두 퇴관인 보호자는 빼기
+  if (!b.att && await pauseHidden(env)) subs = subs.filter(s => s.staff || !pausedFam(st, J(s.kids, []))); // 휴원 가정에 앱을 안 보이는 동안은 알림도 안 감 (등원·하원 알림은 그대로, 2026-12-22)
   if (targets.length) subs = subs.filter(s => s.ok && (b.staff && s.staff || J(s.kids, []).some(c => targets.includes(c)))); // staff = 지도진 휴대폰도 같이 받음 (행사 신청 알림, 2026-12-21 사용자)
   if (b.att && targets.length) { const pk = new Set(Object.values(await attPicks(env, targets))); subs = subs.filter(s => pk.has(s.id)); } // 출결 알림은 제자마다 한 분 (2026-11-16)
   const total = subs.length;
