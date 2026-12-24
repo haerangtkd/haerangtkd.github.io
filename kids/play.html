@@ -146,6 +146,30 @@
   .rpBtns button:active{transform:translateY(3px);box-shadow:none;}
   .rpBtns .h0{background:#5b9bf5;} .rpBtns .h1{background:#6ad46a;} .rpBtns .h2{background:#f2643c;}
   .rpBtns.plain button{background:#fff8e6;}
+  /* 풍선 · 순서대로 · 좌우로 · 줄다리기 (2026-12-24) */
+  .blBox{position:relative;flex:1;min-height:300px;border-radius:20px;background:linear-gradient(#cfe8f5,#fff6e8);overflow:hidden;touch-action:none;}
+  .bl{position:absolute;left:0;top:0;border:none;padding:0;border-radius:50% 50% 48% 48%;touch-action:none;box-shadow:inset -6px -8px 0 rgba(0,0,0,.1),inset 7px 9px 0 rgba(255,255,255,.35);display:flex;align-items:center;justify-content:center;font-size:26px;will-change:transform;}
+  .bl::after{content:'';position:absolute;left:50%;top:100%;width:2px;height:22px;margin-left:-1px;background:rgba(90,70,50,.35);}
+  .bl.bomb{background:none!important;box-shadow:none;font-size:52px;} .bl.bomb::after{display:none;}
+  .odG{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;} .odG.c5{grid-template-columns:repeat(5,1fr);gap:7px;}
+  .odG button{aspect-ratio:1;border:none;border-radius:14px;background:#fff;color:var(--ink);font:inherit;font-size:28px;padding:0;box-shadow:0 3px 0 #dcc9ab;touch-action:manipulation;}
+  .odG.c5 button{font-size:23px;} .odG button.used{background:#e9dcc6;color:#c9b797;box-shadow:none;} .odG button.no{animation:shake .35s;background:#f3b8ab;}
+  .lrBox{position:relative;height:270px;border-radius:20px;background:#fff6e8;overflow:hidden;}
+  .lrA{position:absolute;left:50%;width:130px;height:86px;margin-left:-65px;border-radius:20px;color:#fff;font-size:46px;display:flex;align-items:center;justify-content:center;transition:transform .16s ease,top .16s ease,opacity .16s;box-shadow:0 4px 0 rgba(0,0,0,.14);}
+  .lrA.w{font-size:32px;} .lrA.b{background:#4f86c6;} .lrA.r{background:#d92d20;}
+  .lrBox.stun{background:#f8d2c8;}
+  .lrBtns{display:flex;gap:12px;} .lrBtns button{flex:1;height:96px;border:none;border-radius:20px;background:#5a4632;color:#fff;font:inherit;font-size:24px;touch-action:none;box-shadow:0 5px 0 #3a2c1e;}
+  .lrBtns button:active{transform:translateY(4px);box-shadow:none;}
+  .tgBox{position:relative;height:150px;border-radius:20px;background:linear-gradient(#dfeef6 55%,#d9b88c 55%);overflow:hidden;}
+  .tgLine{position:absolute;top:0;bottom:0;width:4px;margin-left:-2px;background:rgba(255,255,255,.85);} .tgLine.m{background:rgba(217,45,32,.55);}
+  .tgRope{position:absolute;left:50%;top:78px;width:0;height:0;transition:transform .12s linear;}
+  .tgRope i{position:absolute;left:-125px;width:250px;height:7px;border-radius:4px;background:#8a5a3b;}
+  .tgRope em{position:absolute;left:-7px;top:-4px;width:14px;height:34px;background:#d92d20;border-radius:0 0 7px 7px;}
+  .tgRope span{position:absolute;top:-27px;font-size:40px;line-height:1.2;white-space:nowrap;letter-spacing:-8px;} .tgRope .me{right:52px;} .tgRope .op{left:52px;}
+  .tgHit{position:relative;height:210px;display:flex;align-items:center;justify-content:center;touch-action:none;}
+  .tgHit button{width:116px;height:116px;border-radius:50%;border:none;background:#A40F16;color:#fff;font:inherit;font-size:30px;touch-action:none;}
+  .tgHit u{position:absolute;left:50%;top:50%;width:116px;height:116px;margin:-58px 0 0 -58px;border-radius:50%;border:6px solid #f2b134;pointer-events:none;box-sizing:border-box;}
+  .tgHit u.ok{border-color:#6aa84f;}
   .ruler.shake{animation:rlShake .12s infinite alternate;}
   @keyframes rlShake{from{margin-left:-6px;}to{margin-left:6px;}}
   .rulerBox{position:relative;height:330px;border-radius:20px;background:#fff6e8;overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none;}
@@ -700,6 +724,10 @@ const GAMES = {
   ruler:{n:'자를 잡아라', d:-1, f:v => (v/1000).toFixed(3) + '초'},
   kyo:  {n:'겨루기', d:1, f:v => v + '점'},
   rps:  {n:'가위바위보', d:1, f:v => v + '점'},
+  balloon:{n:'풍선 터뜨리기', d:1, f:v => v + '점'},
+  order:{n:'순서대로', d:-1, f:v => (v/10).toFixed(1) + '초'},
+  lr:   {n:'좌우로', d:1, f:v => v + '번'},
+  tug:  {n:'줄다리기', d:1, f:v => v + '점'},
   tg2:  {n:'태극 2장', d:-1, f:v => v === 0 ? '만점' : v + '번 틀림'},
   tg3:  {n:'태극 3장', d:-1, f:v => v === 0 ? '만점' : v + '번 틀림'},
   tg4:  {n:'태극 4장', d:-1, f:v => v === 0 ? '만점' : v + '번 틀림'},
@@ -1390,8 +1418,8 @@ function booth(id, x, z, emoji, name, col, soon){
 /* 쉬는 시간 (뒤쪽): 3줄 × 3칸 — 준비 중 놀이는 2026-11-19 사용자가 보낸 놀이 목록에서 고름 */
 const BOOTHS = [
   ['belt','🎗️','띠 순서','#e07a5f'], ['mem','🃏','짝 맞추기','#5b8fc7'], ['quiz','💡','해랑경희 퀴즈','#6aa84f'],
-  ['ruler','📏','자를 잡아라','#f2b134'], ['balloon','🎈','풍선 터뜨리기','#b9b2a8',1], ['order','🔢','순서대로','#b9b2a8',1],
-  ['lr','↔️','좌우로','#b9b2a8',1], ['rps','✌️','가위바위보','#8e6bbf'], ['tug','💪','줄다리기','#b9b2a8',1]
+  ['ruler','📏','자를 잡아라','#f2b134'], ['balloon','🎈','풍선 터뜨리기','#e58aa8'], ['order','🔢','순서대로','#4fa6a0'],
+  ['lr','↔️','좌우로','#d9824a'], ['rps','✌️','가위바위보','#8e6bbf'], ['tug','💪','줄다리기','#a85a4a']
 ];
 const BOOTH_POS = {};
 BOOTHS.forEach((b, i) => { const x = [-4.2, 0, 4.2][i % 3], z = [5.8, 8.2, 10.6][Math.floor(i / 3)]; BOOTH_POS[b[0]] = {x, z}; booth(b[0], x, z, b[1], b[2], b[3], b[4]); });
@@ -1460,11 +1488,11 @@ const ST = {
   mem:{z:'rest', n:'짝 맞추기', e:'🃏', g:'mem', spot:{x:BOOTH_POS.mem.x, z:BOOTH_POS.mem.z+1.15}, face:{x:BOOTH_POS.mem.x, z:BOOTH_POS.mem.z}, lp:BOOTH_POS.mem, ly:2.3, start:() => openPanel('짝 맞추기', gameMem)},
   quiz:{z:'rest', n:'해랑경희 퀴즈', e:'💡', g:'quiz', spot:{x:BOOTH_POS.quiz.x, z:BOOTH_POS.quiz.z+1.15}, face:{x:BOOTH_POS.quiz.x, z:BOOTH_POS.quiz.z}, lp:BOOTH_POS.quiz, ly:2.3, start:() => openPanel('해랑경희 퀴즈', gameQuiz)},
   ruler:{z:'rest', n:'자를 잡아라', e:'📏', g:'ruler', start:() => openPanel('📏 자를 잡아라', gameRuler), spot:{x:BOOTH_POS.ruler.x, z:BOOTH_POS.ruler.z+1.15}, face:{x:BOOTH_POS.ruler.x, z:BOOTH_POS.ruler.z}, lp:BOOTH_POS.ruler, ly:2.3},
-  balloon:{z:'rest', n:'풍선 터뜨리기', e:'🎈', soon:1, spot:{x:BOOTH_POS.balloon.x, z:BOOTH_POS.balloon.z+1.15}, face:{x:BOOTH_POS.balloon.x, z:BOOTH_POS.balloon.z}, lp:BOOTH_POS.balloon, ly:2.3},
-  order:{z:'rest', n:'순서대로', e:'🔢', soon:1, spot:{x:BOOTH_POS.order.x, z:BOOTH_POS.order.z+1.15}, face:{x:BOOTH_POS.order.x, z:BOOTH_POS.order.z}, lp:BOOTH_POS.order, ly:2.3},
-  lr:{z:'rest', n:'좌우로', e:'↔️', soon:1, spot:{x:BOOTH_POS.lr.x, z:BOOTH_POS.lr.z+1.15}, face:{x:BOOTH_POS.lr.x, z:BOOTH_POS.lr.z}, lp:BOOTH_POS.lr, ly:2.3},
+  balloon:{z:'rest', n:'풍선 터뜨리기', e:'🎈', g:'balloon', start:() => openPanel('🎈 풍선 터뜨리기', gameBalloon), spot:{x:BOOTH_POS.balloon.x, z:BOOTH_POS.balloon.z+1.15}, face:{x:BOOTH_POS.balloon.x, z:BOOTH_POS.balloon.z}, lp:BOOTH_POS.balloon, ly:2.3},
+  order:{z:'rest', n:'순서대로', e:'🔢', g:'order', start:() => openPanel('🔢 순서대로', gameOrder), spot:{x:BOOTH_POS.order.x, z:BOOTH_POS.order.z+1.15}, face:{x:BOOTH_POS.order.x, z:BOOTH_POS.order.z}, lp:BOOTH_POS.order, ly:2.3},
+  lr:{z:'rest', n:'좌우로', e:'↔️', g:'lr', start:() => openPanel('↔️ 좌우로', gameLr), spot:{x:BOOTH_POS.lr.x, z:BOOTH_POS.lr.z+1.15}, face:{x:BOOTH_POS.lr.x, z:BOOTH_POS.lr.z}, lp:BOOTH_POS.lr, ly:2.3},
   rps:{z:'rest', n:'가위바위보', e:'✌️', g:'rps', start:() => openPanel('✌️ 가위바위보', gameRps), spot:{x:BOOTH_POS.rps.x, z:BOOTH_POS.rps.z+1.15}, face:{x:BOOTH_POS.rps.x, z:BOOTH_POS.rps.z}, lp:BOOTH_POS.rps, ly:2.3},
-  tug:{z:'rest', n:'줄다리기', e:'💪', soon:1, spot:{x:BOOTH_POS.tug.x, z:BOOTH_POS.tug.z+1.15}, face:{x:BOOTH_POS.tug.x, z:BOOTH_POS.tug.z}, lp:BOOTH_POS.tug, ly:2.3}
+  tug:{z:'rest', n:'줄다리기', e:'💪', g:'tug', start:() => openPanel('💪 줄다리기', gameTug), spot:{x:BOOTH_POS.tug.x, z:BOOTH_POS.tug.z+1.15}, face:{x:BOOTH_POS.tug.x, z:BOOTH_POS.tug.z}, lp:BOOTH_POS.tug, ly:2.3}
 };
 ST.locker.lp = {x:-6.4, z:-7.55};
 const stLabel = id => { const s = ST[id]; return s.e + ' ' + s.n + (s.soon ? ' · 준비 중' : s.lock && !owns(s.lock) ? ' 🔒' + s.price : ''); };
@@ -1500,7 +1528,11 @@ const BESTS = {
   bag: () => S.bestBag ? S.bestBag + '번' : '아직 없어요',
   ruler: () => S.bestRuler ? (S.bestRuler/1000).toFixed(3) + '초' : '아직 없어요',
   kyo: () => S.bestKyo2 ? S.bestKyo2 + '점' : '아직 없어요',
-  rps: () => S.bestRps2 ? S.bestRps2 + '점' : '아직 없어요'
+  rps: () => S.bestRps2 ? S.bestRps2 + '점' : '아직 없어요',
+  balloon: () => S.bestBalloon ? S.bestBalloon + '점' : '아직 없어요',
+  order: () => S.bestOrder ? (S.bestOrder/10).toFixed(1) + '초' : '아직 없어요',
+  lr: () => S.bestLr ? S.bestLr + '번' : '아직 없어요',
+  tug: () => S.bestTug ? S.bestTug + '점' : '아직 없어요'
 };
 /* ---------- 🎚️ 난이도 초급·중급·고급 (2026-11-28 사용자)
    초급 = 원래 놀이 · 이번 달 순위도 초급 점수로만.
@@ -1520,13 +1552,17 @@ const LVC = {
   bag:   {goal:[0,100,80,55],  d:1,  f:v => v + '번',       h:['','','15초 동안','10초 동안']},
   ruler: {goal:[0,250,230,210],d:-1, f:msF,                 h:['','','자가 더 빨리 떨어져요','자가 아주 빨리 떨어지고 가끔 흔들려 속여요']},
   kyo:   {goal:[0,60,50,40],   d:1,  f:v => v + '점',       h:['','상대가 천천히 반응하고 잘 안 막아요','상대가 공격과 막기를 섞어요','상대가 빠르게 반응하고 잘 막아요']},
-  rps:   {goal:[0,120,90,70],  d:1,  f:v => v + '점',       h:['','','누를 때마다 버튼 자리가 바뀌어요','버튼 자리가 바뀌고 색도 없어요']}
+  rps:   {goal:[0,120,90,70],  d:1,  f:v => v + '점',       h:['','','누를 때마다 버튼 자리가 바뀌어요','버튼 자리가 바뀌고 색도 없어요']},
+  balloon:{goal:[0,35,32,30],  d:1,  f:v => v + '점',       h:['','','풍선이 작고 빨라요 · 폭탄도 많아요','풍선이 아주 작고 아주 빨라요']},
+  order: {goal:[0,150,300,450],d:-1, f:secF,                h:['','1부터 16까지','1부터 25까지','1부터 25까지 · 누를 때마다 자리가 섞여요']},
+  lr:    {goal:[0,40,32,26],   d:1,  f:v => v + '번',       h:['','','빨간 화살표는 반대로 눌러요','글자도 나와요 · 빨간색은 반대로']},
+  tug:   {goal:[0,80,70,60],   d:1,  f:v => v + '점',       h:['','','원이 더 빨리 줄고 상대가 세요','원이 아주 빨리 줄고 상대가 아주 세요']}
 };
 const lvS = g => { S.lv = S.lv || {}; return S.lv[g] = S.lv[g] || {}; };
 const lvOwn = (g, L) => L === 1 || !!lvS(g)['o' + L];
 /* 2026-11-28 사용자: 난이도를 넣기 전에 세운 초급 최고 기록도 인정 (예: 샌드백 347번인데 중급이 안 열림) */
 const LV_OLD = { rope:() => S.bestRope, brk:() => S.best, belt:() => S.bestBelt ? Math.round(S.bestBelt * 10) : null, whack:() => S.bestWhack, mem:() => S.bestMem,
-  quiz:() => S.bestQuiz, run:() => S.bestRun ? Math.round(S.bestRun * 10) : null, bag:() => S.bestBag, ruler:() => S.bestRuler, kyo:() => S.bestKyo2, rps:() => S.bestRps2 };
+  quiz:() => S.bestQuiz, run:() => S.bestRun ? Math.round(S.bestRun * 10) : null, bag:() => S.bestBag, ruler:() => S.bestRuler, kyo:() => S.bestKyo2, rps:() => S.bestRps2, balloon:() => S.bestBalloon, order:() => S.bestOrder, lr:() => S.bestLr, tug:() => S.bestTug };
 function lvOld(g){ const st = lvS(g), c = LVC[g]; if(st.c1 || !LV_OLD[g]) return; const v = LV_OLD[g](); if(v && (c.d > 0 ? v >= c.goal[1] : v <= c.goal[1])){ st.c1 = 1; save(); } }
 const lvReady = (g, L) => { if(L === 2) lvOld(g); return L === 1 || !!lvS(g)['c' + (L - 1)]; };
 const lvSel = g => { const v = (S.lvSel || {})[g] || 1; return lvOwn(g, v) || lvReady(g, v) ? v : 1; };
@@ -1584,7 +1620,7 @@ function openGo(id){
     S.lvSel = S.lvSel || {}; S.lvSel[id] = L; save(); openGo(id); });
   if(s.g && API && TOK && (!TOP || Date.now() - topAt > 60000)) gameSync(true).then(() => { if(openId === 'goSheet' && goId === id) openGo(id); });
 }
-/* 🥋 품새: 1장은 그냥, 2~6장은 별로 엶(4~6장 2026-11-28), 7·8장은 아직 준비 중 */
+/* 🥋 품새: 1장은 그냥, 2~8장은 별로 엶(4~6장 2026-11-28 · 7·8장 2026-12-24) */
 let tgSel = 1;
 function tgReady(n){ return !!TGS[n]; }
 function tgOwned(n){ return n === 1 || owns('tg' + n); }
@@ -2356,7 +2392,58 @@ const TG6 = [
   {d:'뒤로 물러나며', s:'왼앞굽이', m:'바탕손몸통안막기 · 몸통바로지르기', step:-1.1, t:'block', h:1, arm:-1, lead:-1, deep:1},
   {d:'뒤로 물러나며', s:'오른앞굽이', m:'바탕손몸통안막기 · 몸통바로지르기', step:-1.1, t:'block', h:1, arm:1, lead:1, deep:1}
 ];
-const TGS = {1: null, 2: TG2, 3: TG3, 4: TG4, 5: TG5, 6: TG6}; /* 1 = 위의 TG (아래에서 채움) */
+/* 태극 7·8장 (2026-12-24 한코치 요청으로 엶 — 국기원 순서 기준, 사범님 확인 필요) */
+const TG7 = [
+  {d:'왼쪽으로', s:'왼범서기', m:'바탕손몸통안막기', turn:'L', step:.6, t:'block', h:1, arm:1, lead:-1},
+  {d:'오른발 앞차고 제자리로', s:'왼범서기', m:'몸통안막기', kick:1, step:0, t:'block', h:1, arm:-1, lead:-1},
+  {d:'뒤로 돌아', s:'오른범서기', m:'바탕손몸통안막기', turn:'B', step:.6, t:'block', h:1, arm:-1, lead:1},
+  {d:'왼발 앞차고 제자리로', s:'오른범서기', m:'몸통안막기', kick:-1, step:0, t:'block', h:1, arm:1, lead:1},
+  {d:'왼쪽으로 돌아', s:'오른뒷굽이', m:'손날아래막기', turn:'L', step:.8, t:'block', h:0, arm:-1, lead:-1},
+  {d:'앞으로', s:'왼뒷굽이', m:'손날아래막기', step:.8, t:'block', h:0, arm:1, lead:1},
+  {d:'왼쪽으로', s:'왼범서기', m:'바탕손거들어몸통안막기 · 등주먹앞치기', turn:'L', step:.6, t:'block', h:1, arm:1, lead:-1},
+  {d:'뒤로 돌아', s:'오른범서기', m:'바탕손거들어몸통안막기 · 등주먹앞치기', turn:'B', step:.6, t:'block', h:1, arm:-1, lead:1},
+  {d:'왼쪽으로 돌아 왼발 당겨', s:'모아서기', m:'보주먹 (천천히)', turn:'L', step:0, t:'block', h:1, arm:-1, lead:-1},
+  {d:'앞으로', s:'왼앞굽이', m:'가위막기 두 번', step:1.1, t:'block', h:0, arm:1, lead:-1, deep:1},
+  {d:'앞으로', s:'오른앞굽이', m:'가위막기 두 번', step:1.1, t:'block', h:0, arm:-1, lead:1, deep:1},
+  {d:'왼쪽으로 돌아 오른쪽 보기', s:'왼앞굽이', m:'몸통헤쳐막기', turn:'L3', step:1.1, t:'block', h:1, arm:-1, lead:-1, deep:1},
+  {d:'오른무릎 올려치고 뛰어나가', s:'오른뒤꼬아서기', m:'두주먹젖혀지르기', kick:1, step:.8, t:'punch', arm:1, lead:1},
+  {d:'왼발 뒤로 물러나며', s:'오른앞굽이', m:'엇걸어아래막기', step:0, t:'block', h:0, arm:1, lead:1, deep:1},
+  {d:'뒤로 돌아', s:'오른앞굽이', m:'몸통헤쳐막기', turn:'B', step:1.1, t:'block', h:1, arm:1, lead:1, deep:1},
+  {d:'왼무릎 올려치고 뛰어나가', s:'왼뒤꼬아서기', m:'두주먹젖혀지르기', kick:-1, step:.8, t:'punch', arm:-1, lead:-1},
+  {d:'오른발 뒤로 물러나며', s:'왼앞굽이', m:'엇걸어아래막기', step:0, t:'block', h:0, arm:-1, lead:-1, deep:1},
+  {d:'처음 자리 쪽으로 돌아', s:'왼앞서기', m:'등주먹바깥치기', turn:'S', step:.8, t:'punch', arm:-1, lead:-1},
+  {d:'오른발 표적차고', s:'주춤서기', m:'팔굽표적치기', kick:1, step:.8, t:'punch', arm:1, lead:1},
+  {d:'앞으로', s:'오른앞서기', m:'등주먹바깥치기', step:.4, t:'punch', arm:1, lead:1},
+  {d:'왼발 표적차고', s:'주춤서기', m:'팔굽표적치기', kick:-1, step:.8, t:'punch', arm:-1, lead:-1},
+  {d:'그 자리에서', s:'주춤서기', m:'한손날몸통옆막기', step:0, t:'block', h:1, arm:-1, lead:-1},
+  {d:'앞으로', s:'주춤서기', m:'몸통옆지르기', step:.8, t:'punch', arm:1, lead:1, kihap:1}
+];
+const TG8 = [
+  {d:'앞으로', s:'오른뒷굽이', m:'거들어바깥막기', step:.8, t:'block', h:1, arm:-1, lead:-1},
+  {d:'그 자리에서', s:'왼앞굽이', m:'몸통바로지르기', step:.3, t:'punch', arm:1, lead:-1, deep:1},
+  {d:'두발당성차고', s:'왼앞굽이', m:'몸통안막기 · 몸통두번지르기', kicks:[1,-1], kihapK:1, step:1.1, t:'block', h:1, arm:-1, lead:-1, deep:1},
+  {d:'앞으로', s:'오른앞굽이', m:'몸통반대지르기', step:1.1, t:'punch', arm:1, lead:1, deep:1},
+  {d:'왼쪽으로 돌아 오른쪽 보기', s:'오른모앞굽이', m:'외산틀막기', turn:'L3', step:.8, t:'block', h:2, arm:1, lead:1, deep:1},
+  {d:'그 자리에서', s:'왼앞굽이', m:'당겨턱지르기 (천천히)', step:0, t:'punch', arm:1, lead:-1, deep:1},
+  {d:'왼발 앞으로 꼬아 왼쪽 보기', s:'왼모앞굽이', m:'외산틀막기', turn:'B', step:1.1, t:'block', h:2, arm:-1, lead:-1, deep:1},
+  {d:'그 자리에서', s:'오른앞굽이', m:'당겨턱지르기 (천천히)', step:0, t:'punch', arm:-1, lead:1, deep:1},
+  {d:'앞쪽을 보고 뒤로 물러나며', s:'오른뒷굽이', m:'손날몸통막기', turn:'R', step:-.8, t:'block', h:1, arm:-1, lead:-1},
+  {d:'그 자리에서', s:'왼앞굽이', m:'몸통바로지르기', step:.3, t:'punch', arm:1, lead:-1, deep:1},
+  {d:'오른발 앞차고 뒤로 물러나며', s:'오른범서기', m:'바탕손몸통안막기', kick:1, step:-.8, t:'block', h:1, arm:1, lead:1},
+  {d:'왼쪽으로', s:'왼범서기', m:'손날몸통막기', turn:'L', step:.6, t:'block', h:1, arm:-1, lead:-1},
+  {d:'왼발 앞차고', s:'왼앞굽이', m:'몸통바로지르기', kick:-1, step:.5, t:'punch', arm:1, lead:-1, deep:1},
+  {d:'그 자리에서 왼발 당겨', s:'왼범서기', m:'바탕손몸통안막기', step:0, t:'block', h:1, arm:-1, lead:-1},
+  {d:'뒤로 돌아', s:'오른범서기', m:'손날몸통막기', turn:'B', step:.6, t:'block', h:1, arm:1, lead:1},
+  {d:'오른발 앞차고', s:'오른앞굽이', m:'몸통바로지르기', kick:1, step:.5, t:'punch', arm:-1, lead:1, deep:1},
+  {d:'그 자리에서 오른발 당겨', s:'오른범서기', m:'바탕손몸통안막기', step:0, t:'block', h:1, arm:1, lead:1},
+  {d:'처음 자리 쪽으로 돌아', s:'왼뒷굽이', m:'거들어아래막기', turn:'S', step:.8, t:'block', h:0, arm:1, lead:1},
+  {d:'왼발 앞차고 오른발 뛰어앞차고', s:'오른앞굽이', m:'몸통안막기 · 몸통두번지르기', kicks:[-1,1], kihapK:1, step:1.1, t:'block', h:1, arm:1, lead:1, deep:1},
+  {d:'왼쪽으로 크게 돌아', s:'오른뒷굽이', m:'한손날바깥막기', turn:'L3', step:.8, t:'block', h:1, arm:-1, lead:-1},
+  {d:'그 자리에서', s:'왼앞굽이', m:'팔굽돌려치기 · 등주먹앞치기 · 몸통반대지르기', step:.3, t:'punch', arm:1, lead:-1, deep:1},
+  {d:'뒤로 돌아', s:'왼뒷굽이', m:'한손날바깥막기', turn:'B', step:.8, t:'block', h:1, arm:1, lead:1},
+  {d:'그 자리에서', s:'오른앞굽이', m:'팔굽돌려치기 · 등주먹앞치기 · 몸통반대지르기', step:.3, t:'punch', arm:-1, lead:1, deep:1}
+];
+const TGS = {1: null, 2: TG2, 3: TG3, 4: TG4, 5: TG5, 6: TG6, 7: TG7, 8: TG8}; /* 1 = 위의 TG (아래에서 채움) */
 const TG_PRICE = {2:30, 3:35, 4:40, 5:45, 6:50, 7:55, 8:60};
 let CUR = null;
 const DIR_SWAP = {'왼쪽으로':'오른쪽으로','오른쪽으로':'왼쪽으로','왼쪽으로 돌아':'오른쪽으로 돌아','오른쪽으로 돌아':'왼쪽으로 돌아',
@@ -2364,7 +2451,10 @@ const DIR_SWAP = {'왼쪽으로':'오른쪽으로','오른쪽으로':'왼쪽으�
   '처음 자리 쪽으로 돌아':'앞으로', '왼쪽으로 돌아 오른쪽 보기':'왼쪽으로 돌아',
   '오른발 앞차고 제자리로':'오른발 앞차고','왼발 앞차고 제자리로':'왼발 앞차고','왼발·오른발 옆차고':'오른발 앞차고','오른발 옆차고':'왼발 옆차고','왼발 옆차고':'오른발 옆차고',
   '그 자리에서 왼발 당겨':'앞으로','그 자리에서 오른발 당겨':'뒤로 돌아','오른발 앞차고 뛰어나가':'왼발 앞차고','오른발 돌려차고 왼쪽으로':'오른발 앞차고',
-  '왼쪽으로 돌아 왼발 당겨':'오른쪽으로 돌아','왼발 돌려차고 오른쪽으로 돌아 왼쪽 보기':'왼발 앞차고','앞쪽을 보고 뒤로 물러나며':'앞으로','뒤로 물러나며':'앞으로'}; /* 2026-11-20 김병수 사범님: 2·3장 13번은 왼쪽으로 크게 돌아 오른쪽을 봄 */
+  '왼쪽으로 돌아 왼발 당겨':'오른쪽으로 돌아','왼발 돌려차고 오른쪽으로 돌아 왼쪽 보기':'왼발 앞차고','앞쪽을 보고 뒤로 물러나며':'앞으로','뒤로 물러나며':'앞으로',
+  '오른무릎 올려치고 뛰어나가':'왼무릎 올려치고 뛰어나가','왼무릎 올려치고 뛰어나가':'오른무릎 올려치고 뛰어나가','왼발 뒤로 물러나며':'앞으로','오른발 뒤로 물러나며':'앞으로',
+  '오른발 표적차고':'왼발 표적차고','왼발 표적차고':'오른발 표적차고','두발당성차고':'오른발 앞차고','왼발 앞으로 꼬아 왼쪽 보기':'앞으로',
+  '오른발 앞차고 뒤로 물러나며':'왼발 앞차고','왼발 앞차고 오른발 뛰어앞차고':'왼발 앞차고','왼쪽으로 크게 돌아':'앞으로'}; /* 2026-11-20 김병수 사범님: 2·3장 13번은 왼쪽으로 크게 돌아 오른쪽을 봄 */
 TGS[1] = TG; CUR = TG;
 const TG_START = TG_START_POS;
 const T = {on:false, i:0, miss:0, stepMiss:0, busy:false, dir:{x:0,z:-1}};
@@ -2427,7 +2517,7 @@ function turnDir(d, turn){
 function playTg(st, done){
   P.act = null;
   const steps = [];
-  (st.kicks || (st.kick ? [st.kick] : [])).forEach(kf => steps.push(() => { doAct('kick', .55, () => { sfx.kick(); if(st.kihapK) sayKihap(); }, kf); }));
+  (st.kicks || (st.kick ? [st.kick] : [])).forEach((kf, i, a) => steps.push(() => { doAct('kick', .55, () => { sfx.kick(); if(st.kihapK && i === a.length - 1) sayKihap(); }, kf); })); /* 기합은 마지막 발차기에서만 */
   if(st.turn === 'L3' || st.turn === 'R3'){ /* 크게 도는 모습: 같은 쪽으로 두 번 먼저 돈 뒤 한 번 더 */
     const tw = st.turn === 'L3' ? 'L' : 'R';
     for(let r=0;r<2;r++) steps.push(() => {
@@ -3139,6 +3229,162 @@ function gameRps(body){
   }
   btn.onclick = () => { audio(); start(); };
   return () => { on = false; cancelAnimationFrame(raf); timers.forEach(clearTimeout); panel.classList.remove('dark','blue'); };
+}
+
+/* ---------- 2026-12-24 사용자: 남은 놀이 모두 열기 (풍선 터뜨리기 · 순서대로 · 좌우로 · 줄다리기) ---------- */
+/* 한 판 끝 공통: 초급이면 최고 기록·이번 달 순위·별, 그다음 난이도 목표. dir 1 = 클수록 좋음 */
+function endGame(g, key, dir, v, text, stars){
+  let m = text;
+  if(LVL === 1){
+    if(v > 0 && (!S[key] || (dir > 0 ? v > S[key] : v < S[key]))){ S[key] = v; m = '새 기록! ' + m; }
+    if(v > 0) monthRec(g, v);
+    if(stars > 0){ addStars(stars); m += ' 별 ' + stars + '개 ⭐'; } else save();
+  }
+  return m + lvEnd(g, v);
+}
+
+/* 🎈 풍선 터뜨리기: 30초 · 풍선 1점 · 별 풍선 3점 · 폭탄은 3점 빠짐 */
+function gameBalloon(body){
+  const stat = el('div','stat','<span id="blS">점수 0</span><span id="blT">30초</span>');
+  const box = el('div','blBox');
+  const msg = el('p','gMsg','풍선을 눌러 터뜨려요! ⭐은 3점, 💣은 3점 빠져요');
+  const btn = el('button','big','시작');
+  body.append(stat, box, msg, btn);
+  const COL = ['#e5484d','#4f86c6','#6aa84f','#f2b134','#a06bc8','#ef8354'];
+  const SIZE = [0,76,64,54][LVL], SPD = [0,1,1.35,1.65][LVL], BOMB = [0,.13,.2,.24][LVL];
+  let on = false, score = 0, L = [], t0 = 0, last = 0, nextAt = 0, raf = 0;
+  function add(now){
+    const r = Math.random(), k = r < BOMB ? 'b' : r < BOMB + .1 ? 's' : 'n', w = box.clientWidth, h = box.clientHeight;
+    const d = el('button', 'bl' + (k === 'b' ? ' bomb' : ''), k === 'b' ? '💣' : k === 's' ? '⭐' : '');
+    d.style.width = SIZE + 'px'; d.style.height = SIZE * 1.15 + 'px';
+    if(k !== 'b') d.style.background = k === 's' ? '#ffd84d' : COL[Math.floor(Math.random()*COL.length)];
+    const o = {d, k, x: Math.random() * Math.max(1, w - SIZE), y: h + 4, ph: Math.random()*6, v: (h / 3.1) * SPD * (.85 + Math.random()*.4) * (1 + (now - t0)/90000)};
+    d.style.transform = 'translate(' + o.x + 'px,' + o.y + 'px)';
+    d.addEventListener('pointerdown', e => { e.preventDefault(); hit(o); });
+    box.appendChild(d); L.push(o);
+  }
+  function hit(o){
+    if(!on || o.gone) return; o.gone = 1; audio();
+    if(o.k === 'b'){ score = Math.max(0, score - 3); sfx.fail(); sfxThud(80); buzz([40,30,40]); jSpark(o.d, ['💥'], 5); jShake(box); }
+    else { score += o.k === 's' ? 3 : 1; o.k === 's' ? sfx.star() : sfx.pop(); buzz(8); jSpark(o.d, o.k === 's' ? ['⭐','✦'] : ['✦','✧'], 6); }
+    o.d.remove(); $('blS').textContent = '점수 ' + score;
+  }
+  function loop(now){
+    if(!on) return;
+    const dt = Math.min(.05, (now - last)/1000), el2 = (now - t0)/1000; last = now;
+    $('blT').textContent = Math.max(0, Math.ceil(30 - el2)) + '초';
+    if(el2 >= 30) return end();
+    if(now >= nextAt){ add(now); nextAt = now + Math.max(330, 600 - el2*10); }
+    L.forEach(o => { if(o.gone) return; o.y -= o.v*dt; const x = o.x + Math.sin(now/450 + o.ph)*7;
+      if(o.y < -SIZE*1.5){ o.gone = 1; o.d.remove(); return; } o.d.style.transform = 'translate(' + x + 'px,' + o.y + 'px)'; });
+    L = L.filter(o => !o.gone); raf = requestAnimationFrame(loop);
+  }
+  function stop(){ on = false; cancelAnimationFrame(raf); L.forEach(o => o.d.remove()); L = []; }
+  function end(){ stop(); msg.textContent = endGame('balloon', 'bestBalloon', 1, score, score + '점!', Math.min(3, Math.floor(score/15))); btn.style.display = ''; btn.textContent = '다시 하기'; }
+  btn.onclick = () => { audio(); if(on) return; stop(); score = 0; $('blS').textContent = '점수 0'; msg.textContent = '팡팡!'; btn.style.display = 'none'; on = true; t0 = last = nextAt = performance.now(); raf = requestAnimationFrame(loop); };
+  return stop;
+}
+
+/* 🔢 순서대로: 1부터 차례로 빨리 · 틀리면 1초 더함 */
+function gameOrder(body){
+  const N = [0,16,25,25][LVL];
+  const stat = el('div','stat','<span id="odN">다음: 1</span><span id="odT">0.0초</span>');
+  const grid = el('div','odG' + (N > 16 ? ' c5' : ''));
+  const msg = el('p','gMsg','1부터 ' + N + '까지 차례로 눌러요! 틀리면 1초가 더해져요');
+  const btn = el('button','big','시작');
+  body.append(stat, grid, msg, btn);
+  let on = false, next = 1, pen = 0, t0 = 0, tm = null;
+  const sec = () => (performance.now() - t0)/1000 + pen;
+  function draw(hide){ grid.innerHTML = ''; shuffle(Array.from({length:N}, (_, i) => i + 1)).forEach(n => { const b = el('button', '', hide ? '?' : String(n)); b.dataset.n = n; b.addEventListener('pointerdown', e => { e.preventDefault(); tap(b); }); grid.appendChild(b); }); }
+  function tap(b){
+    if(!on || b.classList.contains('used')) return; audio();
+    if(+b.dataset.n !== next){ pen++; sfx.fail(); buzz([30,20,30]); b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); setTimeout(() => b.classList.remove('no'), 350); return; }
+    b.classList.add('used'); sfx.tick(); buzz(8); next++;
+    if(next > N) return end();
+    $('odN').textContent = '다음: ' + next;
+    if(LVL === 3) shuffle([...grid.children]).forEach(c => grid.appendChild(c)); /* 고급: 자리 섞기 */
+  }
+  function end(){
+    on = false; clearInterval(tm); const v = Math.max(1, Math.round(sec()*10));
+    $('odN').textContent = '끝!'; $('odT').textContent = (v/10).toFixed(1) + '초'; sfx.star();
+    msg.textContent = endGame('order', 'bestOrder', -1, v, (v/10).toFixed(1) + '초!', v <= 150 ? 3 : v <= 220 ? 2 : 1);
+    btn.style.display = ''; btn.textContent = '다시 하기';
+  }
+  btn.onclick = () => { audio(); next = 1; pen = 0; draw(false); $('odN').textContent = '다음: 1'; msg.textContent = '틀리면 1초가 더해져요'; btn.style.display = 'none'; on = true; t0 = performance.now(); clearInterval(tm); tm = setInterval(() => { if(on) $('odT').textContent = sec().toFixed(1) + '초'; }, 100); };
+  draw(true);
+  return () => { on = false; clearInterval(tm); };
+}
+
+/* ↔️ 좌우로: 20초 동안 맨 아래 화살표 쪽을 빨리 누름 · 틀리면 잠깐 멈춤 · 중급부터 빨간색은 반대로 */
+function gameLr(body){
+  const stat = el('div','stat','<span id="lrS">0번</span><span id="lrT">20초</span>');
+  const box = el('div','lrBox');
+  const msg = el('p','gMsg', LVL === 1 ? '맨 아래 화살표 쪽을 빨리 눌러요!' : '파란색은 그대로, 빨간색은 반대로 눌러요!');
+  const bs = el('div','lrBtns','<button data-d="-1">◀ 왼쪽</button><button data-d="1">오른쪽 ▶</button>');
+  const btn = el('button','big','시작');
+  body.append(stat, box, msg, bs, btn);
+  let on = false, score = 0, q = [], t0 = 0, raf = 0, stun = 0, tms = [];
+  function mk(){
+    const dir = Math.random() < .5 ? -1 : 1, red = LVL > 1 && Math.random() < .4, word = LVL === 3 && Math.random() < .5;
+    const d = el('div', 'lrA ' + (red ? 'r' : 'b') + (word ? ' w' : ''), word ? (dir < 0 ? '왼쪽' : '오른쪽') : (dir < 0 ? '◀' : '▶'));
+    d.style.top = '-90px'; d.style.opacity = 0; box.appendChild(d); return {d, ans: red ? -dir : dir};
+  }
+  function lay(){ q.forEach((o, i) => { o.d.style.top = (170 - i*82) + 'px'; o.d.style.opacity = i === 0 ? 1 : i === 1 ? .7 : i === 2 ? .4 : 0; o.d.style.transform = 'scale(' + (i === 0 ? 1.06 : .86) + ')'; }); }
+  function fill(){ while(q.length < 4) q.push(mk()); void box.offsetWidth; lay(); }
+  function press(dir){
+    if(!on || performance.now() < stun) return;
+    if(q[0].ans !== dir){ stun = performance.now() + 600; sfx.fail(); buzz([40,30,40]); box.classList.add('stun'); jShake(box); tms.push(setTimeout(() => box.classList.remove('stun'), 600)); return; }
+    const o = q.shift(); score++; sfx.tick(); buzz(8); $('lrS').textContent = score + '번';
+    o.d.style.transform = 'translateX(' + dir*240 + 'px) rotate(' + dir*18 + 'deg)'; o.d.style.opacity = 0; tms.push(setTimeout(() => o.d.remove(), 200)); fill();
+  }
+  bs.querySelectorAll('button').forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); audio(); press(+b.dataset.d); }));
+  function loop(){ if(!on) return; const left = 20 - (performance.now() - t0)/1000; $('lrT').textContent = Math.max(0, Math.ceil(left)) + '초'; if(left <= 0) return end(); raf = requestAnimationFrame(loop); }
+  function stop(){ on = false; cancelAnimationFrame(raf); tms.forEach(clearTimeout); tms = []; box.classList.remove('stun'); }
+  function end(){ stop(); box.innerHTML = ''; q = []; msg.textContent = endGame('lr', 'bestLr', 1, score, score + '번!', Math.min(3, Math.floor(score/18))); bs.style.display = 'none'; btn.style.display = ''; btn.textContent = '다시 하기'; }
+  bs.style.display = 'none';
+  btn.onclick = () => { audio(); stop(); box.innerHTML = ''; q = []; score = 0; stun = 0; $('lrS').textContent = '0번'; msg.textContent = LVL === 1 ? '맨 아래 화살표!' : '빨간색은 반대로!'; btn.style.display = 'none'; bs.style.display = ''; fill(); on = true; t0 = performance.now(); raf = requestAnimationFrame(loop); };
+  return stop;
+}
+
+/* 💪 줄다리기: 노란 원이 빨간 버튼에 딱 맞을 때 '영차!' · 40초 동안 상대를 이길수록 더 센 상대 · 끌려가면 끝 */
+function gameTug(body){
+  const OP = ['🐻','🐯','🦁','🐘','🦖'];
+  const stat = el('div','stat','<span id="tuS">점수 0</span><span id="tuR">1번째 상대</span><span id="tuT">40초</span>');
+  const box = el('div','tgBox','<div class="tgLine m" style="left:28%"></div><div class="tgLine" style="left:50%"></div><div class="tgLine m" style="left:72%"></div><div class="tgRope" id="tuP"><i></i><em></em><span class="me">🥋🥋</span><span class="op" id="tuO">🐻🐻</span></div>');
+  const msg = el('p','gMsg','노란 원이 버튼에 딱 맞을 때 눌러 당겨요!');
+  const hit = el('div','tgHit','<u id="tuC"></u><button>영차!</button>');
+  const btn = el('button','big','시작');
+  body.append(stat, box, msg, hit, btn); hit.style.display = 'none';
+  const BEAT = [0,1150,950,800][LVL], POW = [0,7,8.5,10][LVL];
+  let on = false, score = 0, pos = 0, win = 0, t0 = 0, last = 0, b0 = 0, done = false, raf = 0;
+  const per = () => Math.max(560, BEAT - win*70), size = now => 2.1 - 1.4*((now - b0)/per()); /* 2.1배 → 0.7배, 1배가 딱 맞음 */
+  function show(){ $('tuP').style.transform = 'translateX(' + (-pos/60*box.clientWidth*.22) + 'px)'; }
+  function pull(){
+    if(!on || done) return; done = true; audio();
+    const g = Math.abs(size(performance.now()) - 1); $('tuC').classList.add('ok');
+    if(g < .13){ pos += 17; score += 3; msg.textContent = '딱 맞았다! +3'; sfx.hit(); sfxThud(110); buzz(20); jSpark(hit.querySelector('button'), ['💥','✦'], 7); }
+    else if(g < .32){ pos += 10; score += 1; msg.textContent = '좋아! +1'; sfx.tick(); buzz(8); }
+    else { pos -= 5; msg.textContent = '미끄러졌어요!'; sfx.fail(); $('tuC').classList.remove('ok'); }
+    $('tuS').textContent = '점수 ' + score;
+    if(pos >= 60){ win++; score += 10; pos = 0; sfx.star(); msg.textContent = '이겼다! +10 · 더 센 상대가 와요'; $('tuS').textContent = '점수 ' + score; const o = OP[win % OP.length]; $('tuO').textContent = o + o; $('tuR').textContent = (win + 1) + '번째 상대'; }
+    show();
+  }
+  function loop(now){
+    if(!on) return;
+    const dt = Math.min(.05, (now - last)/1000), left = 40 - (now - t0)/1000; last = now;
+    $('tuT').textContent = Math.max(0, Math.ceil(left)) + '초';
+    if(now - b0 >= per()){ b0 = now; done = false; $('tuC').classList.remove('ok'); }
+    $('tuC').style.transform = 'scale(' + Math.max(.7, size(now)) + ')'; $('tuC').style.opacity = done ? .25 : 1;
+    pos -= (POW + win*1.4)*dt; show();
+    if(pos <= -60) return end('끌려갔어요! ');
+    if(left <= 0) return end('시간 끝! ');
+    raf = requestAnimationFrame(loop);
+  }
+  function stop(){ on = false; cancelAnimationFrame(raf); }
+  function end(why){ stop(); sfxThud(80); msg.textContent = endGame('tug', 'bestTug', 1, score, why + score + '점' + (win ? ' · ' + win + '번 이김!' : '!'), Math.min(3, Math.floor(score/40))); hit.style.display = 'none'; btn.style.display = ''; btn.textContent = '다시 하기'; }
+  hit.addEventListener('pointerdown', e => { e.preventDefault(); pull(); });
+  btn.onclick = () => { audio(); stop(); score = 0; pos = 0; win = 0; done = false; $('tuS').textContent = '점수 0'; $('tuR').textContent = '1번째 상대'; $('tuO').textContent = '🐻🐻'; msg.textContent = '원이 딱 맞을 때 영차!'; show(); btn.style.display = 'none'; hit.style.display = ''; on = true; t0 = last = b0 = performance.now(); raf = requestAnimationFrame(loop); };
+  return stop;
 }
 
 /* 짝 맞추기 */

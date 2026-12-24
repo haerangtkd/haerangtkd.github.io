@@ -678,7 +678,7 @@
       const pts = ((D.stk || {}).n || 0) * 100, tgN = (P0.bestTg === 0 ? 1 : 0) + Object.values(P0.bestTgN || {}).filter(v => v === 0).length, hiN = Object.values(P0.lv || {}).filter(x => x && x.c3).length;
       tier('포인트', 'mp', pts, [1000, 5000, 10000, 30000], ['🪙', '💰', '💎', '👑'], n => '누적 ' + n.toLocaleString() + 'P', n => '지금까지 받은 포인트가 ' + n.toLocaleString() + 'P가 되면 (써도 줄지 않아요)');
       tier('놀이터', 'tgp', tgN, [1, 4, 8], ['🥋', '🎯', '🏯'], n => '품새 만점 ' + n + '장', n => '놀이터 품새에서 한 번도 안 틀린 장이 ' + n + '개가 되면');
-      tier('놀이터', 'ghi', hiN, [1, 5, 11], ['🔥', '⚡', '🌋'], n => n === 11 ? '모든 놀이 고급' : '고급 달성 ' + n + '개', n => '놀이터 고급 목표를 넘긴 놀이가 ' + n + '개가 되면');
+      tier('놀이터', 'ghi', hiN, [1, 5, 11], ['🔥', '⚡', '🌋'], n => '고급 달성 ' + n + '개', n => '놀이터 고급 목표를 넘긴 놀이가 ' + n + '개가 되면');
       const p = D.prof || {}, bd = D.birth && ((D.att || {}).dl || []).some(d => d.slice(5) === D.birth);
       L.push({ k: 'fav', ic: '🎨', t: '첫 프로필 꾸미기', on: !!p.av, how: '내 정보에서 프로필을 처음 꾸미면', cat: '첫걸음' });
       L.push({ k: 'fgoal', ic: '📝', t: '내 목표 적기', on: !!p.mygoal, how: '홈에서 나의 목표를 처음 적으면', cat: '첫걸음' });
@@ -1162,7 +1162,7 @@
   }
   // ── 🎮 레크리에이션 (play.html, 혼자 하는 놀이 7가지 · 캐릭터 띠 = 내 띠) + 이번 달 순위 1~3위 · 더보기 10위 (2026-11-17 사용자) ──
   // 서버 부담 줄이기: 즐기기 화면을 열 때만 한 번(1분 안에 다시 열면 안 부름), 놀이터에서 못 보낸 기록이 있으면 같이 보냄
-  const RG = { rope: ['🪢', '줄넘기', v => v + '번'], tg: ['🥋', '태극 1장', v => v === 0 ? '만점' : v + '번 틀림'], brk: ['🪵', '격파 놀이', v => v + '단계'], belt: ['🎗️', '띠 순서', v => (v / 10).toFixed(1) + '초'], whack: ['🎯', '표적 치기', v => v + '점'], mem: ['🃏', '짝 맞추기', v => v + '번 만에'], quiz: ['💡', '해랑경희 퀴즈', v => v + '/8'], run: ['🏃', '왕복달리기', v => (v / 10).toFixed(1) + '초'], bag: ['🥊', '샌드백 치기', v => v + '번'], ruler: ['📏', '자를 잡아라', v => (v / 1000).toFixed(3) + '초'] };
+  const RG = { rope: ['🪢', '줄넘기', v => v + '번'], tg: ['🥋', '태극 1장', v => v === 0 ? '만점' : v + '번 틀림'], brk: ['🪵', '격파 놀이', v => v + '단계'], belt: ['🎗️', '띠 순서', v => (v / 10).toFixed(1) + '초'], whack: ['🎯', '표적 치기', v => v + '점'], mem: ['🃏', '짝 맞추기', v => v + '번 만에'], quiz: ['💡', '해랑경희 퀴즈', v => v + '/8'], run: ['🏃', '왕복달리기', v => (v / 10).toFixed(1) + '초'], bag: ['🥊', '샌드백 치기', v => v + '번'], ruler: ['📏', '자를 잡아라', v => (v / 1000).toFixed(3) + '초'], kyo: ['🤜', '겨루기', v => v + '점'], rps: ['✌️', '가위바위보', v => v + '점'], balloon: ['🎈', '풍선 터뜨리기', v => v + '점'], order: ['🔢', '순서대로', v => (v / 10).toFixed(1) + '초'], lr: ['↔️', '좌우로', v => v + '번'], tug: ['💪', '줄다리기', v => v + '점'] };
 [2, 3, 4, 5, 6, 7, 8].forEach(n => { RG['tg' + n] = ['🥋', '태극 ' + n + '장', v => v === 0 ? '만점' : v + '번 틀림']; }); // 2026-11-19 품새 2~8장
 const TAGC = { tRed:'#d92d20', tGreen:'#3fa35b', tSky:'#5b8fc7', tPink:'#f08bb4', tPurple:'#8a5bd1', tBlack:'#1f1d1c', tGold:'#e0b43a', tFire:'linear-gradient(90deg,#d92d20,#f08a24,#f6c21c)', tSea:'linear-gradient(90deg,#2f6fde,#6cc3ea,#5fd3b4)', tCandy:'linear-gradient(90deg,#f08bb4,#ffffff,#8a5bd1)', tRain:'linear-gradient(90deg,#e74c3c,#f39c12,#f1c40f,#2ecc71,#3498db,#9b59b6)', tDia:'linear-gradient(90deg,#c9ccd3,#ffffff,#6cc3ea,#ffffff,#c9ccd3)' }; // 놀이터 이름표 테두리 (2026-11-20)
 const recAv = n => { const p = ((recTop || {}).prof || {})[n] || {}, e = p.av || firstName(n).slice(0, 1), av = '<span class="rav" style="background:' + esc(p.bg || 'var(--brand)') + '">' + avHtml(e) + '</span>', tc = TAGC[p.tg]; return tc ? '<span style="display:inline-flex;padding:2.5px;border-radius:50%;background:' + tc + ';flex:none">' + av + '</span>' : av; };
