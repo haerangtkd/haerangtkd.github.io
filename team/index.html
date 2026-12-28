@@ -2547,17 +2547,35 @@ function renderKids() {
   const n = k => S.kids.filter(s => k === '전체' || s.status === k).length;
   $('v-kids').innerHTML = '<div class="tfil"><input class="inp" id="kQ" placeholder="이름·번호 검색" value="' + esc(S.kq || '') + '" autocomplete="off" style="flex:1;margin:0"><button class="mk" id="kNew">+ 새 원생</button></div>' +
     '<div class="tfil"><div class="fs" id="kFil">' + (isBoss() ? ['재원', '휴원', '퇴관', '전체'] : ['재원', '휴원', '전체']).map(k => '<button data-f="' + k + '" class="' + (f === k ? 'on' : '') + '">' + k + ' ' + n(k) + '</button>').join('') + '</div></div>' +
+    '<div class="tfil" style="margin-top:8px"><div class="fs" id="kBelt"></div></div>' +
     '<div class="card klist" id="kL"></div><p class="hint" style="text-align:center;margin-top:10px">출석부와 같은 명단이에요. 여기서 바꾸면 출석부·알림 앱·성장 측정에도 같이 반영돼요.<br>잠깐 빠지는 결석은 출석부에서 해요.</p>';
   drawKidList(); loadKids();
 }
+// 띠별 보기 (2026-12-28): 가나다순 | 띠별(띠마다 묶음) | 띠 하나만. 고른 상태(재원·휴원…) 안에서 있는 띠만 순서대로
+const kBeltOf = s => s.belt || '띠 없음';
+const kBeltIx = b => { const i = KBELTS.indexOf(b); return i >= 0 ? i : b === '띠 없음' ? 999 : 900; };
+function drawKidBelts() {
+  const el = $('kBelt'); if (!el) return; const f = S.kf || '재원', cur = S.kb || '', c = {};
+  S.kids.forEach(s => { if (f === '전체' || s.status === f) c[kBeltOf(s)] = (c[kBeltOf(s)] || 0) + 1; });
+  if (cur && cur !== '*' && !c[cur]) c[cur] = 0;
+  const x = el.firstChild ? el.scrollLeft : S.kbX || 0, bt = (v, l) => '<button data-b="' + esc(v) + '" class="' + (cur === v ? 'on' : '') + '">' + esc(l) + '</button>';
+  el.innerHTML = bt('', '가나다순') + bt('*', '띠별') + Object.keys(c).sort((a, b) => kBeltIx(a) - kBeltIx(b) || a.localeCompare(b, 'ko')).map(b => bt(b, b + ' ' + c[b])).join('');
+  el.scrollLeft = x; el.onscroll = () => { S.kbX = el.scrollLeft; };
+}
 function drawKidList() {
-  const el = $('kL'); if (!el) return; const f = S.kf || '재원', qv = (S.kq || '').trim();
-  const list = S.kids.filter(s => (f === '전체' || s.status === f) && (!qv || s.name.includes(qv) || (s.no || '').includes(qv))).sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+  const el = $('kL'); if (!el) return; drawKidBelts(); const f = S.kf || '재원', qv = (S.kq || '').trim(), kb = S.kb || '';
+  const list = S.kids.filter(s => (f === '전체' || s.status === f) && (!kb || kb === '*' || kBeltOf(s) === kb) && (!qv || s.name.includes(qv) || (s.no || '').includes(qv))).sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+  if (kb === '*' && list.length) {
+    const m = {}; list.forEach(s => (m[kBeltOf(s)] = m[kBeltOf(s)] || []).push(s));
+    el.innerHTML = Object.keys(m).sort((a, b) => kBeltIx(a) - kBeltIx(b) || a.localeCompare(b, 'ko')).map(b => '<div class="gh">' + esc(b) + ' <span style="color:var(--muted);font-weight:500">' + m[b].length + '명</span></div>' + m[b].map(kRow).join('')).join('');
+    return;
+  }
   el.innerHTML = list.map(kRow).join('') || '<p class="empty">' + (qv ? '찾는 원생이 없어요' : '없어요') + '</p>';
 }
 $('v-kids').addEventListener('input', e => { if (e.target.id === 'kQ') { S.kq = e.target.value; drawKidList(); } });
 $('v-kids').onclick = e => {
   const f = e.target.closest('[data-f]'); if (f) { S.kf = f.dataset.f; return renderKids(); }
+  const b = e.target.closest('[data-b]'); if (b) { S.kb = b.dataset.b; return drawKidList(); }
   if (e.target.id === 'kNew') return kidEdit(null);
   const r = e.target.closest('[data-kid]'); if (r) return kidSheet(r.dataset.kid);
 };
