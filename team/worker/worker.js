@@ -947,7 +947,11 @@ async function route(path, req, env, ctx) {
     return json({ ok: true });
   }
   // ── 등록 서류 (태블릿 상담 모드) ──
-  if (path.startsWith('/api/contract') && !me.boss) return json({ ok: false, error: '등록 서류는 관리자만 볼 수 있어요' }, 403); // 2026-11-13 사용자 요청
+  // 2026-12-28 사용자: 보기는 모든 직원 휴대폰에서(본 사람을 기록), 링크·연결·지우기는 그대로 관리자만. 공용 기기는 누가 봤는지 알 수 없어 뺌
+  if (path.startsWith('/api/contract') && !me.boss) {
+    if (path !== '/api/contracts' && path !== '/api/contract-get') return json({ ok: false, error: '관리자만 할 수 있어요' }, 403);
+    if (me.shared) return json({ ok: false, error: '등록 서류는 각자 휴대폰에서 볼 수 있어요' }, 403);
+  }
   if (path === '/api/contracts') {
     const L = await all(env, 'SELECT id, kind, name, birth, data, at, sid FROM contracts WHERE del = 0 ORDER BY at DESC LIMIT 300');
     return json({ ok: true, items: L.map(r => { const d = J(r.data, {}); return { id: r.id, kind: r.kind, name: r.name, birth: r.birth, at: r.at, sid: r.sid || '', type: d.type || '', signer: d.signer || '', signerRel: d.signerRel || '', photoNo: !!d.photoNo }; }), fees: J((await one(env, "SELECT v FROM kv WHERE k = 'cfees'") || {}).v, null) });
@@ -959,12 +963,18 @@ async function route(path, req, env, ctx) {
     const d = { kind: b.kind === 'adult' ? 'adult' : 'kid', type: str(b.type, 10), fees, payDay, memo: str(b.memo, 30).trim() };
     await run(env, 'DELETE FROM cforms WHERE exp < ?', now - 30 * 86400e3); // 닫힌 지 한 달 지난 링크 정리
     await run(env, 'INSERT INTO cforms (tok, data, at, exp, mid) VALUES (?, ?, ?, ?, ?)', tok, JSON.stringify(d), now, now + FORM_DAYS * 86400e3, me.id);
+    const lt = me.name + '님이 ' + (d.memo ? d.memo + ' ' : '') + '등록 서류 링크를 만들었어요'; // 2026-12-28 사용자: 링크 보낸 것도 알림
+    await addLog(env, me.id, 'doc', '🔗 ' + (d.memo ? d.memo + ' ' : '') + '등록 서류 링크를 만들었어요 (' + (d.kind === 'adult' ? '중고등·성인' : '초등부') + ' · ' + d.type + ')', '');
+    ctx.waitUntil(pushAll(env, me.id, '🔗 등록 서류 링크', lt, 'more').catch(() => {}));
     return json({ ok: true, tok });
   }
   if (path === '/api/contract-forms') return json({ ok: true, items: (await all(env, 'SELECT tok, data, at, exp FROM cforms WHERE off = 0 AND used IS NULL AND exp > ? ORDER BY at DESC LIMIT 50', Date.now())).map(r => ({ ...J(r.data, {}), tok: r.tok, at: r.at, exp: r.exp })) });
   if (path === '/api/contract-form-off') { await run(env, 'UPDATE cforms SET off = 1 WHERE tok = ? AND used IS NULL', str(b.ftok, 40)); return json({ ok: true }); }
   if (path === '/api/contract-get') {
     const r = await one(env, 'SELECT * FROM contracts WHERE id = ? AND del = 0', str(b.id, 30)); if (!r) return json({ ok: false, error: '지워진 서류예요' });
+    // 👀 본 사람 기록 (2026-12-28): 한 사람이 같은 서류를 여러 번 봐도 하루 한 줄, 휴대폰 알림은 없음
+    const seen = '👀 ' + r.name + ' 등록 서류를 봤어요', d0 = Date.parse(kstDay() + 'T00:00:00+09:00');
+    if (!(await one(env, "SELECT id FROM logs INDEXED BY logs_at WHERE at >= ? AND kind = 'doc' AND mid = ? AND ref = ? AND text = ?", d0, me.id, r.id, seen))) await addLog(env, me.id, 'doc', seen, r.id);
     return json({ ok: true, item: { ...J(r.data, {}), id: r.id, sid: r.sid || '', at: r.at, sign: r.sign } });
   }
   if (path === '/api/contract-link') { // 출석부 원생과 연결 (sid '' 이면 연결 풀기)
@@ -982,7 +992,11 @@ async function route(path, req, env, ctx) {
   }
   if (path === '/api/contract-del') {
     const nb = needBoss(); if (nb) return nb;
-    await run(env, 'UPDATE contracts SET del = 1, sign = NULL, data = NULL, upd = ? WHERE id = ?', Date.now(), str(b.id, 30)); return json({ ok: true });
+    const r = await one(env, 'SELECT name FROM contracts WHERE id = ? AND del = 0', str(b.id, 30)); if (!r) return json({ ok: false, error: '이미 지워진 서류예요' });
+    await run(env, 'UPDATE contracts SET del = 1, sign = NULL, data = NULL, upd = ? WHERE id = ?', Date.now(), str(b.id, 30));
+    await addLog(env, me.id, 'doc', '🗑 ' + r.name + ' 등록 서류를 지웠어요', ''); // 2026-12-28 사용자: 지운 것도 기록·알림
+    ctx.waitUntil(pushAll(env, me.id, '🗑 등록 서류 지움', me.name + '님이 ' + r.name + ' 등록 서류를 지웠어요', 'more').catch(() => {}));
+    return json({ ok: true });
   }
   if (path === '/api/cfees-set') { // 관리자: 등록 서류 비용표 금액
     const nb = needBoss(); if (nb) return nb;
@@ -1244,7 +1258,7 @@ async function route(path, req, env, ctx) {
     const bkDue = me.boss && bkYm && !(await one(env, 'SELECT v FROM kv WHERE k = ?', 'bk:' + bkYm)) ? bkYm : '';
     const readAt = J((await one(env, 'SELECT v FROM kv WHERE k = ?', 'read:' + me.id) || {}).v, null);
     return json({ ok: true, now: Date.now(), me, members, bkDue, readAt, restoredAt: kv('restoredAt') || '', cats: J(kv('cats'), null), egrps: (v => Array.isArray(v) && v.length ? v : EGRP0)(J(kv('egrps'), null)), testOnly: J(kv('testOnly'), null), selfPush: (J(kv('selfPush'), []) || []).includes(me.id), outReq: (await all(env, "SELECT v FROM kv WHERE k >= 'outreq:' AND k < 'outreq;'")).map(r => J(r.v, null)).filter(Boolean), delReq: (await all(env, "SELECT v FROM kv WHERE k >= 'delreq:' AND k < 'delreq;'")).map(r => J(r.v, null)).filter(Boolean),
-      msgs: msgs.map(fixMsg), hidden, logs, joins, docNew: me.boss ? ((await one(env, 'SELECT COUNT(*) AS n FROM contracts WHERE del = 0 AND sid IS NULL')) || {}).n || 0 : 0, esigns, notice: J(kv('notice'), null),
+      msgs: msgs.map(fixMsg), hidden, logs, joins, docNew: me.boss || !me.shared ? ((await one(env, 'SELECT COUNT(*) AS n FROM contracts WHERE del = 0 AND sid IS NULL')) || {}).n || 0 : 0, esigns, notice: J(kv('notice'), null),
       clean: J(kv('clean'), null), cleanchk, roles: J(kv('roles'), ROLES0), kioskMulti: kv('kioskMulti') === '1', pmsg, ptpl: await ptplGet(env), rels: RELS,
       hw: hws.map(h => ({ id: h.id, upd: h.upd, del: !!h.del, mid: h.mid, ...J(h.data, {}), chk: hwchk.filter(c => c.hw === h.id) })), pkchk: { day: td, v: J(kv('pkchk:' + td), null) },
       items: items.map(i => ({ id: i.id, type: i.type, del: !!i.del, upd: i.upd, mid: i.mid, ...J(i.data, {}) })).map(i => canSee(i, me) ? i : { id: i.id, type: i.type, del: true, upd: i.upd }).filter(i => !(first && i.del)),
@@ -2648,7 +2662,7 @@ async function contractSave(env, ctx, rec, sign, via) {
   if (!name) return { ok: false, error: '이름이 없어요' };
   await run(env, 'INSERT INTO contracts (id, kind, name, birth, data, sign, at, sid, upd, del) VALUES (?, ?, ?, ?, ?, ?, ?, NULL, ?, 0)', id, rec.kind === 'adult' ? 'adult' : 'kid', name, str(rec.birth, 10), JSON.stringify(rec), String(sign || ''), now, now);
   await addLog(env, '', 'doc', '📝 새 등록 서류: ' + name + ' (' + (rec.kind === 'adult' ? '중고등·성인' : '초등부') + ' · ' + str(rec.type, 10) + via + ')', id);
-  ctx.waitUntil((async () => pushTo(env, await all(env, 'SELECT s.* FROM subs s JOIN members m ON m.id = s.mid WHERE m.boss = 1'), '📝 새 등록 서류', name + ' 서류가 들어왔어요. 더보기 → 등록 서류에서 확인해 주세요', 'more'))().catch(() => {})); // 관리자에게만
+  ctx.waitUntil((async () => pushAll(env, '', '📝 새 등록 서류', name + ' 서류가 들어왔어요. 더보기 → 등록 서류에서 확인해 주세요', 'more'))().catch(() => {})); // 모든 직원에게 (2026-12-28)
   return { ok: true, id };
 }
 // ─────────── 🔗 휴대폰 등록 서류 링크 (2026-12-17) — 화면: /form/#열쇠 ───────────
