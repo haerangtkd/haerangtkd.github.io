@@ -464,6 +464,12 @@
   .shead h2{flex:1;margin:0;font-size:19px}
   .sumbar{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
   .sumbar div{background:#F4F6FA;border-radius:12px;padding:8px 10px}
+  .sumbar button{background:#F4F6FA;border-radius:12px;padding:8px 10px;text-align:left;border:2px solid transparent}.sumbar button.on{border-color:var(--ink)}
+  .evtl{display:grid;grid-template-columns:repeat(auto-fit,minmax(76px,1fr));gap:6px;margin-top:8px}.evtl .btn{padding:9px 4px;font-size:13.5px;font-weight:700;line-height:1.3}.evtl small{display:block;font-size:11px;font-weight:500;color:var(--muted)}
+  .atb{width:100%;margin-top:10px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:13px 14px;border-radius:14px;background:var(--okbg);font-size:15px;font-weight:900;text-align:left}.atb span{font-weight:700;font-size:13.5px}
+  .atn{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}.atn button{border-radius:12px;padding:8px 4px;background:#F4F6FA;border:2px solid transparent;text-align:center}.atn button.on{border-color:var(--ink)}.atn small{display:block;font-size:12.5px;color:var(--muted)}.atn b{font-size:19px;font-weight:900}
+  .atr{display:flex;align-items:center;gap:6px;padding:9px 2px;border-top:1px solid var(--line)}.atr>b{flex:1;min-width:0;font-size:16px}.atr>b small{font-weight:500;color:var(--muted);font-size:13px}
+  .atr button{flex:none;min-width:62px;padding:10px 8px;border-radius:11px;border:1px solid var(--line);background:#fff;font-size:14.5px;font-weight:700;color:var(--muted)}.atr button.o{background:var(--ok);border-color:var(--ok);color:#fff}.atr button.x{background:var(--no);border-color:var(--no);color:#fff}
   .sumbar small{display:block;font-size:12px;color:var(--muted)}.sumbar b{font-size:18px;font-weight:900}
   .er{border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-top:8px}
   .er.wait{background:#F6F7FA;border-style:dashed}
@@ -779,6 +785,7 @@ async function sync(first) {
   else if (j.readAt === null && !S.readSent) { S.readSent = true; readSave(); } // 서버에 아직 없으면 이 기기 것을 한 번 올림 (그래야 다시 알림·위젯 채팅이 시작됨)
   if (S.tab === 'room' && !document.hidden) markRoomRead(S.room);
   for (const it of j.items) { const cur = S.items.get(it.id); if (!cur || cur.upd <= it.upd || it.del) S.items.set(it.id, it); }
+  if (S._evAtt && j.items.length) S._evAtt(); // 열어 둔 행사 출석에 다른 휴대폰에서 누른 것 반영
   for (const c of j.comments) { const l = S.comments.get(c.item) || []; if (!l.some(x => x.id === c.id)) l.push(c); S.comments.set(c.item, l.sort((a, b) => a.at - b.at)); }
   for (const p of j.pickup) { const cur = S.pickup.get(p.day); if (!cur || (cur.upd || 0) <= p.upd) S.pickup.set(p.day, p); }
   for (const g of (j.logs || [])) if (!S.logs.some(x => x.id === g.id)) { S.logs.push(g); changed = true; }
@@ -2302,6 +2309,40 @@ async function evNotify(ev, quiet) { // quiet = 설정에서 '알림 보내기'�
   for (let i = 0; i < 80; i++) { const j = await api('/api/ev-notify', { id: ev.id, offset: off }); if (!j.ok) { toast(j.error || '보내다가 멈췄어요'); return 0; } sent += j.sent || 0; if (!j.next) { at = j.at; break; } off = j.next; }
   if (at) { ev.notiAt = at; const x = S.items.get(ev.id); if (x) x.notiAt = at; } toast('학부모님 휴대폰 ' + sent + '대에 알림을 보냈어요'); return at;
 }
+// ✅ 행사 출석 (2026-12-31 사용자: 출석부와 따로, 이 신청표에서만 보는 출석) — 신청표 항목의 att {이름: 'o'|'x'}. 한 명씩 /api/ev-att로 저장해서 여러 휴대폰에서 같이 눌러도 안 지워짐
+const attK = r => !r.guest ? r.name : 'g|' + (r.via || '') + '|' + (r.fi != null ? r.fi : r.fa != null ? 'a' + r.fa : r.name);
+const attRows = ev => (ev.rows || []).filter(r => !r.wait && !r.appCancel);
+const attBtn = ev => { const L = attRows(ev), A = ev.att || {}, o = L.filter(r => A[attK(r)] === 'o').length, x = L.filter(r => A[attK(r)] === 'x').length; return '✅ 출석 체크<span>' + (o + x ? '출석 ' + o + ' · 결석 ' + x + (L.length - o - x ? ' · 아직 ' + (L.length - o - x) : '') : '눌러서 시작') + ' ›</span>'; };
+function evAttPop(ev, changed) {
+  let st = '', gr = ''; const wait = new Map(), G = evGrp(ev), own = {}; (ev.rows || []).forEach(r => { if (!r.guest) own[r.name] = r; });
+  const optOf = r => G ? (r.opts || {})[G.n] || (r.guest && own[r.via] ? (own[r.via].opts || {})[G.n] : '') || '' : '';
+  const ageOf = r => { if (r.guest) return ''; const k = (S.kids || []).find(x => x.name === r.name); if (!k || !k.birth) return ''; const a = +(ev.date || today()).slice(0, 4) - k.birth + 1, g = egrps().find(x => a >= x.a && a <= x.b); return g ? g.n : ''; };
+  const all = attRows(ev).sort((a, b) => String(a.name).localeCompare(String(b.name), 'ko'));
+  const of = r => { const k = attK(r); return (wait.has(k) ? wait.get(k) : (ev.att || {})[k]) || ''; };
+  let el; const draw = () => { const F = [];
+    if (G) G.c.forEach(c => F.push([c, r => optOf(r) === c]));
+    egrps().forEach(g => F.push([g.n, r => ageOf(r) === g.n]));
+    if (ev.van) F.push(['하원차', r => r.van]); F.push(['비회원', r => r.guest]);
+    const T = F.map(([n, f], i) => [String(i), n, all.filter(f)]).filter(x => x[2].length && x[2].length < all.length);
+    if (gr && !T.some(x => x[0] === gr)) gr = '';
+    const L = gr ? T.find(x => x[0] === gr)[2] : all, cnt = v => L.filter(r => of(r) === v).length, show = L.filter(r => !st || of(r) === (st === '-' ? '' : st)), y = el.parentNode.scrollTop;
+    el.innerHTML = '<div class="atn">' + [['', '전체', L.length, ''], ['o', '출석', cnt('o'), 'var(--ok)'], ['x', '결석', cnt('x'), 'var(--no)'], ['-', '아직', cnt(''), '']].map(([k, t, n, c]) => '<button data-st="' + k + '"' + (st === k ? ' class="on"' : '') + '><small>' + t + '</small><b' + (c ? ' style="color:' + c + '"' : '') + '>' + n + '명</b></button>').join('') + '</div>' +
+      (T.length ? '<div class="flt">' + [['', '전체', all], ...T].map(([k, n, M]) => '<button data-gr="' + k + '"' + (gr === k ? ' class="on"' : '') + '>' + esc(n) + ' ' + M.filter(r => of(r) === 'o').length + '/' + M.length + '</button>').join('') + '</div>' : '') +
+      '<div style="margin-top:10px">' + (show.map(r => { const v = of(r), sub = [r.guest ? '비회원' : kAgeOf(r), optOf(r)].filter(Boolean).join(' · '); return '<div class="atr" data-i="' + all.indexOf(r) + '"><b>' + esc(r.name) + (sub ? ' <small>' + esc(sub) + '</small>' : '') + '</b><button data-v="o"' + (v === 'o' ? ' class="o"' : '') + '>출석</button><button data-v="x"' + (v === 'x' ? ' class="x"' : '') + '>결석</button></div>'; }).join('') || '<p class="empty">' + (all.length ? '여기에는 아무도 없어요' : '아직 신청한 사람이 없어요') + '</p>') + '</div>';
+    el.parentNode.scrollTop = y; };
+  const close = pop('<h2>✅ 출석 체크</h2><p class="help">' + esc(ev.title) + ' · 다시 누르면 지워져요</p><div id="atB"></div><div class="foot"><span class="sp"></span><button data-pclose>닫기</button></div>', sh => {
+    el = sh.querySelector('#atB'); draw();
+    el.addEventListener('click', async e => { const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.st != null) { st = b.dataset.st; return draw(); }
+      if (b.dataset.gr != null) { gr = b.dataset.gr; return draw(); }
+      const r = all[b.closest('.atr').dataset.i], k = attK(r), v = of(r) === b.dataset.v ? '' : b.dataset.v;
+      wait.set(k, v); draw();
+      const j = await api('/api/ev-att', { id: ev.id, k, v });
+      if (j.ok) { ev.att = { ...(ev.att || {}), [k]: v }; const x = S.items.get(ev.id); if (x) x.att = { ...(x.att || {}), [k]: v }; } else toast(j.error || '저장하지 못했어요. 다시 눌러 주세요');
+      if (wait.get(k) === v) wait.delete(k); draw(); changed(); });
+  });
+  return { draw: () => { if (el.isConnected) draw(); }, close };
+}
 function eventSheet(ev0) {
   let ev = JSON.parse(JSON.stringify(ev0)), pend = new Set(), tmr, flt = '전체';
   const goods = catOf(ev) === 'goods', W = goods ? '주문' : '신청';
@@ -2339,7 +2380,7 @@ function eventSheet(ev0) {
       if ((ev.checks || []).length) T.push(['체크 칸', ev.checks.map(c => [c, act.filter(r => (r.chk || {})[c]).length])]);
       if (ev.van) T.push(['하원차', [['타요', act.filter(r => r.van).length]]]);
       if (give) T.push(['지급', [['지급했어요', act.filter(r => r.given).length], ['아직', act.filter(r => !r.given).length]]]);
-      return T.length ? '<details class="card tally" style="margin-top:10px;padding:10px 12px"><summary><b>📊 주문 집계</b> <small style="color:var(--muted)">' + act.length + '명 기준</small></summary>' + T.map(([h, L]) => '<div class="tl"><b>' + esc(h) + '</b><div>' + L.map(([k, n]) => '<span' + (n ? '' : ' style="opacity:.5"') + '>' + esc(k) + ' <b>' + n + '</b></span>').join('') + '</div></div>').join('') + '</details>' : ''; };
+      return T.length ? '<details class="card tally" style="margin-top:10px;padding:10px 12px"><summary><b>📊 ' + W + ' 집계</b> <small style="color:var(--muted)">' + act.length + '명 기준</small></summary>' + T.map(([h, L]) => '<div class="tl"><b>' + esc(h) + '</b><div>' + L.map(([k, n]) => '<span' + (n ? '' : ' style="opacity:.5"') + '>' + esc(k) + ' <b>' + n + '</b></span>').join('') + '</div></div>').join('') + '</details>' : ''; };
     // 🥇 대회 결과 (2026-11-16): 대회 신청표면 제자마다 금·은·동·참가를 적고 '결과 알림' → 학부모 앱 알림 + 제자 앱 알림·명예의 전당 대회 기록
     const isComp = !goods && (ev.comp != null ? !!ev.comp : /대회/.test(ev.title || ''));
     const compBox = () => { if (!isComp) return ''; const P = act.filter(r => !r.guest), A = ev.awards || {}, M = ['금', '은', '동', '참가'];
@@ -2353,10 +2394,9 @@ function eventSheet(ev0) {
     // 👥 인원 제한 · 구분 (2026-12-08 사용자)
     const tk = evTake(ev), G = evGrp(ev), ownR = {}; rows.forEach(r => { if (!r.guest) ownR[r.name] = r; });
     const chOf = r => { if (!G) return ''; const v = (r.opts || {})[G.n]; return v || (r.guest && r.via && ownR[r.via] ? (ownR[r.via].opts || {})[G.n] || '' : ''); };
-    const limBox = () => { const L = (ev.options || []).filter(o => o.lim && Object.keys(o.lim).length); if (!(+ev.cap > 0) && !L.length && !G) return '';
+    const limBox = () => { const L = (ev.options || []).filter(o => o !== G && o.lim && Object.keys(o.lim).length); if (!L.length) return ''; /* 전체 인원은 위 숫자 칸, 나누기 항목은 명단 단추에 보임 (2026-12-31) */
       const chip = (k, n, cap) => '<span style="display:inline-flex;gap:4px;align-items:center;padding:4px 10px;border-radius:999px;font-size:13px;font-weight:700;' + (cap > 0 && n >= cap ? 'background:#FDECEC;color:#B3261E' : 'background:#F2F4F7;color:var(--ink)') + '">' + esc(k) + ' <b>' + capTxt(n, cap) + '</b></span>';
-      return '<div class="card" style="margin-top:10px;padding:10px 12px"><b>👥 인원</b> <small style="color:var(--muted)">학부모 앱 새 신청 포함 · 대기 빼고</small><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">' + chip('전체', tk.tot, +ev.cap || 0) +
-        [...new Set([...(G ? [G] : []), ...L])].map(o => o.c.map(c => chip(c, ((tk.by[o.n] || {})[c]) || 0, +(o.lim || {})[c] || 0)).join('')).join('') + '</div></div>'; };
+      return '<div class="card" style="margin-top:10px;padding:10px 12px"><b>👥 인원</b> <small style="color:var(--muted)">학부모 앱 새 신청 포함 · 대기 빼고</small><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">' + L.map(o => o.c.map(c => chip(c, ((tk.by[o.n] || {})[c]) || 0, +(o.lim || {})[c] || 0)).join('')).join('') + '</div></div>'; };
     const capWarn = () => { const w = []; if (+ev.cap > 0 && tk.tot > ev.cap) w.push('전체 ' + tk.tot + '/' + ev.cap + '명'); (ev.options || []).forEach(o => Object.entries(o.lim || {}).forEach(([c, n]) => { const v = (tk.by[o.n] || {})[c] || 0; if (v > n) w.push(c + ' ' + v + '/' + n + '명'); })); return w.length ? '<p class="help" style="color:#B3261E;font-weight:700">⚠ 인원 제한을 넘었어요: ' + esc(w.join(' · ')) + '</p>' : ''; };
     const okF = r => flt === '전체' || (flt.startsWith('g:') ? !r.wait && !r.appCancel && chOf(r) === flt.slice(2) : flt === '대기' ? r.wait : flt === '미결제' ? !r.wait && !r.appCancel && !r.paid : !r.wait && !r.appCancel && r.paid);
     // ↕ 정렬 (2026-12-09 사용자: 신청순·신청 역순·ㄱㄴㄷ순·역순) — 기기에 기억
@@ -2366,14 +2406,16 @@ function eventSheet(ev0) {
       if (!G || flt !== '전체') return L.map(([r, i]) => card(r, i)).join('');
       const keys = [...G.c, '']; return keys.map(k => { const M = L.filter(([r]) => chOf(r) === k); if (!M.length) return ''; const lim = k ? +(G.lim || {})[k] || 0 : 0, n = k ? ((tk.by[G.n] || {})[k] || 0) : M.filter(([r]) => !r.wait && !r.appCancel).length;
         return '<div style="margin:14px 2px 6px;padding:8px 12px;border-radius:12px;background:' + (k ? 'var(--brand)' : '#98A2B3') + ';color:#fff;font-weight:800;display:flex;justify-content:space-between"><span>' + esc(k || G.n + ' 아직 안 고름') + '</span><span>' + (k ? capTxt(n, lim) : n + '명') + '</span></div>' + M.map(([r, i]) => card(r, i)).join(''); }).join(''); };
-    const body = () => pendBox + lostBox + (free ? '<div class="sumbar"><div><small>' + W + ' 인원</small><b>' + act.length + '명</b></div><div><small>대기</small><b>' + nWait + '명</b></div><div><small>' + (goods ? '지급' : ev.van ? '하원차' : '참가비') + '</small><b>' + (goods ? act.filter(r => r.given).length + '/' + act.length : ev.van ? act.filter(r => r.van).length + '명' : '무료') + '</b></div></div>'
-      : '<div class="sumbar"><div><small>' + W + ' 인원</small><b>' + act.length + '명</b></div><div style="background:var(--okbg)"><small>결제 완료</small><b style="color:var(--ok)">' + (act.length - unpaid.length) + '명</b></div><div style="background:#FFF1E6"><small>미결제</small><b style="color:#B54708">' + unpaid.length + '명</b></div></div>' + (goods && give ? '<p class="help">지급 ' + act.filter(r => r.given).length + '/' + act.length + '</p>' : '')) +
-      (free ? '' : act.some(r => !r.paid) ? '<p class="help">미결제: ' + act.filter(r => !r.paid).map(r => esc(r.name)).join(', ') + '</p>' /* 합산 금액은 안 보여 줌 (2026-12-02 사용자) */ : act.length ? '<p class="help" style="color:var(--ok)">모두 결제했어요</p>' : '') +
-      limBox() + capWarn() + compBox() + (ev.pub && !ev.closed && !goods ? '<button class="btn" id="evNoti" style="width:100%;margin-top:10px">🔔 학부모님께 신청 알림 보내기' + (ev.notiAt ? ' <small>(' + whenAt(ev.notiAt) + ' 보냄)</small>' : '') + '</button>' : '') + (act.filter(r => !r.guest).length && catOf(ev) !== 'buy' ? '<button class="btn" id="evJournal" style="width:100%;margin-top:10px">📣 ' + W + '한 제자 보호자에게 알림장 쓰기</button>' : '') + // 2026-11-16: 행사·물품 신청표 → 알림장
-      (rows.some(r => r.guest && !r.appCancel) ? '<button class="btn" id="evGuests" style="width:100%;margin-top:10px">📋 비회원 ' + rows.filter(r => r.guest && !r.appCancel).length + '명 연락처 모아 보기</button>' : '') +
-      '<div class="row" style="margin-top:12px"><button class="btn g" id="evAdd" style="flex:1">+ 사람 추가</button><button class="btn" id="evSet">설정</button><button class="btn" id="evDone">' + (ev.closed ? '다시 진행' : '완료로') + '</button></div>' +
+    // 2026-12-31 사용자: 간단하게 — 미결제 이름 줄 빼고, 위 숫자 칸을 누르면 그 사람만 보이게(같은 숫자를 두 번 안 보여 줌), 알림·알림장·비회원·PDF는 작은 단추 한 줄로
+    const box3 = (k, t, n, bg, c) => '<button data-flt="' + k + '"' + (flt === k ? ' class="on"' : '') + (bg ? ' style="background:' + bg + '"' : '') + '><small>' + t + '</small><b' + (c ? ' style="color:' + c + '"' : '') + '>' + n + '</b></button>', nTxt = +ev.cap > 0 ? capTxt(tk.tot, +ev.cap) : act.length + '명';
+    const tools = () => { const T = [ev.pub && !ev.closed && !goods ? '<button class="btn" id="evNoti">🔔 신청 알림' + (ev.notiAt ? '<small>' + whenAt(ev.notiAt) + ' 보냄</small>' : '') + '</button>' : '', act.some(r => !r.guest) ? '<button class="btn" id="evJournal">📣 알림장</button>' : '',
+      rows.some(r => r.guest && !r.appCancel) ? '<button class="btn" id="evGuests">📋 비회원 ' + rows.filter(r => r.guest && !r.appCancel).length + '명</button>' : '', rows.length ? '<button class="btn" data-pdf="1">🖨 명단 PDF</button>' : ''].filter(Boolean); return T.length ? '<div class="evtl">' + T.join('') + '</div>' : ''; };
+    const body = () => pendBox + lostBox + (free ? '<div class="sumbar">' + box3('전체', W + ' 인원', nTxt) + box3('대기', '대기', nWait + '명') + '<div><small>' + (goods ? '지급' : ev.van ? '하원차' : '참가비') + '</small><b>' + (goods ? act.filter(r => r.given).length + '/' + act.length : ev.van ? act.filter(r => r.van).length + '명' : '무료') + '</b></div></div>'
+      : '<div class="sumbar">' + box3('전체', W + ' 인원', nTxt) + box3('결제 완료', '결제 완료', (act.length - unpaid.length) + '명', 'var(--okbg)', 'var(--ok)') + box3('미결제', '미결제', unpaid.length + '명', '#FFF1E6', '#B54708') + '</div>' + (goods && give ? '<p class="help">지급 ' + act.filter(r => r.given).length + '/' + act.length + '</p>' : '')) +
+      limBox() + capWarn() + (goods || !act.length || !S.evAttOk ? '' : '<button class="atb" id="evAtt">' + attBtn(ev) + '</button>') + compBox() +
+      '<div class="row" style="margin-top:12px"><button class="btn g" id="evAdd" style="flex:1">+ 사람 추가</button><button class="btn" id="evSet">설정</button><button class="btn" id="evDone">' + (ev.closed ? '다시 진행' : '완료로') + '</button></div>' + tools() +
       tally() +
-      (rows.length ? '<div class="flt">' + (free ? [['전체', rows.length], ['대기', nWait]] : [['전체', rows.length], ['미결제', unpaid.length], ['결제 완료', act.length - unpaid.length], ['대기', nWait]]).concat(G ? G.c.map(c => ['g:' + c, act.filter(r => chOf(r) === c).length]) : []).map(([k, n]) => '<button data-flt="' + esc(k) + '"' + (flt === k ? ' class="on"' : '') + '>' + esc(k.startsWith('g:') ? k.slice(2) : k) + ' ' + n + '</button>').join('') + '<button data-sortm="1" style="margin-left:auto">↕ ' + (SORTS.find(x => x[0] === sk) || SORTS[0])[1] + ' ▾</button><button data-pdf="1">PDF 저장</button></div>' : '') +
+      (rows.length ? '<div class="flt">' + [...(G ? G.c.map(c => { const n = (tk.by[G.n] || {})[c] || 0; return ['g:' + c, c + ' ' + (+(G.lim || {})[c] ? capTxt(n, +G.lim[c]) : n)]; }) : []), ...(!free && nWait ? [['대기', '대기 ' + nWait]] : [])].map(([k, t]) => '<button data-flt="' + esc(k) + '"' + (flt === k ? ' class="on"' : '') + '>' + esc(t) + '</button>').join('') + '<button data-sortm="1" style="margin-left:auto">↕ ' + (SORTS.find(x => x[0] === sk) || SORTS[0])[1] + ' ▾</button></div>' : '') +
       (rows.length ? '<div class="evrows">' + listHtml() + '</div>' : '<p class="empty">+ 사람 추가로 명단을 넣어 주세요</p>') + // 2026-11-20 사용자: 명단 칸 안 스크롤 때문에 화면이 끊겨서 → 칸 없이 화면 전체로 스크롤
       '<h3>댓글 ' + cms.length + '</h3>' + cmList(cms) + '<div class="row" style="margin-top:8px"><input class="inp" id="evC" placeholder="댓글 달기"><button class="btn g" id="evCo">등록</button></div>';
     return body();
@@ -2382,6 +2424,9 @@ function eventSheet(ev0) {
     '<div id="evBody">' + draw() + '</div>', ov => {
     ov.classList.add('full'); if (!S.kids) loadKids(true).then(() => redraw());
     const redraw = () => { draw(); S._evDraw(); };
+    if (!S.evAttOk) api('/api/ev-att', {}).then(j => { if (j.error === '이름이 없어요') { S.evAttOk = true; if (ov.isConnected) redraw(); } }); // 업무 서버가 출석을 받을 수 있을 때만 단추를 보임
+    let attP = null; const attShow = () => { const x = ov.querySelector('#evAtt'); if (x) x.innerHTML = attBtn(ev); };
+    S._evAtt = () => { const x = S.items.get(ev.id); if (!ov.isConnected || !x || x === ev) return; ev.att = { ...(x.att || {}) }; attShow(); if (attP) attP.draw(); };
     S._evNoti = id => { const x = S.items.get(id); if (ev.id === id && x && ov.isConnected) { ev.notiAt = x.notiAt; redraw(); } };
     ov.addEventListener('click', async e => {
       const b = e.target.closest('button'); if (!b) return;
@@ -2391,7 +2436,8 @@ function eventSheet(ev0) {
         const j = await api('/api/esign-ack', { ev: x.ev, kid: x.kid, hold }); if (!j.ok) return toast(j.error || '알림을 보내지 못했어요');
         x.state = hold ? 'hold' : 'in'; redraw(); toast(x.kid + (hold ? ' 보류했어요' : ' 확인했어요') + (j.pushed ? ' · 학부모님께 알림을 보냈어요' : '')); return; }
       if (b.dataset.relost) { const x = S.esigns.get(b.closest('[data-sg]').dataset.sg); if (!x) return; b.disabled = true; applySign(ev, x, x.state === 'hold'); redraw(); queue(x.kid + ' 명단에 다시 넣음'); await flush(); return toast(x.kid + ' 명단에 다시 넣었어요'); }
-      if (b.dataset.flt) { flt = b.dataset.flt; return redraw(); }
+      if (b.dataset.flt) { flt = flt === b.dataset.flt ? '전체' : b.dataset.flt; return redraw(); } // 한 번 더 누르면 전체
+      if (b.id === 'evAtt') { await flush(); attP = evAttPop(ev, attShow); return; }
       if (b.dataset.pdf) return evPdf(ev);
       if (b.dataset.sortm) { const old = ov.querySelector('.sortmenu'); if (old) { old.remove(); return; } const m = document.createElement('div'); m.className = 'sortmenu'; const r0 = b.getBoundingClientRect();
         m.style.cssText = 'position:fixed;z-index:200;right:' + Math.max(8, innerWidth - r0.right) + 'px;top:' + (r0.bottom + 6) + 'px;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.15);padding:6px;min-width:150px';
@@ -2429,7 +2475,7 @@ function eventSheet(ev0) {
     });
     ov.addEventListener('change', e => { const el = e.target, box = el.closest('.er'); if (!box) return; const r = ev.rows[box.dataset.i]; if (el.dataset.a === 'opt' || el.dataset.a === 'optt') { r.opts = r.opts || {}; r.opts[el.dataset.o] = el.value; queue(r.name + ' ' + el.dataset.o + ' ' + el.value); if ((evGrp(ev) || {}).n === el.dataset.o || (ev.options || []).some(o => o.n === el.dataset.o && o.lim)) redraw(); } if (el.dataset.a === 'memo') { r.memo = el.value; queue(r.name + ' 비고'); } });
     ov.addEventListener('keydown', e => { if (e.target.id === 'evC' && e.key === 'Enter' && !e.isComposing) ov.querySelector('#evCo').click(); });
-    sheetOnClose = flush;
+    sheetOnClose = () => { if (attP) attP.close(); return flush(); };
     if (adopted) queue('학부모 앱 신청 ' + adopted + '건 반영');
   });
 }
