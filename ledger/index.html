@@ -902,6 +902,9 @@ HL.overdueList = (ctx) => {
   }
   return out.sort((a, b) => a.st.fee.due.localeCompare(b.st.fee.due) || a.m.name.localeCompare(b.m.name, 'ko'));
 };
+/** 그 달보다 앞선 달 중 아직 안 낸 달 (오래된 달부터) */
+HL.pastUnpaid = (m, ym, ctx, opts) => Object.keys(m.fees || {}).filter((y) => y < ym).sort().map((y) => ({ ym: y, st: HL.feeState(m, y, ctx.idx, ctx.today, opts), back: true }))
+  .filter((x) => x.st && x.st.cat === 'unpaid' && x.st.due != null && x.st.outstanding > 0).map((x) => ({ ...x, amount: x.st.outstanding }));
 HL.oldestUnpaidMonth = (m, ctx) => {
   for (const ym of Object.keys(m.fees || {}).sort()) {
     const st = HL.feeState(m, ym, ctx.idx, ctx.today);
@@ -1229,12 +1232,12 @@ HL.validateCard = (c, ctx) => {
           if (owe <= 0 && !force) { if (!E.dup) E.amount = '이미 모두 납부된 달이에요.'; }
           else {
             I.over = amtN - owe;
-            const cands = []; let yy = c.feeMonth;
+            const cands = HL.pastUnpaid(m, c.feeMonth, ctx, { excludeId: c.entryId }); let yy = c.feeMonth;
             for (let i = 0; i < 4; i++) { yy = HL.nextFeeMonth(m, yy); const sv = HL.virtualFeeState(m, yy, ctx, { excludeId: c.entryId }); if (sv && sv.due != null && sv.outstanding > 0) cands.push({ ym: yy, amount: sv.outstanding, st: sv }); }
             let left = I.over; const pre = [];
             for (const cd of cands) if ((c.prepayMonths || []).includes(cd.ym) && cd.amount <= left) { pre.push(cd); left -= cd.amount; }
             I.cands = cands; I.pre = pre; I.overLeft = left;
-            if (left > 0 && !String(c.overReason || '').trim()) E.overReason = `${pre.length ? '선납으로 돌리고도' : `${c.payFor === 'carry' ? '이월분' : c.payFor === 'cur' ? '이번 달 회비' : '청구 합계'}보다`} ${HL.fmt(left)}원 많아요. 많이 낸 이유를 적어 주세요. (예: 형제 회비 같이 냄)`;
+            if (left > 0 && !String(c.overReason || '').trim()) E.overReason = `${pre.length ? '고른 달에 나누고도' : `${c.payFor === 'carry' ? '이월분' : c.payFor === 'cur' ? '이번 달 회비' : '청구 합계'}보다`} ${HL.fmt(left)}원 많아요. 많이 낸 이유를 적어 주세요. (예: 형제 회비 같이 냄)`;
           }
         } else if (amtN < outstanding && !force) {
           I.partial = true; I.remainderAmount = outstanding - amtN;
@@ -1496,7 +1499,7 @@ HL.cardOps = (c, ctx) => {
       pre.forEach((x, i) => {
         if (!(m.fees && m.fees[x.ym])) ops.push({ op: 'update', path: `members/${m.id}`, data: { fees: { [x.ym]: x.st.fee } } });
         const pid = c.opIds.pre[x.ym] || (c.opIds.pre[x.ym] = HL.uid('t'));
-        ops.push({ op: 'entry', id: pid, entry: { ...entryBase, amount: x.amount, kind: 'fee', memberId: m.id, memberName: m.name, feeMonth: x.ym, content: `${x.ym} 회비`, methods: parts[i + 1], remainder: null, payFor: null, prepaid: true, backfill: false, dupForced: false, overReason: null, overAmount: 0 } });
+        ops.push({ op: 'entry', id: pid, entry: { ...entryBase, amount: x.amount, kind: 'fee', memberId: m.id, memberName: m.name, feeMonth: x.ym, content: `${x.ym} 회비`, methods: parts[i + 1], remainder: null, payFor: null, prepaid: HL.ym(c.date) < x.ym, backfill: false, dupForced: false, overReason: null, overAmount: 0 } });
       });
       return ops;
     }
@@ -2177,8 +2180,10 @@ function buildCardView(c, area) {
         if (sig !== preKey) {
           preKey = sig; preBox.innerHTML = '';
           if (cands.length) {
-            preBox.append(h('div', { html: '<b>초과 금액을 선납으로 돌릴 달</b>' }), h('div', { class: 'sub', text: '이번 달 포함 최대 5개월' }));
+            const backs = cands.filter((x) => x.back);
             for (const cd of cands) {
+              if (cd === backs[0]) preBox.append(h('div', { html: '<b>초과 금액으로 낼 지난 미납</b>' }));
+              if (cd === cands[backs.length]) preBox.append(h('div', { html: '<b>초과 금액을 선납으로 돌릴 달</b>', style: backs.length ? 'margin-top:12px' : '' }), h('div', { class: 'sub', text: '이번 달 포함 최대 5개월' }));
               const cb = h('input', { type: 'checkbox', checked: checked.includes(cd.ym) });
               cb.addEventListener('change', () => {
                 if (cb.checked) {
@@ -2187,7 +2192,7 @@ function buildCardView(c, area) {
                 } else c.prepayMonths = (c.prepayMonths || []).filter((y) => y !== cd.ym);
                 preKey = ''; area.refreshAll();
               });
-              preBox.append(h('label', { class: 'li evrow' }, cb, h('div', { class: 'main', text: HL.monthLabelFull(cd.ym) }), h('div', { class: 'amt num sub', text: `남은 청구 ${fmt(cd.amount)}원` })));
+              preBox.append(h('label', { class: 'li evrow' }, cb, h('div', { class: 'main', text: HL.monthLabelFull(cd.ym) }), h('div', { class: 'amt num sub', text: `${cd.back ? '미납' : '남은 청구'} ${fmt(cd.amount)}원` })));
             }
           }
         }
@@ -2198,7 +2203,7 @@ function buildCardView(c, area) {
           overBox.append(h('div', { class: 'sub', id: `ovs_${c.cid}` }), reasonWrap);
         }
         const left = I.overLeft != null ? I.overLeft : I.over;
-        $(`#ovs_${c.cid}`, overBox).textContent = left > 0 ? `청구 합계는 그대로 두고, 많이 낸 ${fmt(left)}원은 "초과 납부"로 기록돼요.` : `초과 금액을 선납 ${checked.length}개월로 모두 돌렸어요.`;
+        $(`#ovs_${c.cid}`, overBox).textContent = left > 0 ? `청구 합계는 그대로 두고, 많이 낸 ${fmt(left)}원은 "초과 납부"로 기록돼요.` : `초과 금액을 ${(() => { const b = (I.pre || []).filter((x) => x.back).length, n = checked.length - b; return [b ? `지난 미납 ${b}개월` : '', n ? `선납 ${n}개월` : ''].filter(Boolean).join(' · '); })()}로 모두 돌렸어요.`;
         reasonWrap.hidden = !(left > 0);
         overBox.hidden = false;
       } else { overBox.hidden = true; preBox.hidden = true; preKey = ''; }
@@ -2873,23 +2878,29 @@ function openFamilyPay(m, ym) {
   ovWrap.hidden = true;
   const monthOf = (x, k) => { let y = st.start; for (let i = 0; i < k; i++) y = HL.nextFeeMonth(x, y); return y; };
   const cardsFor = (k) => fam.filter((x) => st.sel.has(x.id)).map((x) => { const y = monthOf(x, k); const r = payCardFor(x, y); if (r.st) return r.st.outstanding > 0 ? { m: x, ym: y, k, amount: r.st.outstanding, card: r.card } : null; if (y < c0.cfg.startMonth && x.payday) { const sn = HL.feeSnapshot({ ...x, fees: {} }, y, ctx()); if (sn.base != null) return { m: x, ym: y, k, amount: sn.base - (sn.disc || 0), card: r.card, old: true }; } return null; }).filter(Boolean);
+  // 지난 미납은 -1, -2 … (오래된 달부터), 선납은 1~4
+  const backMonths = () => { const cc = ctx(); return [...new Set(fam.filter((x) => st.sel.has(x.id)).flatMap((x) => HL.pastUnpaid(x, st.start, cc).map((p) => p.ym)))].sort(); };
   const calc = () => {
-    const per = [0, 1, 2, 3, 4].map((k) => cardsFor(k));
-    const sums = per.map((l) => l.reduce((t, p) => t + p.amount, 0));
+    const per = {}, sums = {}, cc = ctx();
+    const backs = backMonths(); const bk = backs.map((_, i) => -(i + 1));
+    for (const k of [0, 1, 2, 3, 4]) per[k] = cardsFor(k);
+    backs.forEach((y, i) => { per[bk[i]] = fam.filter((x) => st.sel.has(x.id) && HL.pastUnpaid(x, st.start, cc).some((p) => p.ym === y)).map((x) => { const r = payCardFor(x, y); return { m: x, ym: y, k: bk[i], amount: r.st.outstanding, card: r.card }; }); });
+    const order = [...bk, 1, 2, 3, 4];
+    for (const k of [0, ...order]) sums[k] = per[k].reduce((t, p) => t + p.amount, 0);
     const total = st.total;
     {
       const keep = new Set(); let need = total == null ? 0 : total - sums[0];
-      for (let k = 1; k <= 4; k++) { if (!sums[k] || need <= 0) continue; if (sums[k] <= need && (!st.touched || st.pre.has(k))) { keep.add(k); need -= sums[k]; } }
+      for (const k of order) { if (!sums[k] || need <= 0) continue; if (sums[k] <= need && (!st.touched || st.pre.has(k))) { keep.add(k); need -= sums[k]; } }
       st.pre = keep;
     }
-    const ks = [0, ...[1, 2, 3, 4].filter((k) => st.pre.has(k))];
+    const ks = [0, ...order.filter((k) => st.pre.has(k))];
     let left = total == null ? ks.reduce((t, k) => t + sums[k], 0) : total;
     const out = [];
     for (const k of ks) for (const p of per[k]) {
       const pay = Math.min(p.amount, left); left -= pay;
       if (pay > 0 || total === 0) out.push({ ...p, pay, partial: pay < p.amount });
     }
-    return { per, sums, ks, out, left, total };
+    return { per, sums, ks, out, left, total, order };
   };
   const methodStr = () => (st.method === '기타' ? (st.other.trim() ? `기타:${st.other.trim()}` : '') : st.method);
   const render = () => {
@@ -2910,19 +2921,19 @@ function openFamilyPay(m, ym) {
     preBox.hidden = !showPre;
     preBox.innerHTML = '';
     if (showPre) {
-      preBox.append(h('div', { html: `<b>${esc(HL.monthLabel(st.start))} 청구보다 ${esc(fmt(a.total - sum0))}원 더 냈어요.</b> 남는 금액을 선납으로 돌릴 달을 골라 주세요.` }));
-      for (let k = 1; k <= 4; k++) {
+      preBox.append(h('div', { html: `<b>${esc(HL.monthLabel(st.start))} 청구보다 ${esc(fmt(a.total - sum0))}원 더 냈어요.</b> 남는 금액을 ${a.order[0] < 0 ? '지난 미납이나 선납으로' : '선납으로'} 돌릴 달을 골라 주세요.` }));
+      for (const k of a.order) {
         if (!a.sums[k]) continue;
         const y = a.per[k][0] ? a.per[k][0].ym : monthOf(fam[0], k);
         const cb = h('input', { type: 'checkbox', checked: st.pre.has(k) });
         cb.addEventListener('change', () => { if (cb.checked && a.sums[k] > a.left) { cb.checked = false; toast('초과 금액이 모자라서 더 선택할 수 없어요'); return; } st.touched = true; if (cb.checked) st.pre.add(k); else st.pre.delete(k); render(); });
-        preBox.append(h('label', { class: 'li evrow' }, cb, h('div', { class: 'main', text: HL.monthLabelFull(y) }), h('div', { class: 'amt num', text: `남은 청구 ${fmt(a.sums[k])}원` })));
+        preBox.append(h('label', { class: 'li evrow' }, cb, h('div', { class: 'main', text: `${HL.monthLabelFull(y)}${k < 0 ? ' (지난 미납)' : ''}` }), h('div', { class: 'amt num', text: `${k < 0 ? '미납' : '남은 청구'} ${fmt(a.sums[k])}원` })));
       }
     }
     const paid = a.out.reduce((t, p) => t + p.pay, 0);
     const over = a.left > 0;
     ovWrap.hidden = !over;
-    sumBox.innerHTML = `<b>총 ${esc(fmt(paid + a.left))}원</b>${a.total != null ? ` / 입력 ${esc(fmt(a.total))}원` : ''} · ${new Set(a.out.map((p) => p.m.id)).size}명 · 기록 ${a.out.length}건 (장부에는 회원별로 따로 기록돼요)${over ? `<br>청구보다 ${esc(fmt(a.left))}원 더 냈어요 — 선납할 달을 더 고르거나, 아래에 많이 낸 이유를 적어 주세요.` : ''}`;
+    sumBox.innerHTML = `<b>총 ${esc(fmt(paid + a.left))}원</b>${a.total != null ? ` / 입력 ${esc(fmt(a.total))}원` : ''} · ${new Set(a.out.map((p) => p.m.id)).size}명 · 기록 ${a.out.length}건 (장부에는 회원별로 따로 기록돼요)${over ? `<br>청구보다 ${esc(fmt(a.left))}원 더 냈어요 — 돌릴 달을 더 고르거나, 아래에 많이 낸 이유를 적어 주세요.` : ''}`;
     save.textContent = `총 ${fmt(paid + a.left)}원 기록`;
     save.disabled = !a.out.length;
   };
@@ -2981,6 +2992,23 @@ function openPrepay(m, ym0) {
   el.append(F('몇 개월치를 받나요? (최대 5개월)', sel), info, h('div', { class: 'row', style: 'margin-top:10px' }, go));
   openSheet(`${dn(m)} 선납`, el);
 }
+/** 미납분: 지난 미납을 받는다. 한 달이면 바로 납부 창, 여러 달이면 받을 달을 고른다 */
+function openArrears(m, ym) {
+  const list = HL.pastUnpaid(m, ym, ctx());
+  if (!list.length) { toast('지난 미납이 없어요.'); return; }
+  if (list.length === 1) { openPaySheet(m, list[0].ym); return; }
+  const on = new Set(list.map((x) => x.ym));
+  const info = h('div', { class: 'sub' }), go = h('button', { class: 'dark', type: 'button' }, '납부 카드 만들기');
+  const upd = () => { const s = list.filter((x) => on.has(x.ym)); info.textContent = `${s.length}개월 · 합계 ${fmt(s.reduce((t, x) => t + x.amount, 0))}원`; go.disabled = !s.length; };
+  const rows = list.map((x) => { const cb = h('input', { type: 'checkbox', checked: true }); cb.addEventListener('change', () => { if (cb.checked) on.add(x.ym); else on.delete(x.ym); upd(); }); return h('label', { class: 'li evrow' }, cb, h('div', { class: 'main', text: HL.monthLabelFull(x.ym) }), h('div', { class: 'amt num', text: `미납 ${fmt(x.amount)}원` })); });
+  go.addEventListener('click', () => {
+    const cards = list.filter((x) => on.has(x.ym)).map((x) => payCardFor(m, x.ym).card);
+    closeSheet();
+    setTimeout(() => sheetArea(`${dn(m)} 지난 미납 ${cards.length}개월 납부`, `${cards.length}건 한 번에 기록`, cards), 200);
+  });
+  upd();
+  openSheet(`${dn(m)} 미납분`, h('div', { class: 'card' }, h('div', { class: 'sub', text: '받을 달을 골라 주세요.' }), ...rows, info, h('div', { class: 'row', style: 'margin-top:10px' }, go)));
+}
 function openExtendSheet(m) {
   const card = HL.newCard('payday', { raw: '', src: 'manual', memberId: m.id, candidates: [], mode: 'extend', days: null, setPayday: null, confirm: null, manualPayday: null, reason: '' });
   sheetArea(`${dn(m)} 결제일 변경`, '변경 저장', card);
@@ -3006,6 +3034,7 @@ function feeRow(m, ym, st, opts) {
   if (open && (st.curRem == null || st.curRem > 0)) btns.append(h('button', { class: 'dark', type: 'button', onclick: stop(() => openPaySheet(m, ym, st.carryRem > 0 ? 'cur' : null)) }, '납부'));
   if (st && st.cat !== 'cancelled' && m.familyId && famActiveMembers(m).length >= 2 && (open ? true : !opts.showMonth)) btns.append(h('button', { class: 'small', type: 'button', onclick: stop(() => openFamilyPay(m, open ? ym : HL.nextFeeMonth(m, ym))) }, '가족납'));
   if (open && st.carryRem > 0) btns.append(h('button', { class: 'dark', type: 'button', onclick: stop(() => openPaySheet(m, ym, 'carry')) }, '이월납'));
+  if (st && !open && !opts.showMonth && HL.pastUnpaid(m, ym, c).length) btns.append(h('button', { class: 'dark', type: 'button', onclick: stop(() => openArrears(m, ym)) }, '미납분'));
   if (st && st.cat !== 'cancelled' && st.due != null && st.outstanding <= 0 && !opts.showMonth && HL.isActiveStatus(HL.currentStatus(m, c.today))) btns.append(h('button', { class: 'small', type: 'button', onclick: stop(() => openPrepay(m, HL.nextFeeMonth(m, ym))) }, '선납'));
   if (!st && opts.missing) btns.append(h('button', { class: 'small', type: 'button', onclick: stop(() => openMemberForm(m)) }, '확인'));
   return h('div', { class: 'frow', tabindex: 0, onclick: () => openMember(m.id), onkeydown: (e) => { if (e.key === 'Enter' && e.target === e.currentTarget) openMember(m.id); } },
