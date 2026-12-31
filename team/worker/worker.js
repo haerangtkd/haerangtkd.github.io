@@ -1449,6 +1449,7 @@ async function route(path, req, env, ctx) {
   if (path === '/api/item') {
     const old = b.item && b.item.type === 'event' && b.item.id ? await one(env, "SELECT data FROM items WHERE id = ? AND type = 'event'", str(b.item.id, 40)) : null;
     if (old && J(old.data, {}).sp && !b.item.sp) b.item.sp = J(old.data, {}).sp; // 일정표 연결은 오래된 화면이 저장해도 유지
+    if (b.item && b.item.type === 'event') { const a = old && J(old.data, {}).att; if (a) b.item.att = a; else delete b.item.att; } // 행사 출석은 /api/ev-att에서만 바뀜 (오래된 화면이 저장해도 유지, 2026-12-31)
     if (old && Array.isArray(b.item.rows)) { // 오래 열어 둔 화면이 저장해도 그 사이 들어온 명단이 안 지워지게 (직원이 ✕로 뺀 이름만 빠짐, 2026-12-21)
       const gone = new Set((Array.isArray(b.rm) ? b.rm : []).map(x => str(x, 20))), has = new Set(b.item.rows.filter(x => x && !x.guest).map(x => x.name)), O = J(old.data, {}).rows || [];
       const lost = new Set(O.filter(x => x && !x.guest && x.name && !has.has(x.name) && !gone.has(x.name)).map(x => x.name));
@@ -1493,6 +1494,12 @@ async function route(path, req, env, ctx) {
     }
     if (b.what !== false) notify(me.name, String(b.what || (b.item.id ? r.title + ' 수정' : TYPE_KO[r.type] + ' 추가: ' + r.title)).slice(0, 140), r.type, r.id);
     return json({ ok: true, id: r.id, upd: r.upd, sp: b._sp || null, spErr: b._spErr || '' });
+  }
+  if (path === '/api/ev-att') { // ✅ 행사 신청표 출석 한 명 (o 출석 · x 결석 · 빈칸 지움). 출석부·학부모 앱과 상관없음, 알림 없음 (2026-12-31)
+    const id = str(b.id, 40), k = str(b.k, 80), v = b.v === 'o' || b.v === 'x' ? b.v : null; if (!k) return json({ ok: false, error: '이름이 없어요' });
+    if (!(await one(env, "SELECT id FROM items WHERE id = ? AND type = 'event' AND del = 0", id))) return json({ ok: false, error: '없어진 신청표예요' });
+    await run(env, "UPDATE items SET data = json_patch(data, ?), upd = ? WHERE id = ?", JSON.stringify({ att: { [k]: v } }), Date.now(), id); // 한 칸만 바꿔서 여러 명이 같이 눌러도 안 지워짐
+    return json({ ok: true });
   }
   if (path === '/api/item-del') {
     const it = await one(env, 'SELECT type, data FROM items WHERE id = ?', str(b.id, 40)); if (!it) return json({ ok: true });
