@@ -3034,7 +3034,7 @@ function feeRow(m, ym, st, opts) {
   if (open && (st.curRem == null || st.curRem > 0)) btns.append(h('button', { class: 'dark', type: 'button', onclick: stop(() => openPaySheet(m, ym, st.carryRem > 0 ? 'cur' : null)) }, '납부'));
   if (st && st.cat !== 'cancelled' && m.familyId && famActiveMembers(m).length >= 2 && (open ? true : !opts.showMonth)) btns.append(h('button', { class: 'small', type: 'button', onclick: stop(() => openFamilyPay(m, open ? ym : HL.nextFeeMonth(m, ym))) }, '가족납'));
   if (open && st.carryRem > 0) btns.append(h('button', { class: 'dark', type: 'button', onclick: stop(() => openPaySheet(m, ym, 'carry')) }, '이월납'));
-  if (st && !open && !opts.showMonth && HL.pastUnpaid(m, ym, c).length) btns.append(h('button', { class: 'dark', type: 'button', onclick: stop(() => openArrears(m, ym)) }, '미납분'));
+  if (st && !opts.showMonth && HL.pastUnpaid(m, ym, c).length) btns.append(h('button', { class: 'dark', type: 'button', onclick: stop(() => openArrears(m, ym)) }, '미납분'));
   if (st && st.cat !== 'cancelled' && st.due != null && st.outstanding <= 0 && !opts.showMonth && HL.isActiveStatus(HL.currentStatus(m, c.today))) btns.append(h('button', { class: 'small', type: 'button', onclick: stop(() => openPrepay(m, HL.nextFeeMonth(m, ym))) }, '선납'));
   if (!st && opts.missing) btns.append(h('button', { class: 'small', type: 'button', onclick: stop(() => openMemberForm(m)) }, '확인'));
   return h('div', { class: 'frow', tabindex: 0, onclick: () => openMember(m.id), onkeydown: (e) => { if (e.key === 'Enter' && e.target === e.currentTarget) openMember(m.id); } },
