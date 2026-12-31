@@ -979,7 +979,7 @@ async function route(path, req, env) {
       const type = POST_TYPES.includes(b.type) ? b.type : '';
       const title = String(b.title || '').slice(0, 100).trim();
       if (!type || !title) return json({ ok: false, error: '제목을 적어 주세요' });
-      const target = cleanNames(b.target);
+      const target = cleanNames(b.target, 300); // 2026-12-31: 받는 사람을 많이 골라도 앞 6명만 저장되던 문제 (행사 참가자 알림장)
       const photos = (Array.isArray(b.photos) ? b.photos : []).map(String).filter(x => /^[0-9a-f]{16,32}$/.test(x)).slice(0, 30);
       const date = /^\d{4}-\d{2}-\d{2}$/.test(b.date || '') ? b.date : null;
       if (type === 'schedule' && !date) return json({ ok: false, error: '날짜를 골라 주세요' });
