@@ -400,19 +400,21 @@ async function readZip(data) {
 // 스타일: 0 기본, 1 머리글(굵게·회색), 2 노란 예시, 3 숫자(#,##0), 4 텍스트(@), 5 굵게 큰 글씨
 const STYLES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
-<fonts count="3"><font><sz val="11"/><name val="맑은 고딕"/><family val="2"/></font><font><b/><sz val="11"/><name val="맑은 고딕"/><family val="2"/></font><font><b/><sz val="14"/><name val="맑은 고딕"/><family val="2"/></font></fonts>
+<fonts count="6"><font><sz val="11"/><name val="맑은 고딕"/><family val="2"/></font><font><b/><sz val="11"/><name val="맑은 고딕"/><family val="2"/></font><font><b/><sz val="14"/><name val="맑은 고딕"/><family val="2"/></font><font><b/><sz val="20"/><name val="맑은 고딕"/><family val="2"/></font><font><sz val="13"/><name val="맑은 고딕"/><family val="2"/></font><font><b/><sz val="13"/><name val="맑은 고딕"/><family val="2"/></font></fonts>
 <fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE6E9EF"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFF2A8"/><bgColor indexed="64"/></patternFill></fill></fills>
-<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>
+<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FF000000"/></left><right style="thin"><color rgb="FF000000"/></right><top style="thin"><color rgb="FF000000"/></top><bottom style="thin"><color rgb="FF000000"/></bottom><diagonal/></border></borders>
 <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
-<cellXfs count="6"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="49" fontId="0" fillId="3" borderId="0" xfId="0" applyFill="1" applyNumberFormat="1"/><xf numFmtId="3" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="49" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs>
+<cellXfs count="11"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="49" fontId="0" fillId="3" borderId="0" xfId="0" applyFill="1" applyNumberFormat="1"/><xf numFmtId="3" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="49" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="0" fontId="3" fillId="0" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="0" fontId="5" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="0" fontId="4" fillId="0" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="0" fontId="4" fillId="0" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="5" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf></cellXfs>
 <cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
 </styleSheet>`;
-XL.STYLE = { header: 1, example: 2, number: 3, text: 4, title: 5 };
+XL.STYLE = { header: 1, example: 2, number: 3, text: 4, title: 5, bookTitle: 6, bookHead: 7, bookCell: 8, bookLong: 9, bookUnpaid: 10 };
 function sheetXml(sh) {
   const rows = sh.rows || [];
   const out = [];
   out.push('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">');
-  if (sh.freeze) out.push('<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>');
+  if (sh.pageFit) out.push('<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>');
+  if (sh.pane) out.push(`<sheetViews><sheetView workbookViewId="0"><pane xSplit="${sh.pane[0]}" ySplit="${sh.pane[1]}" topLeftCell="${colName(sh.pane[0] + 1)}${sh.pane[1] + 1}" activePane="bottomRight" state="frozen"/></sheetView></sheetViews>`);
+  else if (sh.freeze) out.push('<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>');
   else out.push('<sheetViews><sheetView workbookViewId="0"/></sheetViews>');
   out.push('<sheetFormatPr defaultRowHeight="16.5"/>');
   if (sh.widths && sh.widths.length) out.push(`<cols>${sh.widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('')}</cols>`);
@@ -427,19 +429,21 @@ function sheetXml(sh) {
       const v = row[c];
       const ref = `${colName(c + 1)}${r + 1}`;
       let s = rs != null ? rs : (sh.colStyle && sh.colStyle[c + 1]) || 0;
+      if (sh.cellStyle) s = sh.cellStyle(r, c, v) || s;
       if (v == null || v === '') { if (s) cells.push(`<c r="${ref}" s="${s}"/>`); continue; }
       if (typeof v === 'number' && isFinite(v)) cells.push(`<c r="${ref}"${s ? ` s="${s}"` : ''}><v>${v}</v></c>`);
       else cells.push(`<c r="${ref}"${s ? ` s="${s}"` : ''} t="inlineStr"><is><t xml:space="preserve">${xesc(v)}</t></is></c>`);
     }
-    if (cells.length) out.push(`<row r="${r + 1}">${cells.join('')}</row>`);
+    if (cells.length) out.push(`<row r="${r + 1}"${sh.heights && sh.heights[r] ? ` ht="${sh.heights[r]}" customHeight="1"` : ''}>${cells.join('')}</row>`);
   }
   out.push('</sheetData>');
+  if (sh.merges && sh.merges.length) out.push(`<mergeCells count="${sh.merges.length}">${sh.merges.map((x) => `<mergeCell ref="${x}"/>`).join('')}</mergeCells>`);
   if (sh.validations && sh.validations.length) {
     out.push(`<dataValidations count="${sh.validations.length}">`);
     for (const dv of sh.validations) out.push(`<dataValidation type="list" allowBlank="1" showInputMessage="1" showErrorMessage="1" errorStyle="${dv.errorStyle || 'stop'}" errorTitle="${xesc(dv.errorTitle || '')}" error="${xesc(dv.error || '')}" sqref="${dv.sqref}"><formula1>${xesc(dv.formula)}</formula1></dataValidation>`);
     out.push('</dataValidations>');
   }
-  out.push('<pageMargins left="0.7" right="0.7" top="0.75" bottom="0.75" header="0.3" footer="0.3"/></worksheet>');
+  out.push(sh.pageFit ? '<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>' : '<pageMargins left="0.7" right="0.7" top="0.75" bottom="0.75" header="0.3" footer="0.3"/></worksheet>');
   return out.join('');
 }
 /** sheets: [{name, rows, widths, freeze, rowStyle:{rowNo:style}, colStyle:{colNo:style}, styleRows, styleCols, hidden, validations:[{sqref, formula, errorStyle, errorTitle, error}]}] */
@@ -451,7 +455,7 @@ XL.write = async (sheets) => {
   zip.file('docProps/app.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties"><Application>Haerang Ledger</Application></Properties>');
   const nowIso = new Date().toISOString().replace(/\.\d+Z$/, 'Z');
   zip.file('docProps/core.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:creator>해랑경희 장부</dc:creator><dcterms:created xsi:type="dcterms:W3CDTF">${nowIso}</dcterms:created></cp:coreProperties>`);
-  zip.file('xl/workbook.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><bookViews><workbookView activeTab="${Math.max(0, sheets.findIndex((s) => s.active))}"/></bookViews><sheets>${sheets.map((s, i) => `<sheet name="${xesc(s.name)}" sheetId="${i + 1}"${s.hidden ? ' state="hidden"' : ''} r:id="rId${i + 1}"/>`).join('')}</sheets></workbook>`);
+  zip.file('xl/workbook.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><bookViews><workbookView activeTab="${Math.max(0, sheets.findIndex((s) => s.active))}"/></bookViews><sheets>${sheets.map((s, i) => `<sheet name="${xesc(s.name)}" sheetId="${i + 1}"${s.hidden ? ' state="hidden"' : ''} r:id="rId${i + 1}"/>`).join('')}</sheets>${sheets.some((s) => s.titleRows) ? `<definedNames>${sheets.map((s, i) => (s.titleRows ? `<definedName name="_xlnm.Print_Titles" localSheetId="${i}">'${xesc(s.name)}'!$${s.titleRows[0]}:$${s.titleRows[1]}</definedName>` : '')).join('')}</definedNames>` : ''}</workbook>`);
   zip.file('xl/_rels/workbook.xml.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((_, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')}<Relationship Id="rId${n + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`);
   zip.file('xl/styles.xml', STYLES);
   sheets.forEach((s, i) => zip.file(`xl/worksheets/sheet${i + 1}.xml`, sheetXml(s)));
@@ -4314,6 +4318,7 @@ function buildSettings() {
     h('div', { class: 'row' }, h('button', { class: 'small', type: 'button', onclick: downloadTemplate }, '회원 명단 양식 내려받기'), h('button', { class: 'small', type: 'button', onclick: () => fileXlsx.click() }, '엑셀로 회원 가져오기'), fileXlsx),
     h('div', { id: 'undoImportBox', class: 'row', hidden: true }, h('span', { class: 'sub grow' }), h('button', { class: 'small', type: 'button', onclick: openUndoImport }, '마지막 엑셀 가져오기 되돌리기')),
     h('div', { id: 'setBackupLog' })));
+  box.append(submitBookCard()); // 제출용 장부 (2026-12-31)
   if (window.HL_ROLE === 'owner' && window.HL_CALL) { // 매달 5일 회비 안내 (2026-11-13)
     const fn = h('div', { class: 'sub', html: '<b style="color:#A40F16">⏸ 지금은 멈춰 있어요 — 미납 가정에 학부모 앱 안내가 가지 않아요.</b><br>다시 켜면 매달 5일 낮 12시에 미납 가정(재원·신규)에만 학부모 앱 안내 알림이 가요. 학부모 앱에는 납부 여부가 보이지 않아요.' });
     const out = h('div', {});
@@ -4328,7 +4333,7 @@ function buildSettings() {
     };
     box.append(h('div', { class: 'card' }, h('h3', { text: '매달 5일 회비 안내' }), fn, h('div', { class: 'row' }, h('button', { class: 'small', type: 'button', onclick: show }, '받을 가정 미리 보기')), out));
   }
-  box.append(h('div', { class: 'card' }, h('h3', { text: '장부 정보' }), h('div', { id: 'setStart', class: 'sub' }), h('div', { class: 'row' }, h('button', { class: 'small', type: 'button', onclick: lock }, '잠금'), h('button', { class: 'small', type: 'button', onclick: () => window.HL_FORGET && window.HL_FORGET() }, '로그아웃')), h('div', { class: 'sub', text: '잠금: 다음에 PIN만 다시 넣어요. 로그아웃: 이 기기 등록도 풀려서 다음에 관리자 비밀번호부터 다시 넣어요.' })));
+  box.append(h('div', { class: 'card' }, h('h3', { text: '장부 정보' }), h('div', { id: 'setStart', class: 'sub' }), h('div', { class: 'row' }, h('button', { class: 'small', type: 'button', onclick: lock }, '잠금'), h('button', { class: 'small', type: 'button', onclick: () => { LS.set(OLD_BOOK_KEY, null); if (window.HL_FORGET) window.HL_FORGET(); } }, '로그아웃')), h('div', { class: 'sub', text: '잠금: 다음에 PIN만 다시 넣어요. 로그아웃: 이 기기 등록도 풀려서 다음에 관리자 비밀번호부터 다시 넣어요.' })));
   box.append(h('div', { class: 'card' }, h('h3', { text: '처음 쓰는 순서' }), h('ol', { class: 'sub', html: GUIDE.map((x) => `<li>${x}</li>`).join('') })));
   box.append(h('div', { class: 'card' }, h('h3', { text: '삭제 기록' }), h('div', { id: 'setDeleteLog' })));
   box.append(h('div', { class: 'card' }, h('h3', { text: '전체 데이터 초기화' }), h('div', { class: 'sub', text: '연습으로 넣어 본 데이터를 지우고 처음부터 시작할 때만 쓰세요. 지우기 전에 JSON 백업이 자동으로 내려받아져요.' }), h('div', { class: 'row end' }, h('button', { class: 'danger', type: 'button', onclick: openResetSheet }, '전체 데이터 초기화…'))));
@@ -4486,6 +4491,111 @@ async function exportLedgerXlsx(ym) {
     { name: '결산', rows: rep, rowStyle: { 1: S.header }, colStyle: { 2: S.number }, widths: [26, 14] },
   ];
   if (await xlsxSave(sheets, `해랑경희_장부_${ym}.xlsx`)) { toast('월별 장부 엑셀을 저장했어요'); }
+}
+/* ───────── 제출용 장부 (2026-12-31) ─────────
+   예전에 엑셀로 쓰던 장부 모양(이름 · Frequency · 납입날짜 · 특이사항 · 달마다 한 칸, 금액은 만원)으로 따로 내려받아요.
+   앱을 쓰기 전 달은 '예전 장부 엑셀'을 한 번 넣으면 이 기기에만 담아 두고 그대로 이어 붙여요. 장부 기록은 읽기만 해요. */
+const OLD_BOOK_KEY = 'hl_old_book';
+const DASH = 'ㅡ';
+function parseOldBook(sheets) {
+  const cl = (v) => (v == null ? '' : typeof v === 'number' ? v : String(v).trim());
+  for (const ws of sheets) {
+    const hi = ws.rows.findIndex((r) => r && cl(r[0]) === '이름' && r.some((v) => cl(v) === '납입날짜'));
+    if (hi < 0) continue;
+    const head = Array.from(ws.rows[hi], cl), cPay = head.indexOf('납입날짜'), cNote = head.indexOf('특이사항'), cFreq = head.findIndex((v) => /^(frequency|수련|주 ?횟수)/i.test(v));
+    const months = []; let y = null, last = 0;
+    head.forEach((v, i) => {
+      if (i <= Math.max(cPay, cNote)) return;
+      const t = String(v).replace(/\s|월/g, ''), a = t.match(/^(\d{2})년(\d{1,2})$/), b = t.match(/^(\d{1,2})$/);
+      const mm = a ? Number(a[2]) : b ? Number(b[1]) : 0;
+      if (mm < 1 || mm > 12) return;
+      if (a) y = 2000 + Number(a[1]); else if (y != null && mm < last) y += 1;
+      if (y == null) return;
+      last = mm; months.push([i, `${y}-${String(mm).padStart(2, '0')}`]);
+    });
+    if (!months.length) continue;
+    const rows = [];
+    for (const r of ws.rows.slice(hi + 1)) {
+      const name = r ? String(cl(r[0])) : '';
+      if (!name || /^마지막 ?업데이트/.test(name) || !cl(r[cPay])) continue;
+      const cells = {}; for (const [i, ym] of months) { const v = cl(r[i]); if (v !== '') cells[ym] = v; }
+      rows.push({ name, freq: cFreq >= 0 ? cl(r[cFreq]) : '', pay: String(cl(r[cPay])), note: cNote >= 0 ? String(cl(r[cNote])) : '', cells });
+    }
+    if (rows.length) return { from: months[0][1], to: months[months.length - 1][1], rows };
+  }
+  return null;
+}
+/** 앱 기록 → 한 칸 글자 (만원). 숫자 하나면 숫자로 */
+function submitCell(m, ym, c) {
+  const man = (n) => Math.round(n / 100) / 100;
+  const st = HL.feeState(m, ym, c.idx, c.today);
+  if (st && !(st.fee.cancelled && !st.paid)) {
+    if (st.paid > 0) {
+      const by = new Map();
+      for (const e of st.pays) for (const x of e.methods || []) if (Number(x.a)) by.set(x.m, (by.get(x.m) || 0) + Number(x.a));
+      const nm = (k) => k.replace(/^기타:/, '').replace('해랑경희 상품권', '상품권').replace('계좌이체', '이체').replace('스포츠 바우처', '바우처');
+      const base = by.size > 1 ? [...by].map(([k, v]) => `${nm(k)}${man(v)}`).join('+') : man(st.paid);
+      return st.cat === 'unpaid' ? `${base} (미납${man(st.outstanding)})` : base;
+    }
+    if (st.cat === 'unpaid') return '미납';
+    return st.cat === 'done' ? 0 : '';
+  }
+  if (m.skip && m.skip[ym]) { const r = m.skip[ym].reason || '결제일 연장'; return /퇴관|휴원|취소/.test(r) ? DASH : /연장|결제일/.test(r) ? '다음 달로 이동' : r; }
+  const end = `${ym}-${String(HL.lastDay(ym)).padStart(2, '0')}`, day = end < c.today ? end : c.today;
+  if (!HL.joinedBy(m, day)) return '';
+  return HL.isActiveStatus(HL.statusAt(m, day)) ? '' : DASH;
+}
+function submitBookSheet(c, old) {
+  const cur = HL.ym(c.today), start = (c.cfg && c.cfg.startMonth) || cur;
+  const months = []; for (let y = old && old.from < start ? old.from : start; y <= cur; y = HL.addMonths(y, 1)) months.push(y);
+  const left = new Set(old ? old.rows : []), out = [];
+  const members = sortMembers(c.members, 'name');
+  const score = (m, r) => (parseInt(r.pay, 10) === Number(m.payday) ? 2 : 0) + (r.cells[HL.addMonths(start, -1)] !== DASH ? 3 : 0);
+  for (const m of members) {
+    const o = [...left].filter((r) => r.name === m.name).sort((a, b) => score(m, b) - score(m, a))[0] || null;
+    if (o) left.delete(o);
+    const wk = Number(m.weeklyCount) || 0, freq = wk && wk < 5 && (m.days || []).length ? m.days.join('') : (wk || m.weeklyCountOther || (o ? o.freq : ''));
+    const pm = (m.payMethod === '기타' ? m.payMethodOther : m.payMethod) || '', short = pm.replace('계좌이체', '이체').replace('스포츠 바우처', '바우처');
+    out.push({ name: m.name, freq, pay: m.payday ? `${m.payday}일` : '', note: o && o.note && (!short || o.note.includes(short)) ? o.note : short,
+      cells: months.map((y) => (y >= start ? submitCell(m, y, c) : o ? (o.cells[y] ?? '') : '')) });
+  }
+  // 앱에 없는 예전 원생도 지우지 않고 그대로
+  for (const o of left) out.push({ name: o.name, freq: o.freq, pay: o.pay, note: o.note, cells: months.map((y) => (y >= start ? (o.cells[y] ?? DASH) : (o.cells[y] ?? ''))) });
+  out.sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+  const f = months[0], N = 4 + months.length, yy = (y) => y.slice(2, 4), mm = (y) => Number(y.slice(5));
+  const rows = [[`해랑경희 태권도장 회비 장부 ${yy(f)}년 ${mm(f)}월부터`], ['이름', 'Frequency', '납입날짜', '특이사항', ...months.map((y, i) => (i === 0 || mm(y) === 1 ? `${yy(y)}년${mm(y)}` : mm(y)))],
+    ...out.map((r) => [r.name, r.freq, r.pay, r.note, ...r.cells]), [`마지막 업데이트 ${c.today.slice(2).replace(/-/g, '')}`]];
+  const lastRow = rows.length, end = window.XL.colName(N);
+  rows[0].length = N; rows[lastRow - 1].length = N;
+  const len = (v) => [...String(v ?? '')].reduce((t, ch) => t + (ch.charCodeAt(0) > 255 ? 2 : 1), 0);
+  const widths = [11, 12, 12, 16, ...months.map((_, i) => Math.min(20, Math.max(8, ...out.map((r) => len(r.cells[i]) * 1.25 + 2))))];
+  const heights = rows.map((r, i) => (i === 0 ? 36 : i === 1 ? 26 : 22 * Math.min(6, Math.max(1, ...Array.from(r, (v, k) => (i === lastRow - 1 ? 1 : Math.ceil((len(v) * 1.25) / widths[k])))))));
+  return { count: out.length, months, sheet: { name: '회비 장부', rows, widths, heights, merges: [`A1:${end}1`, `A${lastRow}:${end}${lastRow}`], pane: [1, 2], pageFit: true, titleRows: [1, 2],
+    cellStyle: (r, k, v) => (r === 0 ? S.bookTitle : r === 1 ? S.bookHead : r === lastRow - 1 ? S.bookCell : k > 3 && /미납/.test(String(v ?? '')) ? S.bookUnpaid : typeof v === 'string' && len(v) > 6 ? S.bookLong : S.bookCell) } };
+}
+function submitBookCard() {
+  const file = h('input', { type: 'file', accept: '.xlsx', id: 'oldBookFile', hidden: true });
+  const info = h('div', { class: 'sub' }), pick = h('button', { class: 'small', type: 'button', onclick: () => file.click() });
+  const show = () => {
+    const o = LS.get(OLD_BOOK_KEY, null);
+    info.textContent = o ? `예전 장부(${HL.monthLabelFull(o.from)}~${HL.monthLabelFull(o.to)}, ${o.rows.length}명)를 이어 붙여요. 앱을 쓰기 시작한 달부터는 앱 기록으로 채워요.` : '예전 장부 엑셀을 한 번 넣어 두면 앱을 쓰기 전 달까지 이어서 나와요. 넣지 않으면 앱을 쓰기 시작한 달부터 나와요.';
+    pick.textContent = o ? '예전 장부 엑셀 바꾸기' : '예전 장부 엑셀 넣기';
+  };
+  file.addEventListener('change', async () => {
+    const f = file.files[0]; file.value = ''; if (!f) return;
+    let o = null;
+    try { o = parseOldBook(await window.XL.read(await f.arrayBuffer())); } catch (e) { /* 아래에서 안내 */ }
+    if (!o) { toast('예전 장부를 읽지 못했어요. 이름·납입날짜 칸이 있는 엑셀(.xlsx)인지 확인해 주세요.'); return; }
+    LS.set(OLD_BOOK_KEY, o); show(); if (!LS.get(OLD_BOOK_KEY, null)) { toast('이 기기에 담아 두지 못했어요. 저장 공간을 확인해 주세요.'); return; } toast(`예전 장부 ${o.rows.length}명을 넣었어요`);
+  });
+  show();
+  return h('div', { class: 'card', id: 'submitBook' }, h('h3', { text: '제출용 장부' }),
+    h('div', { class: 'sub', text: '예전 엑셀 장부와 같은 모양으로 따로 만들어요. 금액은 만원 단위(16.5 = 165,000원)이고, 앱의 장부 기록은 바뀌지 않아요.' }), info,
+    h('div', { class: 'row' }, h('button', { class: 'dark', type: 'button', onclick: exportSubmitBook }, '제출용 장부 내려받기'), pick, file));
+}
+async function exportSubmitBook() {
+  const c = ctx(), b = submitBookSheet(c, LS.get(OLD_BOOK_KEY, null));
+  if (await xlsxSave([b.sheet], `해랑경희_제출용_장부_${c.today}.xlsx`)) toast('제출용 장부를 저장했어요');
 }
 function templateSheets(today) {
   const y = Number(today.slice(0, 4));
